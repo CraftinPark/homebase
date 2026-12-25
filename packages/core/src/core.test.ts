@@ -277,7 +277,7 @@ describe('world', () => {
     for (const hour of [0, 12]) {
       const sky = skyAt(new Date(2026, 0, 1, hour));
       expect(lightsAt(sky).lamp > 0).toBe(hour === 0);
-      expect(lightsAt(sky).ceiling).toBe(0);
+      expect(lightsAt(sky).ceiling > 0).toBe(hour === 12);
       for (const name of names) {
         const light = (on: boolean) => {
           const lights = lightsAt(sky, { [name]: on });
@@ -287,6 +287,17 @@ describe('world', () => {
         expect(light(true)).not.toEqual(light(false));
         expect(THINGS.some(t => t.opens === name)).toBe(true);
       }
+    }
+  });
+  it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
+    const brightness = (hour: number, ceiling: boolean) => {
+      const sky = skyAt(new Date(2026, 0, 1, hour));
+      const { ambient } = lightingAt(sky, { x: 0, y: 0 }, 0, true, false, lightsAt(sky, { ceiling }));
+      return [1, 3, 5].reduce((sum, i) => sum + parseInt(ambient.slice(i, i + 2), 16), 0) / 765;
+    };
+    for (let hour = 0; hour < 24; hour++) {
+      expect(brightness(hour, true)).toBeGreaterThan(0.85);
+      expect(brightness(hour, false)).toBeLessThan(0.75);
     }
   });
   it('marks a light only when the hero is close', () => {

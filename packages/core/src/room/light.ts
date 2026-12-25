@@ -34,15 +34,18 @@ export function skyAt(date: Date): Sky {
 // How bright each light is, from 0 (off) to 1.
 export type Lights = Record<LightName, number>;
 
-// Lights go on by themselves when it gets dark, except for the ceiling light, until someone chooses.
-export function lightsAt({ dark }: Sky, chosen: Partial<Record<LightName, boolean>> = {}): Lights {
-  const evening = dark > 0.2 ? dark : 0;
-  const automatic: Lights = { ceiling: 0, string: Math.max(0.15, dark), lamp: evening, desklamp: evening };
-  const level = (name: LightName) => {
-    const on = chosen[name];
-    return on === undefined ? automatic[name] : on ? Math.max(0.7, dark) : 0;
+// How dark the room is, from 0 to 1: with the room light on it is normally bright at any hour, and with it off it is
+// darker even by day, so that what glows stands out.
+const gloomAt = ({ dark }: Sky, roomLight: boolean) => (roomLight ? 0 : Math.max(dark, 0.5));
+
+// Until someone chooses, the room light is on by day, and the lamps are on in the evening instead.
+export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> = {}): Lights {
+  const evening = sky.dark > 0.2;
+  const on = { ceiling: !evening, string: true, lamp: evening, desklamp: evening, ...chosen };
+  const glow = Math.max(0.3, gloomAt(sky, on.ceiling)); // lamps hardly show in a bright room
+  return {
+    ceiling: on.ceiling ? 1 : 0, string: on.string ? glow : 0, lamp: on.lamp ? glow : 0, desklamp: on.desklamp ? glow : 0,
   };
-  return { ceiling: level('ceiling'), string: level('string'), lamp: level('lamp'), desklamp: level('desklamp') };
 }
 
 // A lamp's glow follows its light. `always` lamps shine a little in the daytime too.
@@ -88,14 +91,15 @@ export function lightingAt(
   sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky),
 ): Lighting {
   const time = calm ? 0 : now;
+  const gloom = gloomAt(sky, lights.ceiling > 0);
   const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
-  const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(sky.dark, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
+  const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
-    ambient: mix(sky.room, '#fff3e0', lights.ceiling * 0.8),
+    ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#4c5190', gloom - sky.dark),
     pools: [
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
-      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * sky.dark },
+      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * gloom },
       ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * lights.string })),
     ],
     solids: [
@@ -109,7 +113,6 @@ export function lightingAt(
     })),
     glows: [
       ...lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
-      { x: WORLD_W / 2, y: 60, radius: 150, color: '255,225,170', alpha: 0.16 * lights.ceiling },
       ...BULBS.map((b, i) => ({
         x: b.x + 1, y: b.y + 1, radius: 9, color: b.color,
         alpha: 0.5 * lights.string * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),

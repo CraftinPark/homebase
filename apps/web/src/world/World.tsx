@@ -1,15 +1,15 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  DIRS, LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
   skyAt, stepPlayer, thingAt, topOf,
   type Data, type Dir, type Thing, type Use,
 } from '@homebase/core';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
-import { openPage } from '../navigation';
 import { store } from '../store';
 import { localWeather } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
+import { comeBack, enter } from './doorway';
 import { Shop } from './Shop';
 
 const EDGE = 6; // the wall around the room, in art pixels
@@ -35,7 +35,6 @@ const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.c
 function act(use: Use) {
   if (use === 'music') toggleMusic();
   else if (isLight(use)) toggleLight(use);
-  else openPage(use);
 }
 
 // Kept between visits to the page, so that you come back to where you were standing.
@@ -55,6 +54,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let player = playerAt(isPlaying());
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
+  let stopEntering: (() => void) | null = null; // set while a page opens
 
   // What the bookshelves show, worked out again only when the data changes.
   let data: Data | null = null, books = roomBooks([]);
@@ -66,9 +66,18 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return books;
   }
 
+  // Uses the object in front of the hero.
   function open(use: Use) {
+    if (stopEntering) return;
     letGo();
-    act(use);
+    if (isDirect(use)) {
+      act(use);
+      return;
+    }
+    const { x, y, dir } = walker.view(performance.now());
+    const [dx, dy] = DIRS[dir];
+    const thing = thingAt(Math.round(x / TILE) + dx, Math.round(y / TILE) + dy);
+    stopEntering = enter(thing?.opens === use ? thing : THINGS.find(t => t.opens === use)!, box, canvas, EDGE);
   }
 
   // The whole room is always visible, and only the hero moves.
@@ -105,7 +114,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }
 
   function loop(now: number) {
-    const passed = lastFrame && now - lastFrame;
+    const passed = lastFrame && Math.max(0, now - lastFrame); // the first frame's time can be a little later than the second's
     lastFrame = now;
     fit();
     const before = walker.view(now);
@@ -136,7 +145,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const scene = { hero, sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
-    const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
+    const hovered = mouse && !stopEntering && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
     if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
@@ -165,7 +174,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const listeners = new AbortController();
   const { signal } = listeners;
   canvas.addEventListener('pointerdown', e => {
-    if (pointer || e.button !== 0) return;
+    if (pointer || stopEntering || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, direct: directUnder(e.clientX, e.clientY) };
   }, { signal });
@@ -199,7 +208,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
-    if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (stopEntering || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
       e.preventDefault();
@@ -215,11 +224,16 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (dir) walker.release(dir);
   }, { signal });
 
-  frameId = requestAnimationFrame(loop);
-  return () => {
-    cancelAnimationFrame(frameId);
-    listeners.abort();
-    walker.stop();
+  loop(performance.now()); // at once, so that the page never shows without the room
+  comeBack(canvas, EDGE);
+  return {
+    open,
+    stop() {
+      stopEntering?.();
+      cancelAnimationFrame(frameId);
+      listeners.abort();
+      walker.stop();
+    },
   };
 }
 
@@ -232,16 +246,21 @@ export function World() {
   const [near, setNear] = useState<Use | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   const [tipShown, setTipShown] = useState(false);
-  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
-    if (next) setTip(next); // the old one stays while it fades
-    setTipShown(next !== null);
-  }), []);
+  const world = useRef<ReturnType<typeof runWorld>>(null);
+  useLayoutEffect(() => {
+    const running = runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
+      if (next) setTip(next); // the old one stays while it fades
+      setTipShown(next !== null);
+    });
+    world.current = running;
+    return running.stop;
+  }, []);
 
   return (
     <div className="world" ref={box}>
       <div className="room">
-        <canvas ref={canvas} role="img"
-          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, an open book on the desk for Data, and lamps and a switch for the lights. The links above open them too." />
+        <div className="view"><canvas ref={canvas} role="img"
+          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, an open book on the desk for Data, and lamps and a switch for the lights. The links above open them too." /></div>
         {tip && (
           <div className={tipShown ? 'thing-name shown' : 'thing-name'} style={{ left: `min(${tip.x}%, 100% - 70px)`, top: `${tip.y}%` }}>
             {tip.use === 'music'
@@ -255,7 +274,7 @@ export function World() {
       </div>
       <p>
         {near ? (
-          <button type="button" onClick={() => act(near)}>
+          <button type="button" onClick={() => world.current?.open(near)}>
             {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
               : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
               : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>

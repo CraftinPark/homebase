@@ -13,7 +13,8 @@ export interface Painter {
 // Pixel art as text: one letter is one pixel, '.' is transparent.
 export const COLORS: Record<string, string> = {
   o: '#121117', h: '#211d25', H: '#3d3742', s: '#f1caa7', S: '#d3a07f', e: '#2a1c1c', m: '#bd7a68',
-  k: '#7f828c', K: '#9da0a9', d: '#63666f', p: '#24252f', w: '#ece9e3',
+  k: '#7f828c', K: '#9da0a9', d: '#63666f', p: '#2a2b37', w: '#ece9e3',
+  q: '#1a1a22', v: '#a9a6a3', // the far leg and shoe, seen from the side
 };
 
 // The hero: grey sweater, black trousers, and neat, medium long hair with a middle part.
@@ -39,52 +40,98 @@ const SIDE = [
   '...okkdkdkko....', '...okkdKdkko....', '...okkdkdkko....', '...okkdsdkko....', '....odddddo.....',
 ];
 
-const STAND = [
-  '....oppppppo....', '....oppooppo....', '....oppooppo....', '....oppooppo....',
-  '....oppooppo....', '....owwoowwo....', '....oooooooo....',
-];
-const STEP_L = [
-  '....oppppppo....', '....oppooppo....', '....oppooppo....', '....owwooppo....',
-  '....oooooppo....', '.......oowwo....', '.......ooooo....',
-];
 const mirror = (rows: Sprite) => rows.map(row => [...row].reverse().join(''));
-const STEP_R = mirror(STEP_L);
+const put = (row: string, x: number, part: string) => row.slice(0, x) + part + row.slice(x + part.length);
+
+// Legs from the front or back; a lifted foot is this many pixels off the ground.
+function legs(liftLeft: number, liftRight: number): Sprite {
+  return Array.from({ length: 7 }, (_, i) => {
+    if (i === 0) return '....oppppppo....';
+    const leg = (lift: number) => ['....', 'oppo', 'owwo', 'oooo'][i < 5 - lift ? 1 : i === 5 - lift ? 2 : i === 6 - lift ? 3 : 0];
+    return `....${leg(liftLeft)}${leg(liftRight)}....`;
+  });
+}
+
+// The upper body from the front or back; an arm that swings forward looks a little shorter.
+function arms(top: Sprite, left: boolean, right: boolean): Sprite {
+  const rows = [...top];
+  const hand = 19;
+  if (left) {
+    rows[hand - 1] = put(rows[hand - 1], 2, 'oso');
+    rows[hand] = put(rows[hand], 2, '.oo');
+  }
+  if (right) {
+    rows[hand - 1] = put(rows[hand - 1], 11, 'oso');
+    rows[hand] = put(rows[hand], 11, 'oo.');
+  }
+  return rows;
+}
+
+// The upper body from the side, with the hand this many pixels ahead of the hip.
+function swing(ahead: number): Sprite {
+  return SIDE.map((row, y) => {
+    if (y < 14 || y > 19) return row;
+    const x = 7 + Math.round(ahead * (y - 14) / 5);
+    let out = '...okkkkkkko....';
+    if (x - 1 > 3) out = put(out, x - 1, 'd');
+    if (x + 1 < 11) out = put(out, x + 1, 'd');
+    return put(out, x, y === 19 ? 's' : 'K');
+  });
+}
+
+// Half a walk from the side: the near leg goes from front to back, and the far leg (q, v) comes forward.
+const STRIDE: Sprite[] = [
+  ['....opppppo.....', '....oppppppo....', '...oqqoppppo....', '...oqqo.oppo....',
+    '..oqqo...oppo...', '..ovvo...owwwo..', '..ooo....ooooo..'],
+  ['....opppppo.....', '....opppppo.....', '....oqpppo......', '...oqqoppo......',
+    '..oqqo.oppo.....', '..ovo..owwwo....', '...o...ooooo....'],
+  ['....opppppo.....', '....opppppo.....', '.....opppo......', '....oqpppo......',
+    '...oqqoppo......', '...ovoowwwo.....', '....o.ooooo.....'],
+  ['....opppppo.....', '....opppppo.....', '.....oppqqo.....', '....oppooqqo....',
+    '....oppo.oqqo...', '....owwo.ovvo...', '....oooo..oo....'],
+];
+const OTHER_LEG: Record<string, string> = { p: 'q', q: 'p', w: 'v', v: 'w' };
+const otherLeg = (rows: Sprite) =>
+  rows.map((row, y) => (y === 0 ? row : [...row].map(ch => OTHER_LEG[ch] ?? ch).join('')));
 const SIDE_STAND = [
   '....opppppo.....', '....opppppo.....', '.....opppo......', '.....opppo......',
   '.....opppo......', '.....owwwwo.....', '.....oooooo.....',
 ];
-const SIDE_STEP = [
-  '....opppppo.....', '....opppppo.....', '...oppoppo......', '...oppo.oppo....',
-  '..oppo...oppo...', '..owwo...owwwo..', '..oooo...ooooo..',
+
+// Frame 0 stands; frames 1 to 8 are one walk of two steps.
+export const WALK_FRAMES = 8;
+const LIFTS = [1, 2, 2, 1];
+const frontFrames = (top: Sprite): Sprite[] => [
+  [...top, ...legs(0, 0)],
+  ...LIFTS.map(lift => [...arms(top, lift > 1, false), ...legs(0, lift)]),
+  ...LIFTS.map(lift => [...arms(top, false, lift > 1), ...legs(lift, 0)]),
 ];
-
-// Four frames per direction: stand, step, stand, other step.
-const frames = (top: Sprite, a: Sprite, b: Sprite, c: Sprite): Sprite[] => {
-  const stand = [...top, ...a];
-  return [stand, [...top, ...b], stand, [...top, ...c]];
-};
-
-const right = frames(SIDE, SIDE_STAND, SIDE_STEP, SIDE_STEP);
+const right = [
+  [...swing(0), ...SIDE_STAND],
+  ...[...STRIDE, ...STRIDE.map(otherLeg)].map((rows, i) => [...swing([-3, -2, 0, 2, 3, 2, 0, -2][i]), ...rows]),
+];
 const HERO: Record<Dir, Sprite[]> = {
-  down: frames(FRONT, STAND, STEP_L, STEP_R),
-  up: frames(BACK, STAND, STEP_L, STEP_R),
+  down: frontFrames(FRONT),
+  up: frontFrames(BACK),
   right,
   left: right.map(mirror),
 };
 const EYES: Record<Dir, number[]> = { down: [6, 9], right: [10], left: [5], up: [] };
 const EYE_ROW = 7;
-const LEGS = FRONT.length; // rows from here down stay put while the hero breathes
-export const HERO_ABOVE_TILE = FRONT.length + STAND.length - 15; // how far the hero sticks out above their tile
+const LEGS = FRONT.length; // rows from here down stay put while the body moves
+export const HERO_ABOVE_TILE = FRONT.length + SIDE_STAND.length - 15; // how far the hero sticks out above their tile
 
 // Draws the hero with its top left pixel at (x, y).
 export function paintHero(p: Painter, { dir, x, y, frame, moving, now, calm }: {
   dir: Dir; x: number; y: number; frame: number; moving: boolean; now: number; calm: boolean;
 }) {
   const image = HERO[dir][frame];
-  const breath = !moving && !calm && now % 2400 > 1200 ? 1 : 0;
+  // The body sinks a pixel as a foot lands, or slowly up and down with breathing.
+  const down = moving ? (frame - 1) % 4 < 2 : !calm && now % 2400 > 1200;
+  const top = y + (down ? 1 : 0);
   p.sprite(image, x, y, LEGS, image.length);
-  p.sprite(image, x, y + breath, 0, LEGS);
-  if (!calm && now % 3700 < 130) for (const ex of EYES[dir]) p.rect(COLORS.S, x + ex, y + breath + EYE_ROW, 1, 1);
+  p.sprite(image, x, top, 0, LEGS);
+  if (!calm && now % 3700 < 130) for (const ex of EYES[dir]) p.rect(COLORS.S, x + ex, top + EYE_ROW, 1, 1);
 }
 
 // 3x5 clock digits, row by row.

@@ -1,7 +1,8 @@
 import type { Page } from '../pages';
+import { WALK_FRAMES } from './sprites';
 import { DIRS, ROOMS, TILE, dirTo, findPath, roomAt, thingAt, walkable, type Dir, type Thing } from './world';
 
-const STEP_MS = 150;
+const STEP_MS = 200;
 
 // The hero at one moment: x and y are the top left of their tile, in art pixels but not rounded.
 export interface HeroView { x: number; y: number; dir: Dir; frame: number; moving: boolean }
@@ -111,7 +112,8 @@ export class Walker {
       x: (this.col - dx * (1 - t)) * TILE,
       y: (this.row - dy * (1 - t)) * TILE,
       dir: this.dir,
-      frame: t < 0.6 ? 1 + 2 * (this.steps % 2) : 0,
+      // Two tiles make one full walk, so each tile is a step with the other leg.
+      frame: t < 1 ? 1 + Math.floor((this.steps % 2 + t) / 2 * WALK_FRAMES) : 0,
       moving: this.stepStart !== null,
     };
   }

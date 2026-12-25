@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Walker, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   ROOMS, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
 } from './index';
 
@@ -112,6 +112,34 @@ describe('world', () => {
     const { col, row } = w;
     walk(w, 1000);
     expect([w.col, w.row]).toEqual([col, row]);
+  });
+  it('walks through all frames in order, then stands', () => {
+    const w = new Walker();
+    const frames: number[] = [];
+    w.press('down');
+    for (let t = 0; t < 390; t += 10) {
+      w.update(t);
+      const { frame } = w.view(t);
+      if (frame !== frames[frames.length - 1]) frames.push(frame);
+    }
+    expect([...frames].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    w.release('down');
+    w.update(1000);
+    expect(w.view(1000)).toMatchObject({ frame: 0, moving: false });
+  });
+  it('has a complete picture for every frame and direction', () => {
+    for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
+      const rows: string[] = [];
+      paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
+        hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
+        booksRead: 0, now: 0, calm: false,
+      });
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row).toHaveLength(16);
+        for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
+      }
+    }
   });
   it('can reach every room and piece of furniture', () => {
     const [c, r] = ROOMS[1].spot;

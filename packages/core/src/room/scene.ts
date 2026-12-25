@@ -48,7 +48,6 @@ export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, musi
   decor.picture(rect, 290, 10);
   decor.rug(rect, 1 * TILE, 6 * TILE, '#7a3b46', '#d9a55a', 80);
   decor.rug(rect, 7 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
-  decor.mat(rect, 14 * TILE, 8 * TILE);
 
   // Farther things first, so that nearer ones cover them.
   let cases = 0;

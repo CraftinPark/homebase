@@ -14,7 +14,7 @@ export const DIR_NAMES = Object.keys(DIRS) as Dir[];
 export const START: [number, number] = [9, 7]; // where the hero is at first
 
 export type ThingName =
-  | 'shelf' | 'armchair' | 'sidetable' | 'desk' | 'lamp' | 'bed' | 'plant' | 'chart' | 'rack' | 'music' | 'scale' | 'kettlebells';
+  | 'shelf' | 'armchair' | 'sidetable' | 'desk' | 'lamp' | 'bed' | 'plant' | 'chart' | 'music';
 
 // Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
 // `opens` is what using it opens, and `mark` is how far above its footprint the marker for that floats, in pixels.
@@ -35,9 +35,6 @@ export const THINGS: Thing[] = [
   { name: 'bed', col: 18, row: 3, w: 2, h: 3, reach: 0 },
 
   { name: 'chart', col: 13, row: 2, w: 4, h: 1, reach: 2, opens: 'health', mark: 23 }, // on the wall
-  { name: 'rack', col: 13, row: 3, w: 3, h: 1, reach: 0 },
-  { name: 'scale', col: 15, row: 6, w: 1, h: 1, reach: 0 },
-  { name: 'kettlebells', col: 18, row: 9, w: 1, h: 1, reach: 0 },
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
 ];
 

@@ -130,12 +130,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
   },
-  scale(r, x, y) {
-    r('#8d8d99', x + 1, y + 3, 14, 12);
-    r('#e4e4ea', x + 1, y + 2, 14, 11);
-    r('#2b2440', x + 5, y + 4, 6, 3);
-    r('#7fe08a', x + 6, y + 5, 4, 1);
-  },
   armchair(r, x, y) {
     r('#5c2f2a', x + 1, y - 13, 30, 28);
     r('#9c4f42', x + 3, y - 12, 26, 15);
@@ -173,28 +167,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       }
     }
     shown.forEach((_, i) => r('#d5ecff', x + 6 + Math.round(i * step), at(i) - 1, 3, 3));
-  },
-  rack(r, x, y) {
-    r('#23262f', x + 2, y - 6, 3, 20);
-    r('#23262f', x + 43, y - 6, 3, 20);
-    for (const [row, size] of [[-2, 5], [7, 7]]) {
-      r('#3b404d', x + 2, y + row + 3, 44, 2);
-      for (let i = 0; i < 4; i++) {
-        const dx = x + 6 + i * 10;
-        r('#a9afbd', dx + 2, y + row, 4, 2);
-        r('#16181f', dx, y + row + 1 - Math.floor(size / 2), 3, size);
-        r('#16181f', dx + 5, y + row + 1 - Math.floor(size / 2), 3, size);
-        r('#4b5160', dx, y + row + 1 - Math.floor(size / 2), 1, size);
-      }
-    }
-  },
-  kettlebells(r, x, y) {
-    for (const [dx, color] of [[0, '#d9694f'], [8, '#3f9c8f']] as const) {
-      r('#16181f', x + dx + 1, y + 3, 6, 5);
-      r('#5b6270', x + dx + 3, y + 5, 2, 2);
-      r('#16181f', x + dx, y + 7, 8, 7);
-      r(color, x + dx + 2, y + 9, 4, 2);
-    }
   },
   plant(r, x, y) {
     r('#4e8a4a', x + 2, y - 9, 12, 12);
@@ -253,11 +225,5 @@ export const decor = {
     r('#e2574f', x + 12, y + 4, 4, 4);
     r('#5a6fb5', x + 2, y + 9, 18, 6);
     r('#435699', x + 5, y + 7, 6, 8);
-  },
-  mat(r: Rect, x: number, y: number) {
-    r('#2d7f86', x, y + 4, 64, 24);
-    r('#3b9aa0', x + 1, y + 4, 62, 22);
-    r('#63b8bb', x + 4, y + 7, 56, 1);
-    r('#63b8bb', x + 4, y + 22, 56, 1);
   },
 };

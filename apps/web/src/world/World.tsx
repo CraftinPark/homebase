@@ -21,6 +21,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const walker = new Walker(currentPage());
+  let shown = walker.page;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
   let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
   let frameId = 0;
@@ -52,7 +53,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
     }
     walker.update(now);
-    if (walker.page !== currentPage()) replacePage(walker.page);
+    // Only when the hero changes rooms: after a click on a link, the address is ahead of the hero for a moment.
+    if (walker.page !== shown) {
+      shown = walker.page;
+      if (shown !== currentPage()) replacePage(shown);
+    }
 
     const hero = walker.view(now);
     if (hero.moving) onWalk();

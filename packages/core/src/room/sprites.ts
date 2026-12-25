@@ -153,11 +153,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   switch(r, x, y, { lights }) {
     paintSwitch(r, x + 1, y, lights.ceiling > 0);
   },
-  // The switch for the string of lights, with its cord.
-  stringswitch(r, x, y, { lights }) {
-    r('#3a3350', x + 12, y - 29, 1, 29);
-    paintSwitch(r, x + 11, y, lights.string > 0);
-  },
   lamp(r, x, y, { lights }) {
     r('#2b2440', x + 4, y + 12, 8, 2);
     r('#2b2440', x + 7, y - 14, 2, 26);

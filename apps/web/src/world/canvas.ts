@@ -72,8 +72,6 @@ export function canvasLighting() {
     g.save();
     g.globalCompositeOperation = 'multiply';
     g.drawImage(shade.canvas, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    light.solids.forEach(b => canvasPainter(g).rect(b.color, b.x, b.y, b.w, b.h));
     g.globalCompositeOperation = 'lighter';
     g.drawImage(shine.canvas, 0, 0);
     g.restore();

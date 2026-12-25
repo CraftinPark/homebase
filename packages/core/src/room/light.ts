@@ -1,5 +1,4 @@
 import type { LightName } from '../pages';
-import { WORLD_W } from './world';
 
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export function mix(a: string, b: string, t: number): string {
@@ -41,10 +40,10 @@ const gloomAt = ({ dark }: Sky, roomLight: boolean) => (roomLight ? 0 : Math.max
 // Until someone chooses, the room light is on by day, and the lamps are on in the evening instead.
 export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> = {}): Lights {
   const evening = sky.dark > 0.2;
-  const on = { ceiling: !evening, string: true, lamp: evening, desklamp: evening, ...chosen };
+  const on = { ceiling: !evening, lamp: evening, desklamp: evening, ...chosen };
   const glow = Math.max(0.3, gloomAt(sky, on.ceiling)); // lamps hardly show in a bright room
   return {
-    ceiling: on.ceiling ? 1 : 0, string: on.string ? glow : 0, lamp: on.lamp ? glow : 0, desklamp: on.desklamp ? glow : 0,
+    ceiling: on.ceiling ? 1 : 0, lamp: on.lamp ? glow : 0, desklamp: on.desklamp ? glow : 0,
   };
 }
 
@@ -59,11 +58,6 @@ const LAMPS: Lamp[] = [
 
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
-// The string of lights along the wall.
-const BULBS = Array.from({ length: WORLD_W / 16 }, (_, i) => ({
-  x: 8 + i * 16, y: 3 + (i % 2) * 2, color: ['255,196,110', '255,150,120', '255,226,150'][i % 3],
-}));
-
 export const WINDOW_X = 98; // the window's left edge
 
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
@@ -75,12 +69,10 @@ export const GLOW_STOPS: [number, number][] = [[0, 1], [0.4, 0.42], [1, 0]];
 
 // The light over the painted world, for an app to draw in this order:
 // 1. on a separate layer, fill with `ambient` and add `pools`; multiply the world by that layer
-// 2. paint `solids` normally
-// 3. add `beams`, `glows` and `dust`
+// 2. add `beams`, `glows` and `dust`
 export interface Lighting {
   ambient: string;
   pools: Glow[];
-  solids: Box[];
   beams: Beam[];
   glows: Glow[];
   dust: Box[];
@@ -99,24 +91,13 @@ export function lightingAt(
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
       { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * gloom },
-      ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * lights.string })),
-    ],
-    solids: [
-      { x: 0, y: 2, w: WORLD_W, h: 1, color: 'rgba(29,24,48,.6)' },
-      ...BULBS.map(b => ({ x: b.x, y: b.y, w: 2, h: 2, color: lights.string > 0 ? `rgb(${b.color})` : '#5f5674' })),
     ],
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
       color: sky.dark > 0.5 ? 'rgba(120,150,255,.09)' : `rgba(255,226,150,${0.17 * (1 - sky.dark)})`,
       points: [[x, 50], [x + 19, 50], [x + 1, 128], [x - 26, 128]] as [number, number][],
     })),
-    glows: [
-      ...lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
-      ...BULBS.map((b, i) => ({
-        x: b.x + 1, y: b.y + 1, radius: 9, color: b.color,
-        alpha: 0.5 * lights.string * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),
-      })),
-    ],
+    glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
     dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({
       x: Math.round(WINDOW_X - 22 + (i * 37 + now / (260 + i * 23)) % 90),
       y: Math.round(50 + (i * 29 + now / (420 + i * 31)) % 80),

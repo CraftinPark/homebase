@@ -55,6 +55,11 @@ main.health .delete { justify-self: start; }
   list-style: none; margin: 0; padding: 0 16px; min-height: var(--row); display: flex; flex-wrap: wrap; column-gap: 8px;
   background: linear-gradient(transparent 120px, #f2fffc 120px 124px, #8fc4bd 124px 132px, #5f9b97 132px 136px, rgba(23, 50, 58, .16) 136px 144px) 0 0 / 100% var(--row);
 }
+/* Two meals side by side; a shelf with more rows than its neighbor holds its food on the lowest ones. */
+.meal-shelves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.meal-shelves section { display: grid; }
+.meal-shelves section:nth-child(odd) { box-shadow: 4px 0 #8fc4bd; }
+.meal-shelves .rack { align-content: flex-end; }
 .rack li { height: var(--row); padding-bottom: 24px; display: flex; align-items: end; }
 .rack .decor { margin-left: auto; padding-left: 12px; }
 .food {
@@ -109,6 +114,12 @@ main.health .delete { justify-self: start; }
 .target-form label:first-child input { min-height: 60px; padding: 8px 12px; font-size: 24px; }
 
 .food-form label { flex: 1 1 80px; }
+.food-form .meals { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.meals label { position: relative; align-items: center; padding: 8px 2px; color: var(--text); border: 2px solid var(--line); cursor: pointer; }
+.meals label:hover { border-color: var(--muted); }
+.meals label:has(:checked) { color: #0d1c1f; background: var(--mint); border-color: var(--mint); }
+.meals label:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.meals input { position: absolute; inset: 0; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .food-form .name { flex: 1 1 100%; display: grid; }
 .matches { margin: 2px 0 0; padding: 0; list-style: none; border: 2px solid var(--accent); max-height: 340px; overflow-y: auto; }
 .matches li { padding: 6px 10px; cursor: pointer; display: grid; }
@@ -118,6 +129,10 @@ main.health .delete { justify-self: start; }
 .food-form a { color: var(--mint); }
 .matches small { font-size: 12px; color: var(--muted); }
 
+@media (max-width: 720px) {
+  .meal-shelves { grid-template-columns: minmax(0, 1fr); }
+  .meal-shelves section:nth-child(odd) { box-shadow: none; }
+}
 @media (max-width: 560px) {
   .health-title { gap: 14px; }
   .health-title h1 { font-size: 36px; letter-spacing: 2px; }

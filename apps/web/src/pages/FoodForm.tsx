@@ -1,4 +1,4 @@
-import { MACROS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Nutrition } from '@homebase/core';
+import { MACROS, MEALS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Meal, type Nutrition } from '@homebase/core';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { searchProducts } from '../products';
 import { store, useData } from '../store';
@@ -20,7 +20,7 @@ export function NutritionFields({ values }: { values?: Nutrition | null }) {
 // A search for products, which starts only when asked for.
 interface ProductSearch { query: string; state: 'busy' | 'done' | 'failed'; products: FoodMatch[] }
 
-export function FoodForm({ date, food, onDone }: { date: string; food: Food | null; onDone: () => void }) {
+export function FoodForm({ date, food, meal, onDone }: { date: string; food: Food | null; meal?: Meal; onDone: () => void }) {
   const { foods } = useData();
   const form = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState(''); // empty when the suggestions are closed
@@ -75,9 +75,15 @@ export function FoodForm({ date, food, onDone }: { date: string; food: Food | nu
     <form ref={form} className="food-form" onSubmit={onSubmit(f => {
       store.update(d => saveFood(d, {
         date, name: String(f.get('name')), servings: Number(f.get('servings')), ...readNutrition(f),
+        meal: (f.get('meal') as Meal | null) ?? undefined,
       }, food?.id));
       onDone();
     })}>
+      <div className="meals" role="radiogroup" aria-label="Meal">
+        {MEALS.map(m => (
+          <label key={m.id}><input type="radio" name="meal" value={m.id} defaultChecked={m.id === (food ? food.meal : meal)} />{m.label}</label>
+        ))}
+      </div>
       <div className="name">
         <label>Food
           <input name="name" required autoComplete="off" defaultValue={food?.name} placeholder="Search a dish or a product"

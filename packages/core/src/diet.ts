@@ -1,4 +1,4 @@
-import { newId, type Data, type Food, type Nutrition } from './data';
+import { newId, type Data, type Food, type Meal, type Nutrition } from './data';
 import { addDays, weekStart } from './health';
 
 export const MACROS = [
@@ -6,6 +6,17 @@ export const MACROS = [
   { id: 'carbs', label: 'Carbs', kcal: 4 },
   { id: 'fat', label: 'Fat', kcal: 9 },
 ] as const;
+
+export const MEALS: { id: Meal; label: string }[] = [
+  { id: 'breakfast', label: 'Breakfast' }, { id: 'lunch', label: 'Lunch' }, { id: 'dinner', label: 'Dinner' }, { id: 'snack', label: 'Snack' },
+];
+
+// The meal people usually have at this hour.
+export function mealAt(hour: number): Meal {
+  if (hour >= 5 && hour < 11) return 'breakfast';
+  if (hour >= 11 && hour < 15) return 'lunch';
+  return hour >= 17 && hour < 22 ? 'dinner' : 'snack';
+}
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const amount = (n: number) => (n > 0 && Number.isFinite(n) ? round(n) : 0);
@@ -29,6 +40,7 @@ export function saveFood(data: Data, input: FoodInput, id?: string): Data {
   if (!name) return data;
   const servings = Math.round((input.servings ?? 1) * 100) / 100 || 1;
   const food: Food = { id: id ?? newId(), date: input.date, name, servings, ...times(clean(input), servings) };
+  if (input.meal) food.meal = input.meal;
   return { ...data, foods: id ? data.foods.map(f => (f.id === id ? food : f)) : [...data.foods, food] };
 }
 
@@ -46,7 +58,7 @@ export const totalOf = (foods: Nutrition[]): Nutrition => foods.reduce<Nutrition
   fat: round(sum.fat + f.fat),
 }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
-export interface KnownFood extends Nutrition { name: string; servings: number; count: number }
+export interface KnownFood extends Nutrition { name: string; servings: number; count: number; meal?: Meal }
 
 // The foods eaten before, latest first and each name once, with the latest numbers for one serving.
 export function knownFoods(foods: Food[]): KnownFood[] {
@@ -54,7 +66,7 @@ export function knownFoods(foods: Food[]): KnownFood[] {
   for (const f of [...foods].reverse()) {
     const key = f.name.toLowerCase(), old = known.get(key);
     if (old) old.count++;
-    else known.set(key, { name: f.name, servings: f.servings ?? 1, count: 1, ...perServing(f) });
+    else known.set(key, { name: f.name, servings: f.servings ?? 1, count: 1, meal: f.meal, ...perServing(f) });
   }
   return [...known.values()];
 }

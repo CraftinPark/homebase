@@ -1,5 +1,5 @@
 import {
-  MACROS, PENGUIN, addDays, deleteFood, dietWeek, foodArt, foodsOn, saveFood, setDietTarget, today, totalOf, usualFoods, type Food, type Nutrition,
+  MACROS, MEALS, PENGUIN, addDays, deleteFood, dietWeek, foodArt, foodsOn, mealAt, saveFood, setDietTarget, today, totalOf, usualFoods, type Food, type Meal, type Nutrition,
 } from '@homebase/core';
 import { useEffect, useState } from 'react';
 import { Pixels } from '../Pixels';
@@ -58,13 +58,13 @@ function Week({ date, onPick }: { date: string; onPick: (date: string) => void }
   );
 }
 
-function FoodDialog({ date, food, onClose }: { date: string; food: Food | null; onClose: () => void }) {
+function FoodDialog({ date, food, meal, onClose }: { date: string; food: Food | null; meal?: Meal; onClose: () => void }) {
   useEffect(() => {
     if (!food) document.querySelector<HTMLInputElement>('.food-form [name=name]')?.focus();
   }, [food]);
   return (
     <Dialog title={food ? food.name : 'What did you eat?'} onClose={onClose}>
-      <FoodForm date={date} food={food} onDone={onClose} />
+      <FoodForm date={date} food={food} meal={meal} onDone={onClose} />
       {food && (
         <button type="button" className="delete" onClick={() => {
           if (!confirm(`Delete "${food.name}"?`)) return;
@@ -93,15 +93,38 @@ function TargetDialog({ onClose }: { onClose: () => void }) {
 
 const servings = (n = 1) => (n === 1 ? '' : ` ×${n}`);
 
+// The foods of one meal, on a shelf of their own.
+function Shelf({ label, foods, onEdit, onAdd }: { label: string; foods: Food[]; onEdit: (food: Food) => void; onAdd?: () => void }) {
+  return (
+    <section>
+      <h2>{label}{foods.length > 0 && <small>{totalOf(foods).kcal.toLocaleString()} kcal</small>}</h2>
+      <ul className="rack">
+        {foods.map(f => (
+          <li key={f.id}>
+            <button type="button" className="food" title={describe(f)} aria-label={`Edit ${f.name}, ${describe(f)}`} onClick={() => onEdit(f)}>
+              <Pixels art={foodArt(f.name)} size={4} />
+              <b>{f.name}{servings(f.servings)}</b>
+              <span>{f.kcal.toLocaleString()} kcal</span>
+            </button>
+          </li>
+        ))}
+        {onAdd && <li><button type="button" className="food new" aria-label={`Add food to ${label}`} onClick={onAdd}><i>+</i><b>Add food</b></button></li>}
+      </ul>
+    </section>
+  );
+}
+
 export function DietSection() {
   const { foods, dietTarget } = useData();
   const [date, setDate] = useState(today());
-  const [dialog, setDialog] = useState<'add' | 'targets' | null>(null);
+  const [dialog, setDialog] = useState<Meal | 'targets' | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const eaten = foodsOn(foods, date);
   const total = totalOf(eaten);
   const editing = eaten.find(f => f.id === editId);
   const usual = usualFoods(foods);
+  const noMeal = eaten.filter(f => !f.meal); // from before there were meals
+  const edit = (food: Food) => setEditId(food.id);
 
   return (
     <div className="fridge">
@@ -120,22 +143,12 @@ export function DietSection() {
         </div>
       </section>
       <div className="inside">
-        <section>
-          <h2>Eaten<small>{eaten.length}</small></h2>
-          <ul className="rack">
-            {eaten.map(f => (
-              <li key={f.id}>
-                <button type="button" className="food" title={describe(f)} aria-label={`Edit ${f.name}, ${describe(f)}`} onClick={() => setEditId(f.id)}>
-                  <Pixels art={foodArt(f.name)} size={4} />
-                  <b>{f.name}{servings(f.servings)}</b>
-                  <span>{f.kcal.toLocaleString()} kcal</span>
-                </button>
-              </li>
-            ))}
-            <li><button type="button" className="food new" onClick={() => setDialog('add')}><i>+</i><b>Add food</b></button></li>
-            <li className="decor" aria-hidden><Pixels art={PENGUIN} size={4} className="penguin" /></li>
-          </ul>
-        </section>
+        <div className="meal-shelves">
+          {MEALS.map(m => (
+            <Shelf key={m.id} label={m.label} foods={eaten.filter(f => f.meal === m.id)} onEdit={edit} onAdd={() => setDialog(m.id)} />
+          ))}
+        </div>
+        {noMeal.length > 0 && <Shelf label="No meal yet" foods={noMeal} onEdit={edit} />}
         {usual.length > 0 && (
           <section>
             <h2>Your usuals<small>click to add</small></h2>
@@ -143,18 +156,19 @@ export function DietSection() {
               {usual.map(f => (
                 <li key={f.name}>
                   <button type="button" className="food usual" title={`${describe(f)}\nper serving`} aria-label={`Add ${f.name}${servings(f.servings)}`}
-                    onClick={() => store.update(d => saveFood(d, { ...f, date }))}>
+                    onClick={() => store.update(d => saveFood(d, { ...f, date, meal: date === today() ? mealAt(new Date().getHours()) : f.meal }))}>
                     <Pixels art={foodArt(f.name)} size={4} />
                     <b>{f.name}{servings(f.servings)}</b>
                   </button>
                 </li>
               ))}
+              <li className="decor" aria-hidden><Pixels art={PENGUIN} size={4} className="penguin" /></li>
             </ul>
           </section>
         )}
         <Week date={date} onPick={setDate} />
       </div>
-      {dialog === 'add' && <FoodDialog date={date} food={null} onClose={() => setDialog(null)} />}
+      {dialog && dialog !== 'targets' && <FoodDialog date={date} food={null} meal={dialog} onClose={() => setDialog(null)} />}
       {editing && <FoodDialog date={date} food={editing} onClose={() => setEditId(null)} />}
       {dialog === 'targets' && <TargetDialog onClose={() => setDialog(null)} />}
     </div>

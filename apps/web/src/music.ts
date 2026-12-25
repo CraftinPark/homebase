@@ -44,8 +44,8 @@ function start() {
   // while the first one is still rising.
   const rise = c.createGain(), fall = c.createGain(), out = c.createGain();
   rise.gain.setValueAtTime(0, c.currentTime);
-  rise.gain.setValueAtTime(0, c.currentTime + 0.7);
-  rise.gain.linearRampToValueAtTime(1, c.currentTime + 3.2);
+  rise.gain.setValueAtTime(0, c.currentTime + 0.9);
+  rise.gain.linearRampToValueAtTime(1, c.currentTime + 3.4);
   out.gain.value = VOLUME;
   const limit = c.createDynamicsCompressor();
   const soft = c.createBiquadFilter(); // the muffled sound of an old record
@@ -122,7 +122,7 @@ function start() {
     }
   }
 
-  let bar = 0, barAt = c.currentTime + 1.2;
+  let bar = 0, barAt = c.currentTime + 1.4;
   function schedule() {
     // After a long pause, such as a sleeping laptop, go on from now.
     if (barAt < c.currentTime) barAt = c.currentTime + 0.1;

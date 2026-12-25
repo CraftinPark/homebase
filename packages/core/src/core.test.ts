@@ -203,8 +203,8 @@ describe('record player', () => {
     return player;
   };
   it('starts and stops gradually, also when switched halfway', () => {
-    const half = run(playerAt(false), true, 700);
-    expect(half.power).toBeCloseTo(0.5, 1);
+    const half = run(playerAt(false), true, 750);
+    expect(half.power).toBeCloseTo(0.42, 1);
     expect(armAt(half.power)).not.toEqual(armAt(0));
     expect(armAt(half.power)).not.toEqual(armAt(1));
     expect(run(half, false, 100).power).toBeLessThan(half.power);
@@ -212,6 +212,14 @@ describe('record player', () => {
     const stopped = run(half, false, 3000);
     expect(stopped.power).toBe(0);
     expect(run(stopped, false, 500).angle).toBe(stopped.angle);
+  });
+  it('turns the record only with the needle on it', () => {
+    let player = playerAt(false);
+    for (const on of [true, false]) for (let t = 0; t < 3000; t += 16) {
+      const next = stepPlayer(player, on, [0, 0, 0], 16, false);
+      if (next.angle !== player.angle) expect(armAt(Math.max(player.power, next.power))).toEqual(armAt(1));
+      player = next;
+    }
   });
   it('switches at once and stays still for calm', () => {
     const on = stepPlayer(playerAt(false), true, [0, 0, 0], 16, true);

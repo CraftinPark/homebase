@@ -4,7 +4,7 @@ import {
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
-import { paintShadows } from './room/shadows';
+import { paintShadows, paintStanding } from './room/shadows';
 import { decor } from './room/sprites';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -311,19 +311,30 @@ describe('world', () => {
       expect(view(hour, 5000, true)).toBe(view(hour, 25_000, true));
     }
   });
-  it('has shadows under the furniture that fade out, inside the room', () => {
-    const dark = new Map<string, number>();
-    paintShadows((color, x, y, w, h) => {
-      expect(x >= 0 && y >= 0 && x + w <= 240 && y + h <= 176).toBe(true);
+  it('casts shadows one way, inside the room, that never add up', () => {
+    const dark = new Set<string>();
+    const add = (_: string, x: number, y: number, w: number, h: number) => {
+      expect(x >= 0 && y >= 0 && x + w <= 240 && y + h <= 176 && w > 0 && h > 0).toBe(true);
       for (let i = x; i < x + w; i++) {
-        expect(dark.has(`${i},${y}`)).toBe(false); // never twice as dark
-        dark.set(`${i},${y}`, Number(color.split(',')[3].slice(0, -1)));
+        expect(dark.has(`${i},${y}`)).toBe(false);
+        dark.add(`${i},${y}`);
       }
-    }, 'digital');
-    const under = [126, 127, 128, 130].map(y => dark.get(`30,${y}`) ?? 0); // below the bed
-    expect(under[0]).toBeGreaterThan(0);
-    expect([...under].sort((a, b) => b - a)).toEqual(under);
-    expect(dark.get('120,120')).toBeUndefined();
+    };
+    paintShadows(add, 'digital', '');
+    expect(dark.has('30,128')).toBe(true); // below the bed
+    expect(dark.has('49,115')).toBe(false); // but not on the side of the light
+    expect(dark.has('120,120')).toBe(false);
+    const before = dark.size;
+    paintStanding(add, { x: 60, y: 60, wide: 11, high: 21 }, 'digital', ''); // half in the shadow of the table
+    expect(dark.size).toBeGreaterThan(before);
+  });
+  it('keeps the shadow of a walker whole between two pixels', () => {
+    const areaAt = (x: number, y: number) => {
+      let area = 0;
+      paintStanding((_, _x, _y, w, h) => { area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', '');
+      return area;
+    };
+    for (const part of [0.25, 1 / 3, 0.5]) expect(areaAt(120 + part, 130 + part)).toBeCloseTo(areaAt(120, 130), 5);
   });
   it('opens a tapped object on arrival, once', () => {
     for (const thing of THINGS.filter(t => t.opens)) {

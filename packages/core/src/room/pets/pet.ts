@@ -1,3 +1,4 @@
+import type { Standing } from '../shadows';
 import type { Painter } from '../sprites';
 import { DIRS, DIR_NAMES, TILE, findPath, walkable, type Dir } from '../world';
 
@@ -41,13 +42,19 @@ export interface PetView<Pose> {
 }
 
 // A pet at one moment, ready to be painted with the furniture.
-export interface Figure { base: number; paint(p: Painter): void }
+export interface Figure {
+  base: number;
+  shadow: Standing | null; // null in the air
+  perched: boolean; // on furniture, not on the floor
+  paint(p: Painter): void;
+}
 
 export interface PetKind<Pose extends string> {
   start: Tile;
   asleep: { perch: Perch; pose: Pose }; // where it is for people who prefer less motion
   asideMs: number; // for each tile when it makes room for the hero
   paint(p: Painter, view: PetView<Pose>): void;
+  shadow(view: PetView<Pose>): Standing | null;
   // Something to do next, other than what it did before.
   next(pet: Pet<Pose>, before: string): { name: string; behavior: Behavior<Pose> };
 }
@@ -124,7 +131,7 @@ export class Pet<Pose extends string> {
   // `snap` puts it on whole pixels of the screen, so that it moves smoothly.
   figure(now: number, snap: (at: number) => number): Figure {
     const view = this.view(now), at = { ...view, x: snap(view.x), y: snap(view.y) };
-    return { base: view.base, paint: p => this.kind.paint(p, at) };
+    return { base: view.base, shadow: this.kind.shadow(at), perched: this.perch !== null, paint: p => this.kind.paint(p, at) };
   }
 
   // How many tiles away the hero is.

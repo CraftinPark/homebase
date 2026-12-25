@@ -6,7 +6,7 @@ import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
-import { paintShadows } from './shadows';
+import { paintPerched, paintShadows, paintStanding, shadowColor } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
@@ -43,7 +43,12 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
-  paintShadows(rect, room.clock);
+  const shadow = shadowColor(sky, lights);
+  paintShadows(rect, room.clock, shadow);
+  // Also on the floor, so before all furniture.
+  const standing = [{ x: hero.x + TILE / 2, y: hero.y + 13, wide: 11, high: 21 }];
+  for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
+  for (const one of standing) paintStanding(rect, one, room.clock, shadow);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
 
@@ -56,12 +61,15 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
   }));
   items.push({
     base: hero.y + TILE,
+    paint: () => paintHero(p, { ...hero, now, calm }),
+  });
+  for (const { base, paint, perched, shadow: below } of pets) items.push({
+    base,
     paint: () => {
-      for (const [x, y, w, h] of [[1, 13, 14, 2], [2, 12, 12, 4], [4, 13, 8, 2]]) rect('rgba(20,16,30,.14)', hero.x + x, hero.y + y, w, h);
-      paintHero(p, { ...hero, now, calm });
+      if (perched && below) paintPerched(rect, below, shadow);
+      paint(p);
     },
   });
-  for (const { base, paint } of pets) items.push({ base, paint: () => paint(p) });
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 

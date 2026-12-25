@@ -1,3 +1,4 @@
+import type { Standing } from '../shadows';
 import { drawing, mirror } from '../drawing';
 import type { Painter, Sprite } from '../sprites';
 import type { Dir } from '../world';
@@ -192,12 +193,12 @@ export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): 
   }
 }
 
+export function catShadow({ x, y, dir, pose }: PetView<CatPose>): Standing | null {
+  if (pose === 'jump' || pose === 'watch') return null;
+  return { x, y, wide: dir === 'left' || dir === 'right' || pose === 'loaf' ? 15 : 9, high: 9 };
+}
+
 export function paintCat(p: Painter, view: PetView<CatPose>) {
-  const { x, y, dir, pose } = view;
-  if (pose !== 'jump' && pose !== 'watch') {
-    const wide = dir === 'left' || dir === 'right' || pose === 'loaf' ? 8 : 6;
-    p.rect('rgba(20,16,30,.14)', x - wide, y - 1, wide * 2, 3);
-    p.rect('rgba(20,16,30,.14)', x - wide + 1, y - 2, wide * 2 - 2, 5);
-  }
+  const { x, y, dir } = view;
   p.sprite(catSprite(view), x - (dir === 'left' ? W - MIDDLE : MIDDLE), y - FLOOR, 0, H);
 }

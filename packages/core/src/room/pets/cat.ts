@@ -1,5 +1,5 @@
 import { COLS, DIR_NAMES, DIRS, ROWS, WALL_ROWS } from '../world';
-import { paintCat } from './catArt';
+import { catShadow, paintCat } from './catArt';
 import { PERCHES, type Pet, type Around, type Behavior, type Perch, type PetKind, type Tile } from './pet';
 
 // `watch` is seen from behind, with the tail hanging down.
@@ -133,6 +133,7 @@ export const CAT: PetKind<CatPose> = {
   asleep: { perch: PERCHES.bed, pose: 'sleep' },
   asideMs: 130,
   paint: paintCat,
+  shadow: catShadow,
   next(cat, before) {
     const wishes = Object.entries(WISHES).filter(([name]) => name !== before).map(([name, { wish }]) => ({ name, wish: wish(cat.around) }));
     let left = cat.random() * wishes.reduce((sum, w) => sum + w.wish, 0);

@@ -1,4 +1,4 @@
-import { TINY_ROW, type TinyBook } from '../library';
+import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import { mix, type Sky } from './light';
 import type { ThingName } from './world';
 
@@ -18,9 +18,25 @@ const DIGITS = [
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
 
+function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
+  for (const b of books) {
+    const x = left + b.x, top = bottom - b.h;
+    r(b.base, x, top, b.w, b.h);
+    if (b.cover) {
+      r(b.dark, x, top, 1, b.h);
+      r(b.light, x + 1, top, b.w - 1, 1);
+      r(b.ink, x + 3, top + 3, 3, 3);
+    } else {
+      r(b.light, x, top, 1, b.h);
+      r(b.dark, x + b.w - 1, top, 1, b.h);
+      r(b.ink, x, top + 1, b.w - 1, 1);
+    }
+  }
+}
+
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
-  books: TinyBook[][]; // the rows of this bookcase
+  books: RoomBooks;
   weeks: number[]; // average weight of each week
   music: boolean;
   now: number;
@@ -32,20 +48,20 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     for (let row = 0; row < 3; row++) {
       const left = x + 3, bottom = y - 13 + row * 12;
       r('#3a2218', left, bottom - 10, TINY_ROW, 10);
-      for (const b of books[row] ?? []) {
-        const bx = left + b.x, top = bottom - b.h;
-        r(b.base, bx, top, b.w, b.h);
-        if (b.cover) {
-          r(b.dark, bx, top, 1, b.h);
-          r(b.light, bx + 1, top, b.w - 1, 1);
-          r(b.ink, bx + 3, top + 3, 3, 3);
-        } else {
-          r(b.light, bx, top, 1, b.h);
-          r(b.dark, bx + b.w - 1, top, 1, b.h);
-          r(b.ink, bx, top + 1, b.w - 1, 1);
-        }
-      }
+      paintBooks(r, books.shelf[row], left, bottom);
     }
+  },
+  // A low table with a small bookshelf on it.
+  booktable(r, x, y, { books }) {
+    r('#5b3622', x + 2, y + 2, 4, 13);
+    r('#5b3622', x + 42, y + 2, 4, 13);
+    r('#7a4a2b', x + 6, y + 2, 36, 3);
+    r('#94603a', x, y - 5, 48, 7);
+    r('#b57a4c', x, y - 5, 48, 2);
+    r('#5b3622', x + 1, y - 17, 46, 15);
+    r('#7a4a2b', x + 1, y - 17, 46, 1);
+    r('#3a2218', x + 3, y - 15, TINY_ROW, 11);
+    paintBooks(r, books.table, x + 3, y - 4);
   },
   // A record player on a cabinet with speakers. When it is on, the record turns, the speakers beat and notes rise.
   music(r, x, y, { music, now }) {

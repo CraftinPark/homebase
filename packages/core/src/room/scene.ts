@@ -1,5 +1,5 @@
 import { WINDOW_X, type Sky } from './light';
-import type { TinyBook } from '../library';
+import type { RoomBooks } from '../library';
 import { paintHero } from './hero';
 import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
@@ -11,7 +11,7 @@ export interface Scene {
   hero: HeroView;
   sky: Sky;
   date: Date;
-  bookcases: TinyBook[][][]; // from roomShelves
+  books: RoomBooks;
   music: boolean; // whether the record player is on
   weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
@@ -40,7 +40,7 @@ function paintShell({ rect }: Painter) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, music, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
@@ -49,14 +49,10 @@ export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, musi
   decor.rug(rect, 7 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
 
   // Farther things first, so that nearer ones cover them.
-  let cases = 0;
-  const items = THINGS.map(o => {
-    const books = o.name === 'shelf' ? bookcases[cases++] ?? [] : [];
-    return {
-      base: (o.row + o.h) * TILE,
-      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music, now: calm ? 0 : now }),
-    };
-  });
+  const items = THINGS.map(o => ({
+    base: (o.row + o.h) * TILE,
+    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music, now: calm ? 0 : now }),
+  }));
   items.push({
     base: hero.y + TILE,
     paint: () => {

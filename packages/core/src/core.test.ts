@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, searchFoods, usualFoods, TINY_ROW, bookLook, roomShelves, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, searchFoods, usualFoods, TINY_ROW, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -52,15 +52,18 @@ describe('books', () => {
     const chapters = { books: [{ ...book, id: 'a', chapters: [{ id: 'c', title: 'One', done: true }] }] } as unknown as typeof old;
     expect(upgrade(chapters).books[0].chapters).toEqual([{ id: 'c', title: 'One', done: true, notes: '' }]);
   });
-  it('puts the same books on the shelves in the room', () => {
+  it('puts books read on the shelf in the room, those being read on the table, and leaves out those to read', () => {
     let d = emptyData();
     for (const status of ['reading', 'want', 'read'] as const) d = saveBook(d, { ...book, status });
-    const rows = roomShelves(d.books).flat();
-    expect(rows.map(r => r.length)).toEqual([1, 1, 1, 0, 0, 0]);
-    expect(rows.slice(0, 3).map(r => r[0].base)).toEqual(d.books.map(b => bookLook(b).base));
+    const { shelf, table } = roomBooks(d.books);
+    expect(table.map(b => b.base)).toEqual([bookLook(d.books[0]).base]);
+    expect(shelf.map(r => r.map(b => b.base))).toEqual([[bookLook(d.books[2]).base], [], []]);
     for (let i = 0; i < 100; i++) for (const status of ['reading', 'want', 'read'] as const) d = saveBook(d, { ...book, status });
-    for (const row of roomShelves(d.books).flat()) for (const b of row) expect(b.x + b.w).toBeLessThanOrEqual(TINY_ROW);
-    expect(roomShelves(d.books).flat().every(r => r.length > 3)).toBe(true);
+    const full = roomBooks(d.books);
+    for (const row of [full.table, ...full.shelf]) {
+      expect(row.length).toBeGreaterThan(3);
+      for (const b of row) expect(b.x + b.w).toBeLessThanOrEqual(TINY_ROW);
+    }
   });
   it('ignores a book without a title', () => {
     expect(saveBook(emptyData(), { ...book, title: '  ' }).books).toEqual([]);
@@ -232,7 +235,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        bookcases: roomShelves([]), music: true, weeks: [], now: 0, calm: false,
+        books: roomBooks([]), music: true, weeks: [], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {

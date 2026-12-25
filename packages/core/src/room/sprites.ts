@@ -1,4 +1,4 @@
-import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
+import { TINY_ROW, shelfThings, type Art, type RoomBooks, type TinyBook } from '../library';
 import type { Levels } from '../music';
 import { mix, type Sky } from './light';
 import type { ThingName } from './world';
@@ -29,6 +29,12 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   }
 }
 
+function paintArt(r: Rect, { rows, colors }: Art, x: number, y: number) {
+  rows.forEach((row, dy) => [...row].forEach((letter, dx) => {
+    if (letter !== '.') r(colors[letter], x + dx, y + dy, 1, 1);
+  }));
+}
+
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
   books: RoomBooks;
@@ -44,6 +50,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       const left = x + 3, bottom = y - 13 + row * 12;
       r('#3a2218', left, bottom - 10, TINY_ROW, 10);
       paintBooks(r, books.shelf[row], left, bottom);
+      for (const { x: at, art } of shelfThings(row, books.shelf[row])) paintArt(r, art, left + at, bottom - art.rows.length);
     }
   },
   // A low table with books that lean on the bookcase to its left, and a small block at their other end.

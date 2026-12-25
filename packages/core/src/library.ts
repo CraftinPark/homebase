@@ -118,3 +118,45 @@ export function roomBooks(books: Book[]): RoomBooks {
   }
   return room;
 }
+
+const FERN: Art = {
+  rows: ['..l..l.', 'l.lL.lL', 'lL.LlL.', '.lLLL.l', 'l.LlLL.', '..LLL..', '.ttttt.', '.TtttT.', '..ttt..'],
+  colors: { l: '#7fb069', L: '#4e8a4a', t: '#d07a4e', T: '#97502f' },
+};
+const CACTUS: Art = {
+  rows: ['..p..', '..g..', 'g.gG.', 'g.gGg', 'gggGg', '..gGG', '..gG.', 'wwwww', '.wWw.'],
+  colors: { p: '#ff9ebe', g: '#6fae6a', G: '#3f7d4c', w: '#e9dfca', W: '#bfb294' },
+};
+const FLOWERS: Art = {
+  rows: ['.y..p', 'yoyp.', '.y.gp', '.g.g.', '..gg.', '.bbb.', 'bBbbb', 'bBbbb', '.bbb.'],
+  colors: { y: '#ffe08a', o: '#e8903a', p: '#ff9ebe', g: '#6fae6a', b: '#5b8fc4', B: '#a5cdf0' },
+};
+const GLOBE: Art = {
+  rows: ['..bbb..', '.bgbbb.', 'bgggbbs', 'bbggbgs', 'bbgbbgs', '.bbbbs.', '..sss..', '...s...', '.sssss.'],
+  colors: { b: '#5aa0d8', g: '#7fb069', s: '#d9a441' },
+};
+const PHOTO: Art = {
+  rows: ['fffffffff', 'fsssssysf', 'fsssmsssf', 'fssmmmssf', 'fgmmmmmgf', 'fgggggggf', 'fffffffff'],
+  colors: { f: '#d9a441', s: '#a9d8f0', y: '#fff2b0', m: '#7d7396', g: '#6fae6a' },
+};
+const CANDLE: Art = {
+  rows: ['.y.', '.o.', '.w.', 'wwW', 'wwW', 'wwW', 'ggg'],
+  colors: { y: '#fff0a8', o: '#ff9d3c', w: '#f6ead0', W: '#d3c09a', g: '#d9a441' },
+};
+const SLEEPING_CAT: Art = {
+  rows: ['.c.c.........', '.ccc..cccc...', 'ccccccccCccc.', 'cococcCccCccc', 'ccmcccccccccc', '.cccccCCCCCc.'],
+  colors: { c: '#e59a4b', C: '#b96d2c', o: '#24161a', m: '#f2b6a0' },
+};
+
+// What stands on each row of the room's bookcase where there are no books. Every thing keeps its place, x from the
+// left end of the row, until the books reach it.
+export const SHELF_THINGS: { x: number; art: Art }[][] = [
+  [{ x: 4, art: CANDLE }, { x: 11, art: PHOTO }, { x: 24, art: CACTUS }, { x: 34, art: FERN }],
+  [{ x: 3, art: FERN }, { x: 14, art: FLOWERS }, { x: 27, art: SLEEPING_CAT }],
+  [{ x: 3, art: GLOBE }, { x: 14, art: FERN }, { x: 25, art: PHOTO }, { x: 37, art: FLOWERS }],
+];
+
+export function shelfThings(row: number, books: TinyBook[]) {
+  const last = books[books.length - 1];
+  return SHELF_THINGS[row].filter(t => !last || t.x > last.x + last.w);
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, SHELF_THINGS, shelfThings, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -64,6 +64,31 @@ describe('books', () => {
       expect(row.length).toBeGreaterThan(3);
       for (const b of row) expect(b.x + b.w).toBeLessThanOrEqual(space);
     }
+  });
+  it('fills the free space on the shelf in the room with things, which make way for books', () => {
+    SHELF_THINGS.forEach((things, row) => {
+      expect(shelfThings(row, [])).toEqual(things);
+      let end = 0;
+      for (const { x, art } of things) {
+        expect(x).toBeGreaterThan(end);
+        end = x + art.rows[0].length;
+        expect(art.rows.length).toBeLessThan(10); // the height of a row
+        for (const line of art.rows) {
+          expect(line).toHaveLength(art.rows[0].length);
+          for (const ch of line) expect(ch === '.' || ch in art.colors).toBe(true);
+        }
+      }
+      expect(end).toBeLessThanOrEqual(TINY_ROW);
+    });
+    let d = emptyData();
+    for (let i = 0; i < 60; i++) {
+      roomBooks(d.books).shelf.forEach((books, row) => {
+        const last = books[books.length - 1];
+        for (const { x } of shelfThings(row, books)) expect(x).toBeGreaterThan(last ? last.x + last.w : 0);
+      });
+      d = saveBook(d, { ...book, status: 'read' });
+    }
+    expect(roomBooks(d.books).shelf.map((books, row) => shelfThings(row, books).length)).toEqual([0, 0, 0]);
   });
   it('ignores a book without a title', () => {
     expect(saveBook(emptyData(), { ...book, title: '  ' }).books).toEqual([]);

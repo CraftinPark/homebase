@@ -3,8 +3,8 @@
 A small app for personal growth. The home page is a cozy pixel-art room, and objects in it open the other pages.
 
 - **Books** (the bookshelf and the table next to it): books you have read, are reading or want to read. Rate them, tick off
-  their chapters, and take notes on both. In the room, the shelf holds the books you have read
-  the table those you are reading, and those you want to read lie on top of the shelf.
+  their chapters, and take notes on both. In the room, the shelf holds the books you have read,
+  and the table those you are reading, with those you want to read in stacks beside them.
 - **Health** (the fridge): what you ate, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph.
   Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
 - **Data** (only in the menu at the top): save and restore backups.

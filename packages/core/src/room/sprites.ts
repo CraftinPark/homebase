@@ -27,6 +27,19 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   }
 }
 
+// Books that lie on each other, from the bottom up.
+function paintStack(r: Rect, stack: TinyBook[], left: number, bottom: number) {
+  r('rgba(20,16,30,.3)', left + stack[0].x, bottom, stack[0].w + 1, 1);
+  for (const b of stack) {
+    const x = left + b.x, top = bottom - b.h;
+    r(b.base, x, top, b.w, b.h);
+    r(b.light, x, top, b.w, 1);
+    r(b.dark, x, bottom - 1, b.w, 1);
+    r(b.ink, x + 1, top, 1, b.h);
+    bottom = top;
+  }
+}
+
 function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
   r('#5f5674', x, y, 4, 7);
   r('#efe6d2', x, y, 4, 6);
@@ -51,18 +64,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#b57a4c', x, y - 27, 48, 1);
     r('#94603a', x, y - 26, 48, 1);
     r('#4a2b1b', x + 1, y - 25, 46, 1);
-    for (const stack of books.top) {
-      let bottom = y - 28;
-      r('rgba(20,16,30,.3)', x + stack[0].x, bottom, stack[0].w + 1, 1);
-      for (const b of stack) {
-        const left = x + b.x, top = bottom - b.h;
-        r(b.base, left, top, b.w, b.h);
-        r(b.light, left, top, b.w, 1);
-        r(b.dark, left, bottom - 1, b.w, 1);
-        r(b.ink, left + 1, top, 1, b.h);
-        bottom = top;
-      }
-    }
     r('#7a4a2b', x + 1, y + 12, 46, 2);
     r('#2a1812', x + 6, y + 13, 36, 2);
     for (let row = 0; row < 3; row++) {
@@ -73,16 +74,19 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       paintBooks(r, books.shelf[row], left, bottom - 1);
     }
   },
-  // A low table with books that lean on the bookcase to its left, and a small block at their other end.
+  // A low table with books that lean on the bookcase to its left, a small block at their other end, and stacks of books to read
+  // on the right.
   booktable(r, x, y, { books }) {
     r('#5b3622', x + 2, y + 2, 4, 13);
     r('#5b3622', x + 26, y + 2, 4, 13);
     r('#7a4a2b', x + 6, y + 2, 20, 3);
     r('#94603a', x, y - 5, 32, 7);
     r('#b57a4c', x, y - 5, 32, 2);
+    const bottom = y - 4;
+    for (const stack of books.stacks) paintStack(r, stack, x, bottom);
     const last = books.table[books.table.length - 1];
     if (!last) return;
-    const right = x + last.x + last.w, bottom = y - 4;
+    const right = x + last.x + last.w;
     r('rgba(20,16,30,.3)', x, bottom, right + 2 - x, 1);
     paintBooks(r, books.table, x, bottom);
     r('#6b4128', right, bottom - 4, 2, 4);

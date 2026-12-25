@@ -7,4 +7,5 @@ export * from './room/world';
 export * from './room/walker';
 export * from './room/light';
 export * from './room/scene';
-export { COLORS, type Sprite } from './room/sprites';
+export { COLORS } from './room/hero';
+export type { Sprite } from './room/sprites';

@@ -137,18 +137,18 @@ describe('world', () => {
     const w = new Walker();
     const frames: number[] = [];
     w.press('down');
-    for (let t = 0; t < 390; t += 10) {
+    for (let t = 0; t < 450; t += 5) {
       w.update(t);
       const { frame } = w.view(t);
       if (frame !== frames[frames.length - 1]) frames.push(frame);
     }
-    expect([...frames].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
     w.release('down');
     w.update(1000);
     expect(w.view(1000)).toMatchObject({ frame: 0, moving: false });
   });
   it('has a complete picture for every frame and direction', () => {
-    for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
+    for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 12; frame++) {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
@@ -156,7 +156,7 @@ describe('world', () => {
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
-        expect(row).toHaveLength(16);
+        expect(row).toHaveLength(20);
         for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
       }
     }

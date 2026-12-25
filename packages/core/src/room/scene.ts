@@ -1,6 +1,7 @@
 import type { Page } from '../pages';
 import type { Sky } from './light';
-import { HERO_ABOVE_TILE, SHELF_BOOKS, decor, furniture, paintHero, type Painter } from './sprites';
+import { paintHero } from './hero';
+import { SHELF_BOOKS, decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
 import {
   DOOR_COLS, DOOR_ROWS, ROOMS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing,
@@ -91,7 +92,7 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now,
     base: hero.y + TILE,
     paint: () => {
       rect('rgba(20,16,30,.35)', hero.x + 3, hero.y + 12, 10, 3);
-      paintHero(p, { ...hero, y: hero.y - HERO_ABOVE_TILE, now, calm });
+      paintHero(p, { ...hero, now, calm });
     },
   });
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());

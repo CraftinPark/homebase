@@ -1,8 +1,8 @@
 import type { Page, View } from '../pages';
-import { WALK_FRAMES } from './sprites';
+import { WALK_FRAMES } from './hero';
 import { DIRS, ROOMS, TILE, dirTo, findPath, roomAt, thingAt, walkable, type Dir, type Thing } from './world';
 
-const STEP_MS = 200;
+const STEP_MS = 230;
 
 // The hero at one moment: x and y are the top left of their tile, in art pixels but not rounded.
 export interface HeroView { x: number; y: number; dir: Dir; frame: number; moving: boolean }

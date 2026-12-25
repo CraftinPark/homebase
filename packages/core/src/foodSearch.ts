@@ -2,7 +2,7 @@ import type { Food, Nutrition } from './data';
 import { knownFoods } from './diet';
 import { FOOD_DATABASE } from './foodDatabase';
 
-export interface FoodMatch extends Nutrition { name: string; serving: string; yours: boolean }
+export interface FoodMatch extends Nutrition { name: string; serving: string; yours: boolean; product?: boolean }
 
 const words = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f']/g, '').normalize('NFC')
   .split(/[^\p{L}\p{N}]+/u).filter(Boolean);

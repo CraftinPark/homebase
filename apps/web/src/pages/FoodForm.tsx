@@ -1,5 +1,6 @@
 import { MACROS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Nutrition } from '@homebase/core';
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { searchProducts } from '../products';
 import { store, useData } from '../store';
 import { onSubmit } from './fields';
 
@@ -16,13 +17,37 @@ export function NutritionFields({ values }: { values?: Nutrition | null }) {
   ));
 }
 
+// A search for products, which starts only when asked for.
+interface ProductSearch { query: string; state: 'busy' | 'done' | 'failed'; products: FoodMatch[] }
+
 export function FoodForm({ date, food, onDone }: { date: string; food: Food | null; onDone: () => void }) {
   const { foods } = useData();
   const form = useRef<HTMLFormElement>(null);
   const [query, setQuery] = useState(''); // empty when the suggestions are closed
   const [active, setActive] = useState(0);
   const [picked, setPicked] = useState<FoodMatch | null>(null);
-  const matches = searchFoods(query, foods);
+  const [search, setSearch] = useState<ProductSearch | null>(null);
+  const typed = query.trim();
+  const searched = search?.query === typed ? search : null; // not for what was typed before
+  const own = searchFoods(query, foods, searched?.products.length ? 3 : 7);
+  const matches = [...own, ...(searched?.products ?? [])];
+  const canSearch = typed.length > 1 && (!searched || searched.state === 'failed');
+  const count = matches.length + (canSearch ? 1 : 0); // the search itself is the last choice
+  const isOpen = typed !== '' && (count > 0 || searched !== null);
+
+  async function findProducts() {
+    const set = (state: ProductSearch['state'], products: FoodMatch[] = []) =>
+      setSearch(now => (state === 'busy' || now?.query === typed ? { query: typed, state, products } : now));
+    set('busy');
+    try {
+      const products = await searchProducts(typed);
+      set('done', products);
+      if (products.length > 0) setActive(Math.min(3, own.length)); // the first product
+    } catch (e) {
+      console.warn(e);
+      set('failed');
+    }
+  }
 
   function pick(match: FoodMatch) {
     const set = (name: string, value: string) => { (form.current!.elements.namedItem(name) as HTMLInputElement).value = value; };
@@ -33,10 +58,14 @@ export function FoodForm({ date, food, onDone }: { date: string; food: Food | nu
   }
 
   function onKeyDown(e: KeyboardEvent) {
-    if (matches.length === 0 || e.nativeEvent.isComposing) return; // composing: typing Korean, for example
-    if (e.key === 'ArrowDown') setActive(i => (i + 1) % matches.length);
-    else if (e.key === 'ArrowUp') setActive(i => (i + matches.length - 1) % matches.length);
-    else if (e.key === 'Enter') pick(matches[Math.min(active, matches.length - 1)]);
+    if (!isOpen || e.nativeEvent.isComposing) return; // composing: typing Korean, for example
+    if (e.key === 'ArrowDown') setActive(i => (i + 1) % Math.max(1, count));
+    else if (e.key === 'ArrowUp') setActive(i => (i + count - 1) % Math.max(1, count));
+    else if (e.key === 'Enter') {
+      const match = matches[Math.min(active, count - 1)];
+      if (match) pick(match);
+      else if (canSearch) findProducts();
+    }
     else if (e.key === 'Escape') setQuery('');
     else return;
     e.preventDefault();
@@ -51,9 +80,9 @@ export function FoodForm({ date, food, onDone }: { date: string; food: Food | nu
     })}>
       <div className="name">
         <label>Food
-          <input name="name" required autoComplete="off" defaultValue={food?.name} placeholder="Search, such as alio olio"
-            role="combobox" aria-expanded={matches.length > 0} aria-controls="food-matches"
-            aria-activedescendant={matches.length > 0 ? `food-match-${active}` : undefined}
+          <input name="name" required autoComplete="off" defaultValue={food?.name} placeholder="Search a dish or a product"
+            role="combobox" aria-expanded={isOpen} aria-controls="food-matches"
+            aria-activedescendant={count > 0 ? `food-match-${active}` : undefined}
             onChange={e => {
               setQuery(e.target.value);
               setActive(0);
@@ -61,15 +90,24 @@ export function FoodForm({ date, food, onDone }: { date: string; food: Food | nu
             }}
             onKeyDown={onKeyDown} onBlur={() => setQuery('')} />
         </label>
-        {matches.length > 0 && (
+        {isOpen && (
           <ul id="food-matches" className="matches" role="listbox">
             {matches.map((m, i) => (
-              <li key={`${m.yours} ${m.name}`} id={`food-match-${i}`} role="option" aria-selected={i === active}
+              <li key={i} id={`food-match-${i}`} role="option" aria-selected={i === active}
                 onPointerDown={e => e.preventDefault()} onPointerMove={() => setActive(i)} onClick={() => pick(m)}>
                 <span>{m.name} <small>{m.yours ? '★ yours' : m.serving}</small></span>
                 <small>{m.kcal} kcal · P {m.protein} · C {m.carbs} · F {m.fat}</small>
               </li>
             ))}
+            {canSearch && (
+              <li id={`food-match-${matches.length}`} role="option" aria-selected={active >= matches.length} className="find"
+                onPointerDown={e => e.preventDefault()} onPointerMove={() => setActive(matches.length)} onClick={findProducts}>
+                <span>Search products for “{typed}”</span>
+                <small>{searched ? 'That didn’t work. Try again in a minute.' : 'Asks Open Food Facts, on the internet'}</small>
+              </li>
+            )}
+            {searched?.state === 'busy' && <li className="note" role="status">Searching products…</li>}
+            {searched?.state === 'done' && searched.products.length === 0 && <li className="note" role="status">No products found. Try fewer words.</li>}
           </ul>
         )}
       </div>
@@ -78,7 +116,8 @@ export function FoodForm({ date, food, onDone }: { date: string; food: Food | nu
       <button className="primary">{food ? 'Save' : 'Add food'}</button>
       {food && <button type="button" onClick={onDone}>Cancel</button>}
       <p className="muted wide">
-        {picked && !picked.yours ? `Estimate for ${picked.serving}; change the numbers if yours is different.` : 'Calories and macros are for one serving.'}
+        {picked?.product ? <>From <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, for {picked.serving}. Compare it with the package.</>
+          : picked && !picked.yours ? `Estimate for ${picked.serving}; change the numbers if yours is different.` : 'Calories and macros are for one serving.'}
       </p>
     </form>
   );

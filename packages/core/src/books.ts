@@ -1,13 +1,14 @@
-import { newId, today, type Book, type BookStatus, type Data } from './data';
+import { newId, today, type Book, type BookStatus, type Chapter, type Data } from './data';
 
 export const BOOK_STATUS: Record<BookStatus, string> = { reading: 'Reading', want: 'Want to read', read: 'Read' };
 export const stars = (rating: number) => '★'.repeat(rating) + '☆'.repeat(5 - rating);
 
-export type BookInput = Omit<Book, 'id' | 'chapters'>;
+export type BookInput = Omit<Book, 'id' | 'chapters' | 'notes'>;
 
 // Adds a book, or replaces the one with this id.
 export function saveBook(data: Data, input: BookInput, id?: string): Data {
   const read = input.status === 'read';
+  const old = data.books.find(b => b.id === id);
   const book: Book = {
     id: id ?? newId(),
     title: input.title.trim(),
@@ -15,7 +16,8 @@ export function saveBook(data: Data, input: BookInput, id?: string): Data {
     status: input.status,
     finished: read ? input.finished : '',
     rating: input.status === 'want' ? 0 : input.rating,
-    chapters: data.books.find(b => b.id === id)?.chapters ?? [],
+    chapters: old?.chapters ?? [],
+    notes: old?.notes ?? '',
   };
   if (!book.title) return data;
   return { ...data, books: id ? data.books.map(b => (b.id === id ? book : b)) : [...data.books, book] };
@@ -28,6 +30,8 @@ const changeBook = (data: Data, id: string, change: (book: Book) => Book): Data 
 
 export const rateBook = (data: Data, id: string, rating: number): Data => changeBook(data, id, b => ({ ...b, rating }));
 
+export const noteBook = (data: Data, id: string, notes: string): Data => changeBook(data, id, b => ({ ...b, notes }));
+
 export const finishBook = (data: Data, id: string, date = today()): Data =>
   changeBook(data, id, b => ({ ...b, status: 'read', finished: date }));
 
@@ -38,13 +42,14 @@ export function addChapters(data: Data, id: string, name: string, count = 1): Da
       id: newId(),
       title: [name.trim() || 'Chapter', (!name.trim() || count > 1) && b.chapters.length + i + 1].filter(Boolean).join(' '),
       done: false,
+      notes: '',
     }));
     return { ...b, chapters: [...b.chapters, ...added] };
   });
 }
 
-export const toggleChapter = (data: Data, id: string, chapterId: string): Data => changeBook(data, id, b =>
-  ({ ...b, chapters: b.chapters.map(c => (c.id === chapterId ? { ...c, done: !c.done } : c)) }));
+export const changeChapter = (data: Data, id: string, chapterId: string, change: Partial<Omit<Chapter, 'id'>>): Data =>
+  changeBook(data, id, b => ({ ...b, chapters: b.chapters.map(c => (c.id === chapterId ? { ...c, ...change } : c)) }));
 
 export const deleteChapter = (data: Data, id: string, chapterId: string): Data => changeBook(data, id, b =>
   ({ ...b, chapters: b.chapters.filter(c => c.id !== chapterId) }));

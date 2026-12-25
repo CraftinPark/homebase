@@ -42,6 +42,12 @@ export const STAR: Art = {
   colors: { x: 'currentColor' },
 };
 
+// Marks a chapter that has notes.
+export const NOTE: Art = {
+  rows: ['xxxxxx..', 'x....xx.', 'x.xx..xx', 'x......x', 'x.xxxx.x', 'x......x', 'x.xxx..x', 'xxxxxxxx'],
+  colors: { x: 'currentColor' },
+};
+
 // The open book of the title, as frames of a turning page.
 const BOOK_COLORS = { o: '#1a0f14', r: '#c9473f', R: '#8f2c2f', w: '#fff3d6', W: '#e2cfa6', l: '#b79f78', p: '#fffdf4' };
 const OPEN_BOOK = [

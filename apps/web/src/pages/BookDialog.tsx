@@ -1,6 +1,6 @@
 import {
-  BOOK_STATUS, STAR, addChapters, chapterProgress, deleteBook, deleteChapter, finishBook, rateBook, saveBook, today,
-  toggleChapter, type Book, type BookStatus,
+  BOOK_STATUS, NOTE, STAR, addChapters, changeChapter, chapterProgress, deleteBook, deleteChapter, finishBook, noteBook,
+  rateBook, saveBook, today, type Book, type BookStatus, type Chapter,
 } from '@homebase/core';
 import { useState } from 'react';
 import { Pixels } from '../Pixels';
@@ -52,35 +52,87 @@ function Rating({ book }: { book: Book }) {
   );
 }
 
+// Saves with every key, so there is nothing to lose.
+function Notes({ label, placeholder, value, onChange }: {
+  label: string; placeholder: string; value: string; onChange: (notes: string) => void;
+}) {
+  return (
+    <label className="notes">{label}
+      <textarea value={value} placeholder={placeholder} rows={5} onChange={e => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+const scrollIntoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+function OpenChapter({ book, chapter, onClose }: { book: Book; chapter: Chapter; onClose: () => void }) {
+  const change = (changes: Partial<Chapter>) => store.update(d => changeChapter(d, book.id, chapter.id, changes));
+  return (
+    <li className="open-chapter" ref={scrollIntoView}>
+      <div className="row">
+        <input className="grow" aria-label="Chapter name" value={chapter.title} autoComplete="off"
+          onChange={e => change({ title: e.target.value })} />
+        <button type="button" className={chapter.done ? '' : 'primary'} onClick={() => change({ done: !chapter.done })}>
+          {chapter.done ? 'Not done yet' : 'Mark as done'}
+        </button>
+      </div>
+      <Notes label="Chapter notes" placeholder="What happened? What do you want to remember?"
+        value={chapter.notes} onChange={notes => change({ notes })} />
+      <div className="row">
+        <button type="button" onClick={onClose}>Close chapter</button>
+        <button type="button" onClick={() => {
+          if (chapter.notes && !confirm(`Delete "${chapter.title}" and its notes?`)) return;
+          onClose();
+          store.update(d => deleteChapter(d, book.id, chapter.id));
+        }}>Delete chapter</button>
+      </div>
+    </li>
+  );
+}
+
 function Chapters({ book }: { book: Book }) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const { done, total, percent } = chapterProgress(book);
+  const open = book.chapters.find(c => c.id === openId);
+
+  function add() {
+    store.update(d => addChapters(d, book.id, ''));
+    setOpenId(store.get().books.find(b => b.id === book.id)?.chapters.at(-1)?.id ?? null);
+  }
+
   return (
     <section className="chapters">
       <h2>Chapters {total > 0 && <small>{done} of {total}</small>}</h2>
       {total > 0 && <div className="bar"><div style={{ width: `${percent}%` }} /></div>}
-      <ul>
-        {book.chapters.map(c => (
-          <li key={c.id} className="row">
-            <label className="grow">
-              <input type="checkbox" checked={c.done} onChange={() => store.update(d => toggleChapter(d, book.id, c.id))} />
-              <span>{c.title}</span>
-            </label>
-            <button type="button" aria-label={`Delete ${c.title}`}
-              onClick={() => store.update(d => deleteChapter(d, book.id, c.id))}>✕</button>
-          </li>
-        ))}
+      <ul className="tiles">
+        {book.chapters.map((c, i) => [
+          <li key={c.id}>
+            <button type="button" className={c.done ? 'tile done' : 'tile'} aria-expanded={c === open}
+              onClick={() => setOpenId(c === open ? null : c.id)}>
+              <b>{i + 1}</b>
+              <span>{c.title || 'Untitled'}</span>
+              {c.notes && <Pixels art={NOTE} size={2} className="has-notes" label="Has notes" />}
+            </button>
+            <input type="checkbox" checked={c.done} aria-label={`${c.title} is done`}
+              onChange={() => store.update(d => changeChapter(d, book.id, c.id, { done: !c.done }))} />
+          </li>,
+          // It takes a whole row, and the next tiles fill up the row before it.
+          c === open && <OpenChapter key={`${c.id} open`} book={book} chapter={c} onClose={() => setOpenId(null)} />,
+        ])}
+        <li><button type="button" className="tile new" onClick={add}><b>+</b><span>Add chapter</span></button></li>
       </ul>
       {total > 0 && done === total && book.status !== 'read' && (
         <button type="button" className="primary finish" onClick={() => store.update(d => finishBook(d, book.id))}>
           All chapters done! Move it to Read
         </button>
       )}
-      <form key={total} onSubmit={onSubmit(f =>
-        store.update(d => addChapters(d, book.id, String(f.get('name')), Number(f.get('count')))))}>
-        <label className="name">Name (optional)<input name="name" placeholder={`Chapter ${total + 1}`} autoComplete="off" /></label>
-        <label className="count">How many<input name="count" type="number" min="1" max="200" defaultValue={1} /></label>
-        <button>Add</button>
-      </form>
+      <details>
+        <summary>Add several chapters at once</summary>
+        <form key={total} onSubmit={onSubmit(f => store.update(d => addChapters(d, book.id, '', Number(f.get('count')))))}>
+          <label className="count">How many<input name="count" type="number" min="1" max="200" required defaultValue={10} /></label>
+          <button>Add</button>
+        </form>
+      </details>
     </section>
   );
 }
@@ -100,6 +152,8 @@ export function BookDialog({ book, onClose }: { book: Book; onClose: () => void 
           {book.status === 'want' ? <p className="muted">You can rate it once you start reading.</p> : <Rating book={book} />}
         </div>
       </div>
+      <Notes label="Book notes" placeholder="Thoughts, quotes, why you picked it up..."
+        value={book.notes} onChange={notes => store.update(d => noteBook(d, book.id, notes))} />
       <Chapters book={book} />
       <details>
         <summary>Edit or delete</summary>

@@ -1,7 +1,7 @@
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
 
-export interface Chapter { id: string; title: string; done: boolean }
+export interface Chapter { id: string; title: string; done: boolean; notes: string }
 
 export interface Book {
   id: string;
@@ -11,6 +11,7 @@ export interface Book {
   finished: string; // YYYY-MM-DD, or empty
   rating: number; // 1 to 5, or 0 for none
   chapters: Chapter[];
+  notes: string;
 }
 export interface Weight { date: string; kg: number }
 export interface Goal { id: string; name: string; target: number; unit: string; current: number }
@@ -28,7 +29,10 @@ export const emptyData = (): Data => ({ books: [], weights: [], weightGoal: null
 // Fills in what data saved by an older version doesn't have yet.
 export function upgrade(saved: Partial<Data>): Data {
   const data = { ...emptyData(), ...saved };
-  return { ...data, books: data.books.map(b => ({ ...b, chapters: b.chapters ?? [] })) };
+  const books = data.books.map(b => ({
+    ...b, notes: b.notes ?? '', chapters: (b.chapters ?? []).map(c => ({ ...c, notes: c.notes ?? '' })),
+  }));
+  return { ...data, books };
 }
 
 export function parseBackup(text: string): Data {

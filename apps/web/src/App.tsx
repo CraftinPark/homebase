@@ -18,7 +18,7 @@ export function App() {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape' || currentPage() === 'home') return;
-      if (document.querySelector('dialog[open]') || (e.target as Element).closest?.('input, select')) return;
+      if (document.querySelector('dialog[open]') || (e.target as Element).closest?.('input, select, textarea')) return;
       openPage('home');
     }
     window.addEventListener('keydown', onKeyDown);

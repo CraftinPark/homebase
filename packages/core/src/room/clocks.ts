@@ -5,7 +5,8 @@ const DIGITS = [
   '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
-const A = '010101111101101', P = '110101110100100', M = '1000111011101011000110001';
+// A small A or P for AM or PM, 3x4. An M next to it can't be read at a size that lets the time stand out.
+const A = '010101111101', P = '110101110100';
 
 export function clockTime(date: Date) {
   const hour = date.getHours();
@@ -26,10 +27,9 @@ function twoDigits(r: Rect, color: string, text: string, x: number, y: number) {
 
 function amPm(r: Rect, color: string, half: 'AM' | 'PM', x: number, y: number) {
   glyph(r, color, half === 'AM' ? A : P, x, y);
-  glyph(r, color, M, x + 4, y, 5);
 }
 
-// 12:45 PM, 30 pixels wide.
+// 12:45 P, 24 pixels wide.
 function digits(r: Rect, date: Date, color: string, small: string, x: number, y: number) {
   const { hour, minute, half } = clockTime(date);
   twoDigits(r, color, hour, x, y);
@@ -38,7 +38,7 @@ function digits(r: Rect, date: Date, color: string, small: string, x: number, y:
     r(color, x + 9, y + 1, 1, 1);
     r(color, x + 9, y + 3, 1, 1);
   }
-  amPm(r, small, half, x + 21, y);
+  amPm(r, small, half, x + 21, y + 1);
 }
 
 function disc(r: Rect, color: string, cx: number, cy: number, radius: number) {
@@ -67,10 +67,10 @@ interface Clock { w: number; h: number; glow?: string; paint: (r: Rect, date: Da
 
 export const CLOCKS = {
   digital: {
-    w: 36, h: 11, glow: '111,242,208',
+    w: 30, h: 11, glow: '111,242,208',
     paint(r, date) {
-      r('#1d1830', 0, 0, 36, 11);
-      r('#0c0a16', 1, 1, 34, 9);
+      r('#1d1830', 0, 0, 30, 11);
+      r('#0c0a16', 1, 1, 28, 9);
       digits(r, date, '#6ff2d0', '#3fae98', 3, 3);
     },
   },
@@ -87,17 +87,17 @@ export const CLOCKS = {
     },
   },
   flip: {
-    w: 38, h: 13,
+    w: 32, h: 13,
     paint(r, date) {
       const { hour, minute, half } = clockTime(date);
-      r('#b9a98f', 0, 0, 38, 13);
-      r('#efe6d2', 0, 0, 38, 12);
+      r('#b9a98f', 0, 0, 32, 13);
+      r('#efe6d2', 0, 0, 32, 12);
       for (const [x, text] of [[2, hour], [15, minute]] as const) {
         r('#2a2733', x, 2, 11, 9);
         twoDigits(r, '#ffffff', text, x + 2, 4);
         r('rgba(20,16,30,.45)', x, 6, 11, 1); // where the cards fold
       }
-      amPm(r, '#c4604c', half, 28, 4);
+      amPm(r, '#c4604c', half, 27, 7);
     },
   },
   cuckoo: {
@@ -152,14 +152,14 @@ export const CLOCKS = {
     },
   },
   neon: {
-    w: 38, h: 13, glow: '255,110,200',
+    w: 32, h: 13, glow: '255,110,200',
     paint(r, date) {
-      r('#1b1230', 1, 1, 36, 11);
-      r('#5ee6ff', 2, 0, 34, 1);
-      r('#5ee6ff', 2, 12, 34, 1);
+      r('#1b1230', 1, 1, 30, 11);
+      r('#5ee6ff', 2, 0, 28, 1);
+      r('#5ee6ff', 2, 12, 28, 1);
       r('#5ee6ff', 0, 2, 1, 9);
-      r('#5ee6ff', 37, 2, 1, 9);
-      for (const [x, y] of [[1, 1], [36, 1], [1, 11], [36, 11]]) r('#5ee6ff', x, y, 1, 1);
+      r('#5ee6ff', 31, 2, 1, 9);
+      for (const [x, y] of [[1, 1], [30, 1], [1, 11], [30, 11]]) r('#5ee6ff', x, y, 1, 1);
       digits(r, date, '#ff7ad0', '#ffe07a', 4, 4);
     },
   },

@@ -7,7 +7,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   the table those you are reading, and those you want to read lie on top of the shelf.
 - **Health** (the fridge): what you ate, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph.
   Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
-- **Data** (the open book on the desk): save and restore backups.
+- **Data** (only in the menu at the top): save and restore backups.
 
 Coins buy new walls, floors, mats, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no
 way to earn them yet, but `npm run dev` shows a button that adds 1,000. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`, `room/mats.ts`, `room/scenery.ts` and `room/clocks.ts`.
@@ -36,7 +36,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8000. Your data stays in that browser; use the open book on the desk in your room to back it up or move it.
+Then open http://localhost:8000. Your data stays in that browser; use Data in the menu to back it up or move it.
 
 `npm test` tests the core, `npm run typecheck` checks all types, and `npm run build` makes the website in
 `apps/web/dist`.

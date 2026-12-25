@@ -105,7 +105,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#120d18', x + 2, y + 2, 10, 9);
     // Records in their sleeves.
     r('#1d1b29', x + 13, y + 2, 7, 9);
-    ['#e2574f', '#f2c14e', '#5fb3b3', '#efe6d2', '#e89ac0', '#6f8fd8'].forEach((color, i) => {
+    ['#8a8299', '#5f5674', '#b5adbd', '#6f6a86', '#9a93a8', '#4f4a63'].forEach((color, i) => {
       const height = i % 3 === 1 ? 7 : 8;
       r(color, x + 13 + i, y + 11 - height, 1, height);
     });

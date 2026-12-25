@@ -1,12 +1,12 @@
 import { coverOf } from '../weather';
 import { paintClock, type ClockId } from './clocks';
-import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
+import type { LightName } from '../pages';
+import { CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
 import type { Rect } from './sprites';
 import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type ThingName } from './world';
 
-// Shadows that things cast, all in the direction of the light from the window: toward the viewer and a little to the
-// left. They have one tone and a clear edge, are longer for higher things, and don't add up where they meet.
-const LEFT = 0.14, DOWN = 0.28; // how far a shadow goes for each pixel of height
+// Shadows that things cast, away from each light that is on: the window by day or in moonlight, the room light above, and
+// the lamps around themselves. They have a clear edge and are longer for higher things. Where they meet, the darkest counts.
 const WALL = WALL_ROWS * TILE;
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -28,102 +28,175 @@ const CASTERS: Partial<Record<ThingName, Caster[]>> = {
   music: [{ on: { x: 9, y: 17, w: 22, h: 13 }, to: 14 }],
 };
 
+// Lights so far away that all shadows go one way: how far for each pixel of height.
+const FAR = { window: { dx: -0.14, dy: 0.28 }, ceiling: { dx: 0, dy: 0.1 } };
+// Where the lamps are over the floor.
+const NEAR: Partial<Record<LightName, { x: number; y: number; height: number }>> = {
+  lamp: { x: 232, y: 124, height: 38 }, bedlamp: { x: 10, y: 94, height: 24 }, desklamp: { x: 184, y: 56, height: 26 },
+};
+type SourceName = 'window' | LightName;
+
 // On the wall, where a shadow is as far away as the thing sticks out.
-const WALL_SHADOWS: Box[] = [
-  { x: 192, y: 25, w: 6, h: 23 }, // fridge
-  { x: WINDOW_X - 3, y: WINDOW_Y + 31, w: 47, h: 3 }, // window sill
-  { x: 229, y: 29, w: 4, h: 7 }, // switch
-];
+const WALL_SHADOWS: Partial<Record<SourceName, Box[]>> = {
+  window: [
+    { x: 192, y: 25, w: 6, h: 23 }, // fridge
+    { x: WINDOW_X - 3, y: WINDOW_Y + 31, w: 47, h: 3 }, // window sill
+    { x: 229, y: 29, w: 4, h: 7 }, // switch
+  ],
+  ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }],
+  desklamp: [{ x: 221, y: 24, w: 12, h: 24 }], // fridge
+};
+
+// A light that is on, and how dark its shadows are.
+export interface Source { name: SourceName; alpha: number }
+
+export function shadowSources(sky: Sky, lights: Lights): Source[] {
+  const day = (1 - sky.dark) * (1 - 0.7 * coverOf(sky.weather));
+  const sources: Source[] = [
+    { name: 'window', alpha: Math.max(0.3 * day, lights.ceiling ? 0 : 0.2 * moonlight(sky)) }, // the room light outshines the moon
+    { name: 'ceiling', alpha: lights.ceiling * (0.26 - 0.14 * day) },
+    ...(Object.keys(NEAR) as LightName[]).map(name => ({ name, alpha: 0.42 * lights[name] })),
+  ];
+  // Rounded, so that the shadows are not worked out again in every frame.
+  return sources.map(s => ({ ...s, alpha: Math.round(s.alpha * 50) / 50 })).filter(s => s.alpha > 0);
+}
+
+// How much of a lamp's light arrives at a point, from 0 to 1.
+function reachOf(name: SourceName, x: number, y: number) {
+  const lamp = LAMPS.find(l => l.name === name);
+  return lamp ? Math.min(1, 1.4 * Math.max(0, 1 - Math.hypot(x - lamp.x, y - lamp.y) / lamp.radius)) : 1;
+}
 
 type Mask = Uint8Array; // 1 where there is shadow, row by row
 
 function fill(mask: Mask, { x, y, w, h }: Box, top: number, bottom: number) {
-  for (let py = Math.max(top, y); py < Math.min(bottom, y + h); py++) {
-    mask.fill(1, py * WORLD_W + Math.max(0, x), py * WORLD_W + Math.max(0, Math.min(WORLD_W, x + w)));
+  const left = Math.max(0, Math.round(x)), right = Math.min(WORLD_W, Math.round(x + w));
+  if (right <= left) return;
+  for (let py = Math.max(top, Math.round(y)); py < Math.min(bottom, Math.round(y + h)); py++) {
+    mask.fill(1, py * WORLD_W + left, py * WORLD_W + right);
   }
 }
 
-function floorShadows(): Mask {
+function maskFor(name: SourceName, clock: ClockId): Mask {
   const mask = new Uint8Array(WORLD_W * WORLD_H);
-  for (const { name, col, row } of THINGS) for (const { on, from = 0, to } of CASTERS[name] ?? []) {
-    for (let height = from; height <= to; height++) {
-      fill(mask, { ...on, x: col * TILE + on.x - Math.round(height * LEFT), y: row * TILE + on.y + Math.round(height * DOWN) }, WALL, WORLD_H);
+  const near = NEAR[name as LightName];
+  for (const { name: thing, col, row } of THINGS) {
+    if (thing === name) continue; // a lamp doesn't stand in its own light
+    for (const { on, from = 0, to } of CASTERS[thing] ?? []) for (let height = from; height <= to; height++) {
+      const box = { ...on, x: col * TILE + on.x, y: row * TILE + on.y };
+      if (near) {
+        if (height >= near.height) break; // the shadow already goes on beyond the light
+        const grow = near.height / (near.height - height);
+        fill(mask, { x: near.x + (box.x - near.x) * grow, y: near.y + (box.y - near.y) * grow, w: box.w * grow, h: box.h * grow }, WALL, WORLD_H);
+      } else {
+        const { dx, dy } = FAR[name as keyof typeof FAR];
+        fill(mask, { ...box, x: box.x + Math.round(height * dx), y: box.y + Math.round(height * dy) }, WALL, WORLD_H);
+      }
     }
+  }
+  for (const box of WALL_SHADOWS[name] ?? []) fill(mask, box, 0, WALL);
+  if (!near) {
+    const dx = name === 'window' ? -1 : 0;
+    // Any time will do for the clock's outline.
+    paintClock((color, x, y, w, h) => { if (!color.startsWith('rgba')) fill(mask, { x: x + dx, y: y + 2, w, h }, 0, WALL); },
+      clock, CLOCK_X, CLOCK_Y, new Date(2026, 0, 1, 10, 10), 0);
   }
   return mask;
 }
 
-function addWallShadows(mask: Mask, clock: ClockId) {
-  for (const box of WALL_SHADOWS) fill(mask, box, 0, WALL);
-  // Any time will do for the clock's outline.
-  paintClock((color, x, y, w, h) => { if (!color.startsWith('rgba')) fill(mask, { x: x - 1, y: y + 2, w, h }, 0, WALL); },
-    clock, CLOCK_X, CLOCK_Y, new Date(2026, 0, 1, 10, 10), 0);
-}
-
-// They only depend on the clock, so they are worked out once for each.
-const masks = new Map<ClockId, Mask>();
-function maskOf(clock: ClockId) {
-  let mask = masks.get(clock);
-  if (!mask) {
-    mask = floorShadows();
-    addWallShadows(mask, clock);
-    masks.set(clock, mask);
-  }
+const masks = new Map<string, Mask>();
+function maskOf(name: SourceName, clock: ClockId) {
+  const key = `${name} ${clock}`;
+  let mask = masks.get(key);
+  if (!mask) masks.set(key, mask = maskFor(name, clock));
   return mask;
 }
 
-// The color of all shadows: clear in the sun and with the room light on, and faint under clouds and in the dark.
-export function shadowColor(sky: Sky, lights: Lights) {
-  const sun = (1 - sky.dark) * (1 - 0.55 * coverOf(sky.weather));
-  return `rgba(38,20,48,${(0.14 + 0.16 * Math.max(sun, lights.ceiling ? 0.6 : 0)).toFixed(3)})`;
-}
+const colorOf = (alpha: number) => `rgba(38,20,48,${alpha.toFixed(3)})`;
+type Run = [color: string, x: number, y: number, w: number];
+let last: { key: string; dark: Float32Array; runs: Run[] } | null = null;
 
-export function paintShadows(rect: Rect, clock: ClockId, color: string) {
-  const mask = maskOf(clock);
-  for (let y = 0; y < WORLD_H; y++) {
-    for (let x = 0; x < WORLD_W; x++) {
-      if (!mask[y * WORLD_W + x]) continue;
-      const start = x;
-      while (x < WORLD_W && mask[y * WORLD_W + x]) x++;
-      rect(color, start, y, x - start, 1);
-    }
+// The shadows of everything that doesn't move, worked out again only when a light changes.
+function still(clock: ClockId, sources: Source[]) {
+  const key = clock + JSON.stringify(sources);
+  if (last?.key === key) return last;
+  const dark = new Float32Array(WORLD_W * WORLD_H), runs: Run[] = [];
+  for (const { name, alpha } of sources) {
+    const mask = maskOf(name, clock);
+    mask.forEach((shaded, i) => {
+      if (shaded) dark[i] = Math.max(dark[i], Math.round(alpha * reachOf(name, i % WORLD_W, Math.floor(i / WORLD_W)) * 50) / 50);
+    });
   }
+  for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W;) {
+    const start = x, alpha = dark[y * WORLD_W + x];
+    while (x < WORLD_W && dark[y * WORLD_W + x] === alpha) x++;
+    if (alpha > 0) runs.push([colorOf(alpha), start, y, x - start]);
+  }
+  return last = { key, dark, runs };
 }
 
-// The shadow of someone who stands with the middle of their feet at (x, y), which need not be whole pixels.
+export function paintShadows(rect: Rect, clock: ClockId, sources: Source[]) {
+  for (const [color, x, y, w] of still(clock, sources).runs) rect(color, x, y, w, 1);
+}
+
+// Someone who stands with the middle of their feet at (x, y), which need not be whole pixels.
 export interface Standing { x: number; y: number; wide: number; high: number }
+const LONGEST = 16;
 
-// Rows of an oval that leans the way the light falls.
-function rowsOf({ wide, high }: Standing) {
-  const long = Math.round(high * DOWN) + 3;
-  return Array.from({ length: long }, (_, i) => {
-    const across = Math.max(1, Math.round(wide / 2 * Math.sqrt(1 - ((i + 0.5) / long * 2 - 1) ** 2 * 0.8)));
-    return { x: -across - Math.round(Math.max(0, i - 2) * LEFT / DOWN), y: i - 2, w: across * 2 };
-  });
+// Where the shadow of someone's head falls, from their feet.
+function tipOf(name: SourceName, { x, y, high }: Standing) {
+  const near = NEAR[name as LightName];
+  if (!near) {
+    const { dx, dy } = FAR[name as keyof typeof FAR];
+    return { dx: dx * high, dy: dy * high };
+  }
+  const away = Math.hypot(x - near.x, y - near.y) || 1;
+  const long = near.height > high ? Math.min(LONGEST, away * high / (near.height - high)) : LONGEST;
+  return { dx: (x - near.x) / away * long, dy: (y - near.y) / away * long };
+}
+
+// An oval at the feet, drawn out to the tip, as rows.
+function rowsOf(wide: number, { dx, dy }: { dx: number; dy: number }) {
+  const rows = new Map<number, [number, number]>(), steps = Math.ceil(Math.hypot(dx, dy)) + 1;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, half = wide / 2 * (1 - 0.25 * t);
+    for (let row = -2; row < 2; row++) {
+      const across = half * Math.sqrt(1 - ((row + 0.5) / 2.3) ** 2), y = row + Math.round(dy * t);
+      const left = Math.round(dx * t - across), right = Math.round(dx * t + across), [l, r] = rows.get(y) ?? [left, right];
+      rows.set(y, [Math.min(l, left), Math.max(r, right)]);
+    }
+  }
+  return [...rows].map(([y, [left, right]]) => ({ x: left, y, w: right - left }));
 }
 
 // On the floor, only where the furniture doesn't cast a shadow already.
-export function paintStanding(rect: Rect, standing: Standing, clock: ClockId, color: string) {
-  const mask = maskOf(clock);
-  for (const row of rowsOf(standing)) {
-    const left = Math.max(0, standing.x + row.x), right = Math.min(WORLD_W, standing.x + row.x + row.w);
-    const top = Math.max(WALL, standing.y + row.y), bottom = Math.min(WORLD_H, standing.y + row.y + 1);
-    for (let y = top; y < bottom; y = Math.floor(y) + 1) {
-      const line = Math.floor(y) * WORLD_W, height = Math.min(bottom, Math.floor(y) + 1) - y;
-      let start: number | null = null;
-      for (let x = left; x < right; x = Math.floor(x) + 1) {
-        if (!mask[line + Math.floor(x)]) start ??= x;
-        else if (start !== null) {
-          rect(color, start, y, Math.floor(x) - start, height);
-          start = null;
+export function paintStanding(rect: Rect, standing: Standing, clock: ClockId, sources: Source[]) {
+  const { dark } = still(clock, sources);
+  for (const { name, alpha: full } of sources) {
+    const alpha = full * reachOf(name, standing.x, standing.y);
+    if (alpha < 0.02) continue;
+    const color = colorOf(alpha);
+    for (const row of rowsOf(standing.wide, tipOf(name, standing))) {
+      const left = Math.max(0, standing.x + row.x), right = Math.min(WORLD_W, standing.x + row.x + row.w);
+      const top = Math.max(WALL, standing.y + row.y), bottom = Math.min(WORLD_H, standing.y + row.y + 1);
+      for (let y = top; y < bottom; y = Math.floor(y) + 1) {
+        const line = Math.floor(y) * WORLD_W, height = Math.min(bottom, Math.floor(y) + 1) - y;
+        let start: number | null = null;
+        for (let x = left; x < right; x = Math.floor(x) + 1) {
+          if (dark[line + Math.floor(x)] < alpha / 2) start ??= x;
+          else if (start !== null) {
+            rect(color, start, y, Math.floor(x) - start, height);
+            start = null;
+          }
         }
+        if (start !== null && right > start) rect(color, start, y, right - start, height);
       }
-      if (start !== null && right > start) rect(color, start, y, right - start, height);
     }
   }
 }
 
-// On top of furniture, such as a cat on the bed: just a small one, as nothing says how far it is to the edge.
-export function paintPerched(rect: Rect, { x, y, wide }: Standing, color: string) {
-  rect(color, x - wide / 2 - 1, y - 1, wide, 2);
+// On top of furniture, such as a cat on the bed: just a small one below, as nothing says how far it is to the edge.
+export function paintPerched(rect: Rect, { x, y, wide }: Standing, sources: Source[]) {
+  const alpha = Math.max(0, ...sources.map(s => s.alpha * reachOf(s.name, x, y)));
+  if (alpha >= 0.02) rect(colorOf(alpha), x - wide / 2, y - 1, wide, 2);
 }

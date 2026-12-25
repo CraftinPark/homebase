@@ -51,6 +51,12 @@ export function skyAt(date: Date, weather = FAIR, place = guessPlace(date)): Sky
   };
 }
 
+// How bright the moon shines in, from 0 to 1: not when it is down, new or behind clouds, or by day.
+export function moonlight({ dark, moon, weather }: Sky) {
+  const full = (1 - Math.cos(moon.phase * Math.PI * 2)) / 2;
+  return Math.max(0, dark - 0.5) * 2 * full * Math.min(1, Math.max(0, moon.altitude / 10)) * (1 - 0.85 * coverOf(weather));
+}
+
 // How bright each light is, from 0 (off) to 1.
 export type Lights = Record<LightName, number>;
 
@@ -70,7 +76,7 @@ export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> =
 
 // A lamp's glow follows its light. `always` lamps shine a little in the daytime too.
 interface Lamp { name?: LightName; x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
-const LAMPS: Lamp[] = [
+export const LAMPS: Lamp[] = [
   { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
   { name: 'bedlamp', x: 10, y: 85, radius: 52, color: '255,195,120', light: 0.7, glow: 0.3 },
   { name: 'desklamp', x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
@@ -131,7 +137,7 @@ export function lightingAt(
     panes: PANES,
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
-      color: sky.dark > 0.5 ? `rgba(120,150,255,${0.09 * sun})` : `rgba(255,226,150,${0.17 * (1 - sky.dark) * sun})`,
+      color: sky.dark > 0.5 ? `rgba(120,150,255,${0.09 * moonlight(sky)})` : `rgba(255,226,150,${0.17 * (1 - sky.dark) * sun})`,
       points: [[x, 50], [x + 19, 50], [x + 1, 128], [x - 26, 128]] as [number, number][],
     })),
     glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),

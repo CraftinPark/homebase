@@ -6,7 +6,7 @@ import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
-import { paintPerched, paintShadows, paintStanding, shadowColor } from './shadows';
+import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
@@ -43,12 +43,12 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
-  const shadow = shadowColor(sky, lights);
-  paintShadows(rect, room.clock, shadow);
+  const sources = shadowSources(sky, lights);
+  paintShadows(rect, room.clock, sources);
   // Also on the floor, so before all furniture.
   const standing = [{ x: hero.x + TILE / 2, y: hero.y + 13, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
-  for (const one of standing) paintStanding(rect, one, room.clock, shadow);
+  for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
 
@@ -66,7 +66,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
   for (const { base, paint, perched, shadow: below } of pets) items.push({
     base,
     paint: () => {
-      if (perched && below) paintPerched(rect, below, shadow);
+      if (perched && below) paintPerched(rect, below, sources);
       paint(p);
     },
   });

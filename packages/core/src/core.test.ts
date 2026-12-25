@@ -4,7 +4,7 @@ import {
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
-import { paintShadows, paintStanding } from './room/shadows';
+import { paintShadows, paintStanding, shadowSources } from './room/shadows';
 import { decor } from './room/sprites';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -320,18 +320,38 @@ describe('world', () => {
         dark.add(`${i},${y}`);
       }
     };
-    paintShadows(add, 'digital', '');
+    paintShadows(add, 'digital', [{ name: 'window', alpha: 0.3 }]);
     expect(dark.has('30,128')).toBe(true); // below the bed
     expect(dark.has('49,115')).toBe(false); // but not on the side of the light
     expect(dark.has('120,120')).toBe(false);
     const before = dark.size;
-    paintStanding(add, { x: 60, y: 60, wide: 11, high: 21 }, 'digital', ''); // half in the shadow of the table
+    paintStanding(add, { x: 60, y: 60, wide: 11, high: 21 }, 'digital', [{ name: 'window', alpha: 0.3 }]); // half in the shadow of the table
     expect(dark.size).toBeGreaterThan(before);
+  });
+  it('casts shadows only from lights that are on, and away from them', () => {
+    const toronto = { latitude: 43.7, longitude: -79.4 };
+    const newMoon = skyAt(new Date('2026-08-13T05:00Z'), undefined, toronto), fullMoon = skyAt(new Date('2026-12-24T05:00Z'), undefined, toronto);
+    const off = { ceiling: false, lamp: false, desklamp: false, bedlamp: false };
+    const names = (sky: typeof newMoon, on = {}) => shadowSources(sky, lightsAt(sky, { ...off, ...on })).map(s => s.name);
+    expect(names(newMoon)).toEqual([]);
+    expect(names(fullMoon)).toEqual(['window']);
+    expect(names(newMoon, { lamp: true })).toEqual(['lamp']);
+    for (const moon of [newMoon, fullMoon]) expect(names(moon, { ceiling: true })).toEqual(['ceiling']);
+    // The floor lamp is at (232, 124).
+    const middle = (x: number, y: number) => {
+      let sum = 0, area = 0;
+      paintStanding((_, px, _y, w, h) => { sum += (px + w / 2) * w * h; area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', [{ name: 'lamp', alpha: 0.4 }]);
+      return sum / area;
+    };
+    expect(middle(200, 124)).toBeLessThan(197);
+    const paint: string[] = [];
+    paintStanding(color => { paint.push(color); }, { x: 60, y: 150, wide: 11, high: 21 }, 'digital', [{ name: 'lamp', alpha: 0.4 }]);
+    expect(paint).toEqual([]); // too far away
   });
   it('keeps the shadow of a walker whole between two pixels', () => {
     const areaAt = (x: number, y: number) => {
       let area = 0;
-      paintStanding((_, _x, _y, w, h) => { area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', '');
+      paintStanding((_, _x, _y, w, h) => { area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', [{ name: 'window', alpha: 0.3 }]);
       return area;
     };
     for (const part of [0.25, 1 / 3, 0.5]) expect(areaAt(120 + part, 130 + part)).toBeCloseTo(areaAt(120, 130), 5);

@@ -136,7 +136,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('rgba(20,16,30,.25)', x + 1, y + 2, 4, 1); // under the desk's top
     r('rgba(20,16,30,.25)', x + 31, y + 2, 16, 2);
     // An open book: the cover, two pages that rise beside the fold, and lines of text.
-    r('rgba(38,20,48,.26)', x + 11, y - 5, 22, 7);
+    r('rgba(38,20,48,.26)', x + 12, y - 5, 22, 7);
     r('#8c3f4d', x + 12, y - 6, 22, 7);
     r('#d9c9a3', x + 13, y - 6, 20, 6);
     r('#f6ecd2', x + 13, y - 7, 9, 6);
@@ -146,7 +146,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     [6, 7, 4].forEach((width, i) => r('#a3987f', x + 14, y - 6 + i * 2, width, 1));
     [7, 5, 6].forEach((width, i) => r('#a3987f', x + 25, y - 6 + i * 2, width, 1));
     // A cup of coffee, with steam.
-    r('rgba(38,20,48,.26)', x + 2, y - 4, 6, 3);
+    r('rgba(38,20,48,.26)', x + 3, y - 4, 6, 2);
     r('#e9e4f0', x + 3, y - 9, 6, 6);
     r('#4a2b1b', x + 4, y - 9, 4, 1);
     r('#bdb5cc', x + 3, y - 4, 6, 1);
@@ -159,7 +159,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     }
   },
   desklamp(r, x, y, { lights }) {
-    r('rgba(38,20,48,.26)', x + 5, y - 4, 6, 1);
+    r('rgba(38,20,48,.26)', x + 6, y - 4, 6, 1);
     r('#2b2440', x + 6, y - 5, 6, 1);
     r('#2b2440', x + 9, y - 14, 1, 9);
     r(lights.desklamp ? '#e8b04a' : '#a87d3a', x + 5, y - 18, 7, 4);

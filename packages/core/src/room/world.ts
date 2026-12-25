@@ -1,4 +1,4 @@
-import { isLight, type Use } from '../pages';
+import type { Use } from '../pages';
 
 export const TILE = 16;
 export const WALL_ROWS = 3; // rows 0 to 2 are the back wall, the rest is floor
@@ -17,42 +17,30 @@ export type ThingName =
   | 'shelf' | 'booktable' | 'desk' | 'desklamp' | 'lamp' | 'switch' | 'bed' | 'plant' | 'fridge' | 'music';
 
 // Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
-// `opens` is what using it opens, and `mark` is how far above its footprint the marker for that floats, in pixels.
+// `opens` is what using it opens.
 export interface Thing {
-  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: Use; mark?: number;
+  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: Use;
 }
 
 export const THINGS: Thing[] = [
-  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 2, opens: 'books', mark: 40 },
-  { name: 'booktable', col: 3, row: 3, w: 3, h: 1, reach: 1, opens: 'books', mark: 26 },
+  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 2, opens: 'books' },
+  { name: 'booktable', col: 3, row: 3, w: 3, h: 1, reach: 1, opens: 'books' },
 
   { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },
-  { name: 'desk', col: 8, row: 3, w: 2, h: 1, reach: 1, opens: 'data', mark: 28 }, // drawn a tile wider, under its lamp
-  { name: 'desklamp', col: 10, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp', mark: 26 },
-  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1, opens: 'lamp', mark: 32 },
+  { name: 'desk', col: 8, row: 3, w: 2, h: 1, reach: 1, opens: 'data' }, // drawn a tile wider, under its lamp
+  { name: 'desklamp', col: 10, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp' },
+  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1, opens: 'lamp' },
   { name: 'bed', col: 0, row: 6, w: 2, h: 3, reach: 0 },
   // On the wall beside the fridge.
-  { name: 'switch', col: 11, row: 2, w: 1, h: 1, reach: 0, opens: 'ceiling', mark: 10 },
-  { name: 'fridge', col: 12, row: 3, w: 2, h: 1, reach: 2, opens: 'health', mark: 38 },
+  { name: 'switch', col: 11, row: 2, w: 1, h: 1, reach: 0, opens: 'ceiling' },
+  { name: 'fridge', col: 12, row: 3, w: 2, h: 1, reach: 2, opens: 'health' },
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
   // Two tiles deep, because the hero would be hidden right behind it.
-  { name: 'music', col: 13, row: 9, w: 2, h: 2, reach: 0, opens: 'music', mark: 11 },
+  { name: 'music', col: 13, row: 9, w: 2, h: 2, reach: 0, opens: 'music' },
 ];
 
 export const thingAt = (c: number, r: number, tap = false) =>
   THINGS.find(o => c >= o.col && c < o.col + o.w && r >= o.row - (tap ? o.reach : 0) && r < o.row + o.h);
-
-// The objects to mark: for each use, the nearest object for it. Lights only when the hero is close, to keep the room calm.
-export function usableThings(col: number, row: number): Thing[] {
-  const nearest = new Map<Use, Thing>();
-  const distance = (t: Thing) => Math.abs(t.col + (t.w - 1) / 2 - col) + Math.abs(t.row - row);
-  for (const t of THINGS) {
-    if (!t.opens || (isLight(t.opens) && distance(t) > 2)) continue;
-    const other = nearest.get(t.opens);
-    if (!other || distance(t) < distance(other)) nearest.set(t.opens, t);
-  }
-  return [...nearest.values()];
-}
 
 export const walkable = (c: number, r: number) =>
   c >= 0 && c < COLS && r >= WALL_ROWS && r < ROWS && !thingAt(c, r);

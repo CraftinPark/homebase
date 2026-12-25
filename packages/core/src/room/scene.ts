@@ -64,15 +64,28 @@ export function paintWorld(p: Painter, { hero, sky, date, books, music, lights, 
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 
-// Small arrows over the objects you can use. Paint them after the light, so that they also show at night.
-export function paintMarkers({ rect }: Painter, things: Thing[], now: number, calm: boolean) {
-  const bob = calm ? 0 : Math.round(Math.sin(now / 300));
-  for (const t of things) {
-    const x = (t.col + t.w / 2) * TILE - 4, y = t.row * TILE - (t.mark ?? 8) + bob;
-    rect('#121117', x, y - 1, 9, 3);
-    rect('#121117', x + 1, y + 2, 7, 1);
-    rect('#121117', x + 2, y + 3, 5, 1);
-    rect('#121117', x + 3, y + 4, 3, 1);
-    for (let i = 0; i < 4; i++) rect('#ffe08a', x + 1 + i, y + i, 7 - i * 2, 1);
+// A line around the shape of an object. Paint it after the light, so that it is as bright at night.
+export function paintOutline({ rect }: Painter, thing: Thing, { hero, books, lights, music, now, calm }: Scene) {
+  const key = (x: number, y: number) => `${x},${y}`;
+  const shape = new Map<string, [number, number]>(), inFront = new Set<string>();
+  furniture[thing.name]((color, x, y, w, h) => {
+    if (color.startsWith('rgba')) return; // shadows and notes are not part of the object
+    for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(key(px, py), [px, py]);
+  }, thing.col * TILE, thing.row * TILE, { books, lights, music, now });
+  if (hero.y + TILE > (thing.row + thing.h) * TILE) {
+    paintHero({
+      rect: () => {},
+      sprite: (image, x, y, from, to) => {
+        for (let row = from; row < to; row++) [...image[row]].forEach((letter, i) => {
+          if (letter !== '.') inFront.add(key(Math.round(x) + i, Math.round(y) + row));
+        });
+      },
+    }, { ...hero, now, calm });
   }
+  const line = new Map<string, [number, number]>();
+  for (const [x, y] of shape.values()) for (const [px, py] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+    const k = key(px, py);
+    if (!shape.has(k) && !inFront.has(k)) line.set(k, [px, py]);
+  }
+  for (const [x, y] of line.values()) rect('#ffe08a', x, y, 1, 1);
 }

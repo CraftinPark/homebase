@@ -1,5 +1,5 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, usableThings,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintOutline, paintWorld, roomBooks, skyAt, thingAt,
   type Data, type Dir, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
@@ -36,6 +36,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
+  let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
@@ -73,6 +74,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return { x: (x - b.left) / b.width * VIEW_W - EDGE, y: (y - b.top) / b.height * VIEW_H - EDGE };
   }
 
+  function tileUnder(x: number, y: number): [number, number] {
+    const p = toWorld(x, y);
+    return [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
+  }
+  const thingUnder = (x: number, y: number) => thingAt(...tileUnder(x, y), true);
+
   function loop(now: number) {
     fit();
     const before = walker.view(now);
@@ -99,9 +106,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, books: booksShown(), music: musicLevels(), lights, now, calm });
+    const scene = { hero, sky, date, books: booksShown(), music: musicLevels(), lights, now, calm };
+    paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
-    paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
+    const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
+    if (hovered && hovered.opens) paintOutline(painter, hovered, scene);
     frameId = requestAnimationFrame(loop);
   }
 
@@ -112,6 +121,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false };
   }, { signal });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; // a finger can't hover
+  }, { signal });
+  canvas.addEventListener('pointerleave', () => { mouse = null; }, { signal });
   window.addEventListener('pointermove', e => {
     if (pointer?.id !== e.pointerId) return;
     pointer.x = e.clientX;
@@ -122,10 +135,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (pointer.steering) {
       walker.letGo();
     } else {
-      const p = toWorld(e.clientX, e.clientY);
-      const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE);
-      if (thingAt(c, r, true)?.opens === 'music') prepareMusic();
-      walker.tapTile(c, r);
+      if (thingUnder(e.clientX, e.clientY)?.opens === 'music') prepareMusic();
+      walker.tapTile(...tileUnder(e.clientX, e.clientY));
     }
     pointer = null;
   }, { signal });
@@ -182,7 +193,7 @@ export function World() {
               : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
           </button>
         ) : !walked && (
-          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things you can use.</span>
+          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click the bookshelf, the computer, the fridge, the record player or a lamp to use it.</span>
         )}
       </p>
     </div>

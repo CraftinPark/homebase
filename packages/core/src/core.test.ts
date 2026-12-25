@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintOutline, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
-  usableThings, weekStart, weeklyAverages, weightScale,
+  weekStart, weeklyAverages, weightScale,
 } from './index';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -262,9 +262,20 @@ describe('world', () => {
       expect(w.facing()).toBe(thing.opens);
     }
   });
-  it('marks the nearest object for each page', () => {
-    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health', 'music']);
-    expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
+  it('draws a line around an object, but not on it or on the hero in front of it', () => {
+    const sky = skyAt(new Date()), fridge = THINGS.find(t => t.name === 'fridge')!;
+    const lineWith = (x: number, y: number) => {
+      const line: string[] = [];
+      paintOutline({ rect: (_, px, py) => { line.push(`${px},${py}`); }, sprite: () => {} }, fridge, {
+        hero: { x, y, dir: 'up', frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]),
+        music: null, lights: lightsAt(sky), now: 0, calm: true,
+      });
+      return line;
+    };
+    const line = lineWith(0, 112);
+    expect(line).toContain('194,40');
+    expect(line).not.toContain('200,40');
+    expect(lineWith(200, 64).length).toBeLessThan(line.length);
   });
   it('turns every light on and off, by day and by night', () => {
     const names = Object.keys(LIGHTS) as (keyof typeof LIGHTS)[];
@@ -296,10 +307,6 @@ describe('world', () => {
     // By day there is still daylight.
     expect(brightness(12, false)).toBeGreaterThan(0.7);
     expect(brightness(0, false)).toBeLessThan(0.5);
-  });
-  it('marks a light only when the hero is close', () => {
-    expect(usableThings(7, 7).map(t => t.opens)).not.toContain('lamp');
-    expect(usableThings(13, 7).map(t => t.opens)).toContain('lamp');
   });
   it('can reach every piece of furniture', () => {
     for (const t of THINGS) expect(findPath(...START, (c, r) => dirTo(c, r, t) !== undefined)).not.toBeNull();

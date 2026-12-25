@@ -34,9 +34,12 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .world canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
 .thing-name {
   --fill: #1d1830; --edge: #5f5674;
-  position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .3s ease-out;
+  animation: float 1.4s ease-in-out infinite alternate paused; /* paused, so that it fades out where it is */
 }
-.thing-name.shown { opacity: 1; transform: none; }
+.thing-name.shown { opacity: 1; transform: none; animation-play-state: running; }
+.thing-name.shown:has(button:hover) { animation-play-state: paused; } /* easier to click */
+@keyframes float { to { translate: 0 -5px; } }
 @starting-style { .thing-name.shown { opacity: 0; transform: translateY(4px); } }
 .thing-name:has(button:hover) { --fill: #3a3158; }
 .thing-name .bubble {
@@ -49,7 +52,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .thing-name .pointer.side { translate: 0 -26px; rotate: 90deg; }
 .thing-name .line { fill: var(--edge); }
 .thing-name .fill { fill: var(--fill); }
-@media (prefers-reduced-motion: reduce) { .thing-name { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .thing-name { transition: none; animation: none; } }
 .world p {
   flex: none; display: grid; place-content: center; height: 72px; margin: 0 12px;
   text-align: center; font-size: 13px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 8px #000;

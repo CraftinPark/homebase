@@ -87,8 +87,8 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r(music ? color : '#3d4a4c', x + 12 + i * 3, y + 10 - height, 2, height);
     });
 
-    r('#94603a', x + 3, y - 18, 26, 8);
-    r('#5b3622', x + 3, y - 10, 26, 3);
+    r('#94603a', x, y - 18, 32, 8);
+    r('#5b3622', x, y - 10, 32, 3);
     [8, 13, 15, 13, 8].forEach((width, i) => r('#17131f', x + 14 - Math.floor(width / 2), y - 17 + i, width, 1));
     for (const turn of [0, Math.PI]) {
       const angle = (music ? now / 260 : 0.6) + turn;

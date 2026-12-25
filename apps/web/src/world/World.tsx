@@ -9,7 +9,9 @@ import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
 
 const EDGE = 6; // the wall around the room, in art pixels
-const MIN_VIEW = 170; // a narrow window shows at least this much of the room's width, and follows the hero
+const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
+const MAX_WIDTH = 860; // of the room on the page, in CSS pixels
+const HINT_HEIGHT = 72; // kept free for the text below the room
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
@@ -29,7 +31,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
-  let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
+  let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
   // What the shelves and the wall chart show, worked out again only when the data changes.
@@ -47,27 +49,23 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     act(use);
   }
 
+  // The whole room is always visible, and only the hero moves.
   function fit() {
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.round(box.clientWidth * dpr), height = Math.round(box.clientHeight * dpr);
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
+    const width = Math.min(box.clientWidth, MAX_WIDTH) * dpr, height = (box.clientHeight - HINT_HEIGHT) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
-    scale = Math.max(1, Math.floor(Math.min(width / MIN_VIEW, height / (WORLD_H + EDGE * 2))));
-  }
-
-  // Where the canvas starts in one direction: the room is centered if it fits, and otherwise follows the hero.
-  function corner(hero: number, room: number, size: number) {
-    const start = -EDGE * scale, end = (room + EDGE) * scale - size;
-    return Math.round(end <= start ? (start + end) / 2 : Math.min(end, Math.max(start, hero * scale - size / 2)));
+    scale = Math.max(1, Math.floor(Math.min(width / VIEW_W, height / VIEW_H)));
+    if (canvas.width !== VIEW_W * scale) {
+      canvas.width = VIEW_W * scale;
+      canvas.height = VIEW_H * scale;
+    }
+    const cssWidth = `${canvas.width / dpr}px`;
+    if (canvas.style.width !== cssWidth) canvas.style.width = cssWidth;
   }
 
   function toWorld(x: number, y: number) {
     const b = canvas.getBoundingClientRect();
-    return {
-      x: ((x - b.left) / b.width * canvas.width + left) / scale,
-      y: ((y - b.top) / b.height * canvas.height + top) / scale,
-    };
+    return { x: (x - b.left) / b.width * VIEW_W - EDGE, y: (y - b.top) / b.height * VIEW_H - EDGE };
   }
 
   function loop(now: number) {
@@ -87,15 +85,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     // On whole device pixels, so that the hero moves smoothly.
     hero.x = Math.round(hero.x * scale) / scale;
     hero.y = Math.round(hero.y * scale) / scale;
-    left = corner(hero.x + TILE / 2, WORLD_W, canvas.width);
-    top = corner(hero.y, WORLD_H, canvas.height);
 
     const date = new Date();
     const sky = skyAt(date);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;
     g.fillRect(0, 0, canvas.width, canvas.height);
-    g.setTransform(scale, 0, 0, scale, -left, -top);
+    g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
     paintWorld(painter, { hero, sky, date, ...fromData(), music: isPlaying(), now, calm });
     drawLight(g, lightingAt(sky, hero, now, calm, isPlaying()));
@@ -171,8 +167,15 @@ export function World() {
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
         aria-label="Your room, with a bookshelf for Books, a wall chart for Health, a record player for music and a computer for Data. The links above open them too." />
-      {near && <p><button type="button" onClick={() => act(near)}>{near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}` : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd></button></p>}
-      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things you can use.</p>}
+      <p>
+        {near ? (
+          <button type="button" onClick={() => act(near)}>
+            {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}` : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
+          </button>
+        ) : !walked && (
+          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things you can use.</span>
+        )}
+      </p>
     </div>
   );
 }

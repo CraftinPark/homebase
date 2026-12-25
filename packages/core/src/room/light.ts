@@ -70,7 +70,7 @@ const LAMPS: Lamp[] = [
 // The middle of the clock on the wall.
 export const CLOCK_X = 166, CLOCK_Y = 12;
 
-const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
+const MUSIC_LAMP: Lamp = { x: 228, y: 154, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
 export const WINDOW_X = 98; // the window's left edge
 export const WINDOW_Y = 8;

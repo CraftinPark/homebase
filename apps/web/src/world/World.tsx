@@ -240,7 +240,7 @@ export function World() {
         <canvas ref={canvas} role="img"
           aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and a switch for the lights. The links above open them too." />
         {tip && (
-          <div className={tipShown ? 'thing-name shown' : 'thing-name'} style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>
+          <div className={tipShown ? 'thing-name shown' : 'thing-name'} style={{ left: `min(${tip.x}%, 100% - 70px)`, top: `${tip.y}%` }}>
             {tip.use === 'music'
               // It doesn't take the focus, so that Space and the arrow keys keep working in the room.
               ? <button type="button" tabIndex={-1} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={toggleMusic}>

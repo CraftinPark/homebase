@@ -87,46 +87,39 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#6b4128', right, bottom - 4, 2, 4);
     r('#7a4a2b', right, bottom - 4, 2, 1);
   },
-  // A record player on a cabinet with speakers. When it is on, the record turns, notes rise, and the
-  // speakers and the bars for bass, mid and high follow the sound.
+  // A record player on a small cabinet. When it is on, the record turns, notes rise, and the bars for bass, mid and
+  // high follow the sound.
   music(r, x, y, { music, now }) {
+    x += 9; // against the wall on the right
     y += 16; // it stands on the front one of its two rows
-    const beat = music !== null && music[0] > 0.6;
-    r('#5b3622', x, y - 6, 32, 19);
-    r('#7a4a2b', x + 1, y - 4, 30, 16);
-    r('#b57a4c', x, y - 7, 32, 2);
-    r('#3a2218', x + 2, y + 13, 3, 2);
-    r('#3a2218', x + 27, y + 13, 3, 2);
-    for (const sx of [x + 2, x + 22]) {
-      r('#231a26', sx, y - 3, 8, 14);
-      r('#5d5668', sx + 3, y - 1, 2, 2);
-      if (beat) r('#8a8299', sx + 1, y + 3, 6, 6);
-      else r('#5d5668', sx + 2, y + 4, 4, 4);
-      r('#231a26', sx + 3, y + 5, 2, 2);
+    r('#5b3622', x, y - 1, 22, 14);
+    r('#7a4a2b', x + 1, y + 1, 20, 11);
+    r('#b57a4c', x, y - 2, 22, 2);
+    r('#3a2218', x + 1, y + 13, 3, 2);
+    r('#3a2218', x + 18, y + 13, 3, 2);
+    r('#120d18', x + 5, y + 2, 12, 9);
+    for (let i = 0; i < 3; i++) {
+      const height = music ? 1 + Math.round(music[i] * 6) : 1;
+      r(music ? '#6ff2d0' : '#3d4a4c', x + 7 + i * 3, y + 10 - height, 2, height);
     }
-    r('#120d18', x + 11, y - 3, 10, 14);
-    ['#ff7fae', '#ffd76a', '#6ff2d0'].forEach((color, i) => {
-      const height = music ? 1 + Math.round(music[i] * 11) : 1;
-      r(music ? color : '#3d4a4c', x + 12 + i * 3, y + 10 - height, 2, height);
-    });
 
-    r('#94603a', x, y - 18, 32, 8);
-    r('#5b3622', x, y - 10, 32, 3);
-    [8, 13, 15, 13, 8].forEach((width, i) => r('#17131f', x + 14 - Math.floor(width / 2), y - 17 + i, width, 1));
+    r('#94603a', x, y - 12, 22, 7);
+    r('#5b3622', x, y - 5, 22, 3);
+    [7, 11, 13, 11, 7].forEach((width, i) => r('#17131f', x + 8 - Math.floor(width / 2), y - 11 + i, width, 1));
     for (const turn of [0, Math.PI]) {
       const angle = (music ? now / 260 : 0.6) + turn;
-      r('#5a5270', x + 13 + Math.round(Math.cos(angle) * 5), y - 15 + Math.round(Math.sin(angle) * 1.6), 2, 1);
+      r('#5a5270', x + 7 + Math.round(Math.cos(angle) * 4), y - 9 + Math.round(Math.sin(angle) * 1.6), 2, 1);
     }
-    r('#e2574f', x + 12, y - 16, 4, 3);
-    r('#ffe3c0', x + 13 + (music ? Math.floor(now / 200) % 2 : 0), y - 15, 1, 1);
+    r('#e2574f', x + 7, y - 10, 3, 3);
+    r('#ffe3c0', x + 8 + (music ? Math.floor(now / 200) % 2 : 0), y - 9, 1, 1);
     // The arm lies on the record, or beside it.
-    r('#d8dce6', x + 25, y - 18, 3, 3);
-    if (music) for (let i = 0; i < 6; i++) r('#d8dce6', x + 24 - i, y - 17 + Math.floor(i / 2), 1, 1);
-    else r('#d8dce6', x + 26, y - 15, 1, 5);
+    r('#d8dce6', x + 18, y - 12, 2, 2);
+    if (music) for (let i = 0; i < 5; i++) r('#d8dce6', x + 17 - i, y - 11 + Math.floor(i / 2), 1, 1);
+    else r('#d8dce6', x + 18, y - 10, 1, 4);
 
     if (music) for (let i = 0; i < 3; i++) {
       const t = (now / 2600 + i / 3) % 1;
-      const nx = Math.round(x + 5 + i * 9 + Math.sin(t * 7 + i) * 2), ny = Math.round(y - 23 - t * 18);
+      const nx = Math.round(x + 2 + i * 7 + Math.sin(t * 7 + i) * 2), ny = Math.round(y - 17 - t * 18);
       const color = `rgba(${['255,224,138', '255,158,190', '140,226,255'][i]},${1 - t * t})`;
       r(color, nx, ny, 2, 2);
       r(color, nx + 2, ny - 4, 1, 6);

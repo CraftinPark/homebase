@@ -103,13 +103,11 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#7d7b99', x, y - 2, 22, 2);
     r('#1d1b29', x + 1, y + 13, 3, 2);
     r('#1d1b29', x + 18, y + 13, 3, 2);
-    r('#120d18', x + 2, y + 2, 10, 9);
-    // A button that shows what a click does: play or pause.
-    r('#2c2b3d', x + 13, y + 3, 7, 8);
-    r('#66647f', x + 13, y + 3, 7, 7);
-    r('#7d7b99', x + 13, y + 3, 7, 1);
-    if (on) for (const bar of [15, 17]) r('#efe6d2', x + bar, y + 4, 1, 5);
-    else [5, 3, 1].forEach((height, i) => r('#efe6d2', x + 15 + i, y + 4 + i, 1, height));
+    r('#120d18', x + 2, y + 2, 18, 9);
+    // Beside the bars, the screen shows what a click does: play or pause.
+    const sign = mix('#6f9a93', '#6ff2d0', Math.min(1, power * 2));
+    if (on) for (const bar of [15, 17]) r(sign, x + bar, y + 4, 1, 5);
+    else [5, 3, 1].forEach((height, i) => r(sign, x + 15 + i, y + 4 + i, 1, height));
     for (let i = 0; i < 3; i++) {
       const height = 1 + Math.round(levels[i] * 6);
       r(mix('#3d4a4c', '#6ff2d0', Math.min(1, power * 2)), x + 3 + i * 3, y + 10 - height, 2, height);

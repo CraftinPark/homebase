@@ -27,11 +27,11 @@ export const THINGS: Thing[] = [
   { name: 'booktable', col: 3, row: 3, w: 2, h: 1, reach: 1, opens: 'books' },
 
   { name: 'desk', col: 9, row: 3, w: 2, h: 1, reach: 1, opens: 'data' }, // drawn a tile wider, under its lamp
-  { name: 'desklamp', col: 11, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp' },
-  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1, opens: 'lamp' },
+  { name: 'desklamp', col: 11, row: 3, w: 1, h: 1, reach: 2, opens: 'desklamp' },
+  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 2, opens: 'lamp' },
   { name: 'bed', col: 0, row: 6, w: 3, h: 2, reach: 0 },
   // On the wall beside the fridge.
-  { name: 'switch', col: 14, row: 2, w: 1, h: 1, reach: 0, opens: 'ceiling' },
+  { name: 'switch', col: 14, row: 2, w: 1, h: 1, reach: 1, opens: 'ceiling' },
   { name: 'fridge', col: 12, row: 3, w: 2, h: 1, reach: 2, opens: 'health' },
   // Two tiles deep, because the hero would be hidden right behind it.
   { name: 'music', col: 13, row: 9, w: 2, h: 2, reach: 0, opens: 'music' },

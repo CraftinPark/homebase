@@ -17,7 +17,7 @@ The view from the window can show the weather where you are; turn it on under Ou
 
 The record player plays lofi music, which the app composes itself.
 
-The lamps and the switch on the wall turn the lights on and off. The room light makes the room bright at any
+Click a lamp or the switch on the wall to turn a light on or off, from anywhere in the room. The room light makes the room bright at any
 hour; without it, the room is darker and the other lights glow. Until you choose, the room light is on by day and the
 lamps in the evening.
 

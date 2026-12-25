@@ -1,6 +1,6 @@
 import {
   LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintOutline, paintWorld, roomBooks, skyAt, thingAt,
-  type Data, type Dir, type Thing, type Use,
+  type Data, type Dir, type LightName, type Thing, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
@@ -38,7 +38,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
+  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; light?: LightName } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const outlines = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
   let lastFrame = 0;
@@ -88,11 +88,15 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
   }
   const thingUnder = (x: number, y: number) => thingAt(...tileUnder(x, y), true);
+  function lightUnder(x: number, y: number) {
+    const use = thingUnder(x, y)?.opens;
+    return use && isLight(use) ? use : undefined;
+  }
 
   function loop(now: number) {
     fit();
     const before = walker.view(now);
-    if (pointer && now - pointer.since > HOLD_MS) {
+    if (pointer && !pointer.light && now - pointer.since > HOLD_MS) {
       pointer.steering = true;
       const p = toWorld(pointer.x, pointer.y);
       walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
@@ -139,7 +143,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   canvas.addEventListener('pointerdown', e => {
     if (pointer || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false };
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, light: lightUnder(e.clientX, e.clientY) };
   }, { signal });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; // a finger can't hover
@@ -152,7 +156,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }, { signal });
   window.addEventListener('pointerup', e => {
     if (pointer?.id !== e.pointerId) return;
-    if (pointer.steering) {
+    if (pointer.light) {
+      // Lights are used from anywhere, without walking to them.
+      if (lightUnder(e.clientX, e.clientY) === pointer.light) toggleLight(pointer.light);
+    } else if (pointer.steering) {
       walker.letGo();
     } else {
       if (thingUnder(e.clientX, e.clientY)?.opens === 'music') prepareMusic();
@@ -213,7 +220,7 @@ export function World() {
               : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
           </button>
         ) : !walked && (
-          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click the bookshelf, the computer, the fridge, the record player or a lamp to use it.</span>
+          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
         )}
       </p>
       <Shop />

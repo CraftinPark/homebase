@@ -90,18 +90,30 @@ export interface TinyBook { x: number; w: number; h: number; base: string; dark:
 export const ROW_BOOKS = 12; // books read in a full row, in the room and on the Books page
 export const TINY_ROW = 42; // pixels of space in a row
 export const TABLE_ROW = 44; // and on the table
+export const STACKS = 3; // on top of the bookcase
+export const STACK_BOOKS = 3; // in each
 
 // The books in the room, with the same colors and order as the Books page.
 export interface RoomBooks {
   shelf: TinyBook[][]; // the bookcase's three rows, for books read
   table: TinyBook[]; // on the table, for books being read
+  top: TinyBook[][]; // stacks lying on top of the bookcase, each from the bottom up, for books to read
 }
 
-// Books to read are not in the room. What doesn't fit is left out, so the books finished longest ago go first.
+// What doesn't fit is left out, so the books finished longest ago go first.
 export function roomBooks(books: Book[]): RoomBooks {
-  const room: RoomBooks = { shelf: [[], [], []], table: [] };
+  const room: RoomBooks = { shelf: [[], [], []], table: [], top: [] };
   for (const { status, books: shelved } of shelves(books)) {
-    if (status === 'want') continue;
+    if (status === 'want') {
+      shelved.slice(0, STACKS * STACK_BOOKS).forEach((book, i) => {
+        const { base, dark, light, ink, width, height } = bookLook(book);
+        const stack = Math.floor(i / STACK_BOOKS);
+        // Lying down, so as wide as it would be high. Not quite straight on each other.
+        const lying = { x: 4 + stack * 14 + i % 2, w: 7 + Math.round((height - 136) / 16), h: width > 44 ? 4 : 3, base, dark, light, ink };
+        (room.top[stack] ??= []).push(lying);
+      });
+      continue;
+    }
     const onTable = status === 'reading';
     const rows = onTable ? [room.table] : room.shelf;
     const space = onTable ? TABLE_ROW : TINY_ROW;

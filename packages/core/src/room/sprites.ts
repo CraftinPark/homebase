@@ -53,6 +53,18 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#b57a4c', x, y - 27, 48, 1);
     r('#94603a', x, y - 26, 48, 1);
     r('#4a2b1b', x + 1, y - 25, 46, 1);
+    for (const stack of books.top) {
+      let bottom = y - 28;
+      r('rgba(20,16,30,.3)', x + stack[0].x, bottom, stack[0].w + 1, 1);
+      for (const b of stack) {
+        const left = x + b.x, top = bottom - b.h;
+        r(b.base, left, top, b.w, b.h);
+        r(b.light, left, top, b.w, 1);
+        r(b.dark, left, bottom - 1, b.w, 1);
+        r(b.ink, left + 1, top, 1, b.h);
+        bottom = top;
+      }
+    }
     r('#7a4a2b', x + 1, y + 12, 46, 2);
     r('#2a1812', x + 6, y + 13, 36, 2);
     for (let row = 0; row < 3; row++) {

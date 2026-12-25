@@ -23,7 +23,7 @@ export interface Thing {
 }
 
 export const THINGS: Thing[] = [
-  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 2, opens: 'books' },
+  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 3, opens: 'books' },
   { name: 'booktable', col: 3, row: 3, w: 3, h: 1, reach: 1, opens: 'books' },
 
   { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },

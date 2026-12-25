@@ -1,0 +1,60 @@
+/* The To-do page is a cork board with paper notes. The pixel font is sharp at multiples of 12 pixels. */
+main.todos {
+  --muted: #b9b2dc; --line: #4c4478; --surface: #221d3d; --gold: #ffd36b;
+  font: 12px/1.5 Galmuri, ui-monospace, monospace;
+  background: radial-gradient(ellipse 900px 600px at 50% 0, #4a4080, transparent), #16122a;
+}
+main.todos label { font-size: 12px; }
+main.todos dialog h1 { font-size: 24px; line-height: 1.25; }
+main.todos dialog label { flex: none; }
+main.todos textarea { font: inherit; color: var(--text); background: var(--surface); border: 2px solid var(--line); padding: 8px; width: 100%; resize: vertical; }
+main.todos dialog button.primary { color: #221d3d; background: var(--gold); border-color: var(--gold); }
+
+.todos-title { padding: 12px 0 28px; text-align: center; }
+.todos-title h1 { margin: 0; font-size: 60px; line-height: 1; letter-spacing: 4px; color: var(--gold); text-shadow: 0 4px #c47b3d, 0 8px #5c3a55, 0 0 28px rgba(255, 210, 110, .4); }
+.todos-title p { margin: 12px 0 0; color: var(--muted); }
+
+.board {
+  padding: 20px; border: 12px solid #8a5a36; box-shadow: 0 0 0 4px #2a1a14, inset 0 0 0 4px #5b3622, 0 18px 40px rgba(0, 0, 0, .5);
+  background: radial-gradient(#b07a48 2px, transparent 2px) 0 0 / 24px 20px, radial-gradient(#d3a06a 2px, transparent 2px) 12px 8px / 28px 24px, #c28d58;
+}
+.board .empty { margin: 28px 0 16px; text-align: center; color: #3b230c; }
+.board summary { color: #3b230c; font-weight: 700; margin-top: 20px; }
+.add-todo, .add-step { flex-wrap: nowrap; gap: 0; }
+.add-todo input { color: #2c2440; background: #fffdf4; border-color: #2a1a14; }
+.add-todo button { color: #2c2440; background: var(--gold); border-color: #2a1a14; border-left: 0; font-weight: 700; }
+main.todos input::placeholder { color: inherit; opacity: .65; }
+
+.notes-board { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 20px; align-items: start; }
+.note { position: relative; padding: 20px 14px 14px; color: #2c2440; background: #fff0b3; box-shadow: inset 0 4px rgba(255, 255, 255, .6), inset -4px -4px rgba(90, 60, 40, .18), 4px 4px rgba(60, 35, 20, .35); }
+.note:nth-child(4n + 2) { background: #cdeedd; }
+.note:nth-child(4n + 3) { background: #ffd6d9; }
+.note:nth-child(4n) { background: #d6defc; }
+.note::before { /* a pin */
+  content: ''; position: absolute; left: calc(50% - 6px); top: -6px; width: 12px; height: 12px; background: #e0504f;
+  box-shadow: inset 4px 4px #ff9a8f, inset -2px -2px #a5313b, 2px 4px rgba(60, 35, 20, .4);
+}
+.note header { display: flex; align-items: flex-start; gap: 8px; }
+.note h3 { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.note small { font-size: 12px; line-height: 20px; opacity: .75; }
+.note .edit { min-height: 0; margin: -6px -6px -6px 0; padding: 6px; border: 0; color: inherit; background: none; line-height: 20px; opacity: .75; }
+.note .edit:hover { opacity: 1; text-decoration: underline; }
+.note > p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; opacity: .8; }
+.note ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.note label { flex-direction: row; align-items: flex-start; gap: 8px; padding: 5px 0; color: inherit; line-height: 20px; cursor: pointer; }
+.note label span { min-width: 0; overflow-wrap: anywhere; }
+.note label.done span, .note.finished h3 { text-decoration: line-through; opacity: .6; }
+.note input[type=checkbox] {
+  flex: none; appearance: none; width: 20px; height: 20px; min-height: 0; padding: 0; cursor: pointer; background: #fffdf4; border: 2px solid #2c2440;
+}
+.note input[type=checkbox]:checked { background: #2c2440; box-shadow: inset 0 0 0 3px #fffdf4; }
+.note .add-step { margin-top: 8px; }
+.note .add-step input, .note .add-step button { min-height: 32px; padding: 4px 0; color: inherit; background: none; border: 0; border-bottom: 2px dashed rgba(44, 36, 64, .35); }
+.note .add-step button { padding: 4px 10px; font-weight: 700; }
+.note .finish { width: 100%; margin-top: 12px; color: #fffdf4; background: #2c2440; border-color: #2c2440; }
+.edit-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+@media (max-width: 560px) {
+  .todos-title h1 { font-size: 36px; letter-spacing: 2px; }
+  .board { padding: 14px; border-width: 8px; }
+}

@@ -5,6 +5,7 @@ import './style.css';
 import './pages/books.css';
 import './pages/health.css';
 import './pages/routines.css';
+import './pages/todos.css';
 import './world/shop.css';
 import './phone.css';
 

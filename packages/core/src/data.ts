@@ -29,6 +29,14 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export interface Food extends Nutrition { id: string; date: string; name: string; servings?: number; meal?: Meal }
 
 export interface Routine { id: string; name: string; text: string } // routines.ts reads the text
+export interface TodoStep { id: string; title: string; done: boolean }
+export interface Todo {
+  id: string;
+  title: string;
+  notes: string;
+  steps: TodoStep[];
+  finished: string; // YYYY-MM-DD, or empty
+}
 
 export interface Data {
   books: Book[];
@@ -39,6 +47,7 @@ export interface Data {
   foods: Food[]; // in the order they were added
   dietTarget: Nutrition | null; // for each day
   routines: Routine[];
+  todos: Todo[]; // in the order they were added
   coins: number;
   owned: string[]; // what was bought in the shop, as kind:id
   room: RoomStyle;
@@ -47,7 +56,7 @@ export interface Data {
 export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
 
 export const emptyData = (): Data => ({
-  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [],
+  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
   coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' },
 });
 
@@ -72,7 +81,12 @@ export function parseBackup(text: string): Data {
   return upgrade(d);
 }
 
-export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Starts with the time, and never the same time twice, because syncing sorts by it: a pasted list keeps its order.
+let lastId = 0;
+export function newId(): string {
+  lastId = Math.max(Date.now(), lastId + 1);
+  return lastId.toString(36) + Math.random().toString(36).slice(2, 8);
+}
 
 // The local date as YYYY-MM-DD.
 export function today(date = new Date()): string {

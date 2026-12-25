@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SHOP, buyItem, deleteBook, emptyData, logWeight, newSync, noteBook, pending, receive, recordsOf, saveBook, saveFood, sent,
+  SHOP, addSteps, addTodos, buyItem, finishTodo, deleteBook, emptyData, logWeight, newSync, noteBook, pending, receive, recordsOf, saveBook, saveFood, sent,
   type Change, type Data, type SyncState,
 } from './index';
 
@@ -40,6 +40,17 @@ describe('sync', () => {
     expect(phone.data).toMatchObject({ unit: 'lb', coins: 750, owned: ['wall:brick'], room: { wall: 'brick' } });
     same(mac, phone);
   });
+  it('keeps to-dos with their steps, in the order of a pasted list', () => {
+    const names = Array.from({ length: 30 }, (_, i) => `to-do ${i}`);
+    const server = new Server(), mac = new Device(server, addTodos(emptyData(), names.join('\n'))), phone = new Device(server);
+    mac.sync(); phone.sync();
+    expect(phone.data.todos.map(t => t.title)).toEqual(names);
+    phone.data = finishTodo(addSteps(phone.data, phone.data.todos[0].id, 'a step'), phone.data.todos[1].id, '2026-12-26');
+    phone.sync(); mac.sync();
+    expect(mac.data.todos[0].steps.map(s => s.title)).toEqual(['a step']);
+    expect(mac.data.todos[1].finished).toBe('2026-12-26');
+    same(mac, phone);
+  });
   it('deletes on all devices, and does not bring things back', () => {
     const server = new Server(), mac = new Device(server, saveBook(emptyData(), book('Dune'))), phone = new Device(server);
     mac.sync(); phone.sync();
@@ -68,7 +79,7 @@ describe('sync', () => {
     expect(server.records.get('dreams:1')!.text).toBe('{"id":"1"}');
   });
   it('knows every kind of data', () => {
-    const synced = ['books', 'weights', 'goals', 'foods', 'routines', 'weightGoal', 'unit', 'dietTarget', 'coins', 'room', 'owned'];
+    const synced = ['books', 'weights', 'goals', 'foods', 'routines', 'todos', 'weightGoal', 'unit', 'dietTarget', 'coins', 'room', 'owned'];
     // A new field in Data? Add it to LISTS or SINGLES in sync.ts, and here.
     expect(Object.keys(emptyData()).sort()).toEqual([...synced].sort());
   });

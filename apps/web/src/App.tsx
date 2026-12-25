@@ -6,11 +6,12 @@ import { BooksPage } from './pages/BooksPage';
 import { DataPage } from './pages/DataPage';
 import { HealthPage } from './pages/HealthPage';
 import { RoutinesPage } from './pages/RoutinesPage';
+import { TodosPage } from './pages/TodosPage';
 import { RoomLink } from './RoomLink';
 import { World } from './world/World';
 
 const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
-  home: World, books: BooksPage, health: HealthPage, routines: RoutinesPage, data: DataPage,
+  home: World, books: BooksPage, health: HealthPage, routines: RoutinesPage, todos: TodosPage, data: DataPage,
 };
 
 const FADE_LIMIT_MS = 700; // the page changes by then, even if the browser never says that the fade ended

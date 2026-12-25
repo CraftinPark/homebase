@@ -12,6 +12,8 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   it then gets what you typed.
 - **Routines** (the desk): how you want your days to go, written or pasted as text and shown as a timeline. There is nothing to
   tick off; the step for the time of day is marked. How the text is read is in `packages/core/src/routines.ts`.
+- **To-do** (only in the menu): notes on a board, each a to-do with its own steps and notes. Paste a list to add
+  a to-do for each line; lines with a dash are steps of the line above them. The rules are in `packages/core/src/todos.ts`.
 - **Data** (only in the menu): sign in to have the same data on all your devices, and save and restore backups.
 
 Coins buy new walls, floors, mats, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no

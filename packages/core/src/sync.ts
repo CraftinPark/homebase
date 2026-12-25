@@ -4,7 +4,7 @@ import { emptyData, upgrade, type Data } from './data';
 // device remembers what it last had in common with the server. What differs from that has changed here and is sent; what
 // arrives is put in, unless it also changed here. This file knows nothing about the server.
 
-const LISTS = ['books', 'weights', 'goals', 'foods', 'routines'] as const;
+const LISTS = ['books', 'weights', 'goals', 'foods', 'routines', 'todos'] as const;
 const SINGLES = ['weightGoal', 'unit', 'dietTarget', 'coins'] as const;
 type List = (typeof LISTS)[number];
 const isList = (kind: string): kind is List => (LISTS as readonly string[]).includes(kind);

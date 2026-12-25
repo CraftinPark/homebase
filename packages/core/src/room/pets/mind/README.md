@@ -1,0 +1,28 @@
+# The mind of a pet
+
+Everything about what a pet is like, needs and feels is in this folder. It is meant to be changed often.
+
+| File | What is in it |
+| --- | --- |
+| `traits.ts` | What it is born with, and which traits tend to go together |
+| `needs.ts` | Hunger, thirst, sleep and the rest of the body |
+| `feelings.ts` | Feelings and how they pull on each other, and what events do to them |
+| `variables.ts` | The names of everything else that can be used in a term: senses, memory, rhythms |
+| `terms.ts` | The small language in which all of these are written |
+| `mind.ts` | How it all moves in time, what is remembered, and how a choice is made |
+
+Outside of it: `../cat.ts` has what a cat can do and what makes it want to, `../places.ts` the places it can get attached to.
+
+    traits ──┐             ┌── feelings pull on each other
+    senses ──┼─> needs ──> feelings ──> wishes ──> a choice ──> what happens
+    rhythms ─┘                 ^                      ^               │
+                               └── events ────────────┴── bonds with places, habits, trust
+
+- **No feeling stands for a behavior.** Most only change other feelings a little. A choice adds up many small terms.
+- **Every pet weighs every term differently**, by its `seed`, so equal traits still don't make equal pets.
+- **Places:** a pet gets attached to where it feels good. Whether it ends up with one favorite, a few, or none comes from
+  its traits and from what happened to it.
+
+To add a feeling: add its name and its terms in `feelings.ts`, and use it in the terms of others. Saved pets get it too.
+To add something to do: add an entry to `ACTIVITIES` in `../cat.ts`. `pets.test.ts` lives through many hours with several
+cats, and fails when one gets stuck, starves, never does something, or when all cats turn out alike.

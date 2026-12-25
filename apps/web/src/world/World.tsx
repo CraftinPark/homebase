@@ -1,5 +1,5 @@
 import {
-  CAT, LIGHTS, OUTSIDE, PAGES, Pet, THINGS, TILE, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
   stepPlayer, thingAt, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
+import { pets, savePets } from '../pets';
 import { store } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -41,7 +42,6 @@ function act(use: Use) {
 
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
-const pets = [new Pet(CAT)];
 
 // The bookshelf and the table share one name, over the table and beside the shelf.
 function tipFor(use: Use, scene: Scene): Tip {
@@ -155,8 +155,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const around = {
       hero: { col: walker.col, row: walker.row, dir: walker.dir, moving: hero.moving },
       sunny: sky.dark < 0.4 && coverOf(sky.weather) < 0.5, dark: sky.dark, music: isPlaying(), lamp: lights.lamp > 0,
+      gloomy: coverOf(sky.weather), storm: sky.weather.thunder ? 1 : sky.weather.amount * 0.5, room: Object.values(store.get().room).join(),
     };
     pets.forEach(pet => pet.update(now, around, calm));
+    savePets(now);
     const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));

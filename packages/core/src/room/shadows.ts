@@ -26,6 +26,7 @@ const CASTERS: Partial<Record<ThingName, Caster[]>> = {
   bed: [{ on: { x: 0, y: 0, w: 47, h: 30 }, to: 12 }],
   fridge: [{ on: { x: 3, y: 0, w: 26, h: 14 }, to: 34 }],
   music: [{ on: { x: 9, y: 17, w: 22, h: 13 }, to: 14 }],
+  bowls: [{ on: { x: 3, y: 8, w: 11, h: 4 }, to: 4 }, { on: { x: 3, y: 24, w: 11, h: 4 }, to: 4 }],
 };
 
 // Lights so far away that all shadows go one way: how far for each pixel of height.

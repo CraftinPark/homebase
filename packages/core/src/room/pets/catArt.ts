@@ -139,6 +139,16 @@ function crouching(wiggle: number): Sprite {
   return g.outlined();
 }
 
+// Its head goes down to the bowl, to the right.
+function eating(bite: number): Sprite {
+  const g = drawing(W, H);
+  for (const [x, cloth, paw] of [[12, 'ff', 'vv'], [5, 'ff', 'vv'], [11, 'gg', 'ww'], [6, 'gg', 'ww']] as const) g.stamp([cloth, cloth, paw], x, FLOOR - 2);
+  g.stamp(['.rgrgrg..', 'ggrgrgggg', 'ggggggggg', '.fffffgg.'], 5, FLOOR - 6);
+  g.stamp(['r..', '.g.', '.gg'], 2, FLOOR - 8);
+  g.stamp(headOf('right', true), 11, FLOOR - 7 + bite);
+  return g.outlined();
+}
+
 // Each picture is drawn once.
 const drawn = new Map<string, Sprite>();
 function once(key: string, draw: () => Sprite, flip = false): Sprite {
@@ -183,6 +193,10 @@ export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): 
     case 'sleep': {
       const breath = every(1700, 2);
       return once(`sleep ${breath}`, () => sleeping(breath), flip);
+    }
+    case 'eat': {
+      const bite = every(280, 2);
+      return once(`eat ${bite}`, () => eating(bite), flip);
     }
     case 'stretch': return once('stretch', stretching, flip);
     case 'crouch': {

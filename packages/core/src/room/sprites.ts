@@ -211,6 +211,20 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#7a4a2b', x + 44, y - 3, 2, 21);
     r('#94603a', x + 44, y - 3, 3, 1);
   },
+  // Food above, and water below.
+  bowls(r, x, y) {
+    for (const [top, bowl, light, dark, content, shine] of [
+      [y + 7, '#e2574f', '#f08a7c', '#b03f3f', '#8a5a34', '#b07a48'], [y + 23, '#5a8fd0', '#8ab8ea', '#4270ab', '#a8e4ff', '#e6faff'],
+    ] as const) {
+      r(light, x + 4, top, 9, 1);
+      r(content, x + 5, top, 7, 2);
+      r(shine, x + 7, top, 2, 1);
+      r(bowl, x + 3, top + 1, 2, 3);
+      r(bowl, x + 12, top + 1, 2, 3);
+      r(bowl, x + 4, top + 2, 9, 2);
+      r(dark, x + 4, top + 4, 9, 1);
+    }
+  },
   // A small retro fridge.
   fridge(r, x, y) {
     r('#2b2440', x + 5, y + 13, 3, 2);

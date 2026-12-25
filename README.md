@@ -27,8 +27,8 @@ or hold the mouse button or a finger to keep walking that way. Point at an objec
 opens (lights get a soft tint instead), and click it, or press Space in
 front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.
 
-A cat lives in the room. It wanders, washes itself, naps in the sun, watches the window, climbs the bookcase and comes to see you.
-What all pets have in common is in `packages/core/src/room/pets/pet.ts`, and what a cat does in `cat.ts`.
+A cat lives in the room. It eats, drinks and sleeps, and has a character of its own: no two cats are alike, and yours stays the
+same one. What it is like, needs and feels is in `packages/core/src/room/pets/mind`, which has its own README.
 
 ## Run it
 

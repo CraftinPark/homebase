@@ -19,6 +19,7 @@ export * from './room/world';
 export * from './room/walker';
 export * from './room/light';
 export * from './room/pets/cat';
+export { newMind, recallMind, type MindState } from './room/pets/mind/mind';
 export { Pet, type Around, type Figure } from './room/pets/pet';
 export * from './room/player';
 export * from './room/scene';

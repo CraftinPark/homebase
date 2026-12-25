@@ -94,7 +94,7 @@ export const TABLE_ROW = 44; // and on the table
 // The books in the room, with the same colors and order as the Books page.
 export interface RoomBooks {
   shelf: TinyBook[][]; // the bookcase's three rows, for books read
-  table: TinyBook[]; // on the table, a little larger, for books being read
+  table: TinyBook[]; // on the table, for books being read
 }
 
 // Books to read are not in the room. What doesn't fit is left out, so the books finished longest ago go first.
@@ -104,7 +104,7 @@ export function roomBooks(books: Book[]): RoomBooks {
     if (status === 'want') continue;
     const onTable = status === 'reading';
     const rows = onTable ? [room.table] : room.shelf;
-    const space = onTable ? TABLE_ROW : TINY_ROW, larger = onTable ? 1 : 0;
+    const space = onTable ? TABLE_ROW : TINY_ROW;
     let row = 0, x = 0, wide = 0;
     for (const book of shelved) {
       const { base, dark, light, ink, width, height } = bookLook(book);
@@ -114,10 +114,10 @@ export function roomBooks(books: Book[]): RoomBooks {
       }
       // Only as many wide books as leave space for a full row.
       const isWide = width > 44 && (onTable || wide < TINY_ROW - ROW_BOOKS * 3);
-      const w = (isWide ? 4 : 3) + larger;
+      const w = isWide ? 4 : 3;
       if (x + w > space) break;
       if (isWide) wide++;
-      rows[row].push({ x, w, h: 7 + Math.round((height - 136) / 16) + larger * 3, base, dark, light, ink });
+      rows[row].push({ x, w, h: 7 + Math.round((height - 136) / 16), base, dark, light, ink });
       x += w;
     }
   }

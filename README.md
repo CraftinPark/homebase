@@ -1,13 +1,16 @@
 # Homebase
 
-A small app for personal growth, as a pixel-art home. Each page is a room: walk in, and its page opens beside you.
+A small app for personal growth, as a pixel-art home. Rooms are the topics, and the objects in them are the interface.
 
-- **Home**: your own room, in the middle. The light, the windows and the clock follow the time of day.
-- **Books** (the library, on the left): books you have read, are reading or want to read. They fill the shelves.
-- **Health** (the gym, on the right): your weight over time, a goal weight, and fitness goals.
+- **Home**, in the middle: the computer on the desk saves and restores backups. Light, windows and the clock follow
+  the time of day.
+- **Books**, the library on the left: the shelves open your bookshelf. They fill up as you finish books.
+- **Health**, the gym on the right: the scale is for weighing in, the wall chart shows your weekly average weight and
+  opens the full graph, and the dumbbell rack holds your fitness goals.
 
 Walk with the arrow keys or WASD, click a spot to go there, or hold the mouse button or a finger to keep walking that
-way. You stay in the middle and the world moves. The links at the top walk you to a room.
+way. Click an object with an arrow over it, or press Space in front of it, to use it; Escape or Back closes it. The
+links at the top walk you to a room.
 
 ## Run it
 
@@ -18,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8000. Your data stays in that browser; use *Save backup* and *Restore* to move it.
+Then open http://localhost:8000. Your data stays in that browser; use the computer in your room to back it up or move it.
 
 `npm test` tests the core, `npm run typecheck` checks all types, and `npm run build` makes the website in
 `apps/web/dist`.

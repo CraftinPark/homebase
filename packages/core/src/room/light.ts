@@ -46,6 +46,8 @@ const LAMPS: Lamp[] = [
   { x: 488, y: 4, radius: 96, color: '190,215,255', light: 0.75, glow: 0.22 },
   { x: 594, y: 4, radius: 96, color: '190,215,255', light: 0.75, glow: 0.22 },
   { x: 544, y: 34, radius: 26, color: '110,230,240', light: 0.4, glow: 0.25, always: 0.3 },
+  // the wall chart
+  { x: 496, y: 22, radius: 40, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 },
   // light in the doorways, to show the way
   { x: 200, y: 108, radius: 34, color: '255,205,140', light: 0.5, glow: 0.1 },
   { x: 440, y: 108, radius: 34, color: '255,205,140', light: 0.5, glow: 0.1 },

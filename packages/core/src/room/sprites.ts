@@ -144,7 +144,11 @@ const BOOK_COLORS = ['#d9694f', '#e8b04a', '#5a9fd4', '#7fb069', '#a77bca', '#e6
 export const SHELF_BOOKS = 39;
 
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
-interface Extra { books: number; now: number } // books left for this shelf and those after it
+interface Extra {
+  books: number; // left for this shelf and those after it
+  weeks: number[]; // average weight of each week
+  now: number;
+}
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
   shelf(r, x, y, { books }) {
     r('#5b3622', x, y - 26, 48, 40);
@@ -239,6 +243,26 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#2b2440', x + 7, y - 6, 2, 6);
     r('#e8b04a', x + 3, y - 12, 10, 6);
     r('#fff2c0', x + 3, y - 7, 10, 1);
+  },
+  // The wall chart shows the real weekly averages.
+  chart(r, x, y, { weeks }) {
+    r('#3a4252', x, y - 28, 64, 38);
+    r('#141a26', x + 2, y - 26, 60, 34);
+    for (let i = 1; i < 4; i++) r('#263044', x + 4, y - 26 + i * 8, 56, 1);
+    r('#5b6a86', x + 4, y - 24, 1, 30);
+    r('#5b6a86', x + 4, y + 5, 56, 1);
+    const shown = weeks.slice(-12);
+    if (shown.length === 0) return;
+    const min = Math.min(...shown), range = Math.max(1, Math.max(...shown) - min);
+    const at = (i: number) => y + 2 - Math.round((shown[i] - min) / range * 23);
+    const step = shown.length > 1 ? 50 / (shown.length - 1) : 0;
+    for (let i = 0; i < shown.length - 1; i++) {
+      for (let px = Math.round(i * step); px < Math.round((i + 1) * step); px++) {
+        const t = px / step - i, ty = Math.round(at(i) + (at(i + 1) - at(i)) * t);
+        r('#58b0ff', x + 7 + px, ty, 1, 2);
+      }
+    }
+    shown.forEach((_, i) => r('#d5ecff', x + 6 + Math.round(i * step), at(i) - 1, 3, 3));
   },
   rack(r, x, y) {
     r('#23262f', x + 2, y - 6, 3, 20);
@@ -342,15 +366,6 @@ export const decor = {
     r('#e2574f', x + 12, y + 4, 4, 4);
     r('#5a6fb5', x + 2, y + 9, 18, 6);
     r('#435699', x + 5, y + 7, 6, 8);
-  },
-  mirror(r: Rect, x: number, y: number) {
-    r('#d8dce6', x, y, 72, 32);
-    r('#a9c4d6', x + 1, y + 1, 70, 30);
-    for (let i = 0; i < 30; i++) {
-      r('#c4dae8', x + 38 - i, y + 1 + i, 9, 1);
-      r('#c4dae8', x + 51 - i, y + 1 + i, 3, 1);
-    }
-    r('#d8dce6', x + 35, y, 1, 32);
   },
   mat(r: Rect, x: number, y: number) {
     r('#2d7f86', x, y + 4, 64, 24);

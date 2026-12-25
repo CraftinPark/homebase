@@ -1,8 +1,9 @@
 import {
-  OUTSIDE, TILE, Walker, countRead, lightingAt, paintWorld, skyAt, type Dir,
+  OUTSIDE, TILE, VIEWS, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings, weeklyAverages,
+  type Data, type Dir, type View,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
-import { currentPage, onPageChange, replacePage } from '../navigation';
+import { currentPage, currentView, onPageChange, openView, replacePage } from '../navigation';
 import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
 
@@ -15,7 +16,7 @@ const KEYS: Record<string, Dir> = {
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void) {
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (view: View | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
@@ -26,13 +27,27 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
   let frameId = 0;
 
-  // Checked every frame, because the canvas also changes while the panel slides.
+  // Averages for the wall chart, worked out again only when the data changes.
+  let data: Data | null = null, weeks: number[] = [];
+  function currentWeeks() {
+    if (data !== store.get()) {
+      data = store.get();
+      weeks = weeklyAverages(data.weights).map(w => w.kg);
+    }
+    return weeks;
+  }
+
+  function open(view: View) {
+    letGo();
+    openView(view);
+  }
+
   function fit() {
     const dpr = window.devicePixelRatio || 1;
     const width = Math.round(box.clientWidth * dpr), height = Math.round(box.clientHeight * dpr);
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    // Whole device pixels per art pixel keep the art sharp. The panel must not change the scale, so use the window.
+    // Whole device pixels per art pixel keep the art sharp.
     scale = Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight) / VIEW * dpr));
   }
 
@@ -52,12 +67,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       const p = toWorld(pointer.x, pointer.y);
       walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
     }
-    walker.update(now);
+    const arrived = walker.update(now);
     // Only when the hero changes rooms: after a click on a link, the address is ahead of the hero for a moment.
     if (walker.page !== shown) {
       shown = walker.page;
       if (shown !== currentPage()) replacePage(shown);
     }
+    if (arrived) open(arrived);
+    onNear(walker.facing());
 
     const hero = walker.view(now);
     if (hero.moving) onWalk();
@@ -74,8 +91,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, -left, -top);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, booksRead: countRead(store.get().books), now, calm });
+    paintWorld(painter, { hero, sky, date, booksRead: countRead(store.get().books), weeks: currentWeeks(), now, calm });
     drawLight(g, lightingAt(sky, hero, now, calm));
+    paintMarkers(painter, usableThings(walker.page, walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }
 
@@ -109,8 +127,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
+    if (currentView() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const near = walker.facing();
+    if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
+      e.preventDefault();
+      open(near);
+    }
     const dir = KEYS[e.key.toLowerCase()];
-    if (!dir || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!dir) return;
     e.preventDefault();
     if (!e.repeat) walker.press(dir);
   }, { signal });
@@ -139,13 +163,15 @@ export function World() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [walked, setWalked] = useState(false);
-  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true)), []);
+  const [near, setNear] = useState<View | null>(null);
+  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
 
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your home. The library with Books is on the left, and the gym with Health is on the right." />
-      {!walked && <p>← Library · Gym →<br />Walk with the arrow keys, or click or hold where you want to go</p>}
+        aria-label="Your home. The library with your books is on the left, and the gym with your weight and goals is on the right." />
+      {near && <p><button type="button" onClick={() => openView(near)}>{VIEWS[near].label} <kbd>Space</kbd></button></p>}
+      {!walked && !near && <p>← Library · Gym →<br />Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over things you can use.</p>}
     </div>
   );
 }

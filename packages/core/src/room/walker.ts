@@ -1,4 +1,4 @@
-import type { Page } from '../pages';
+import type { Page, View } from '../pages';
 import { WALK_FRAMES } from './sprites';
 import { DIRS, ROOMS, TILE, dirTo, findPath, roomAt, thingAt, walkable, type Dir, type Thing } from './world';
 
@@ -85,10 +85,16 @@ export class Walker {
     this.steering = [];
   }
 
-  // Call once per frame.
-  update(now: number) {
+  // What the object in front of the hero opens.
+  facing(): View | null {
+    if (this.stepStart !== null) return null;
+    return thingAt(this.col + DIRS[this.dir][0], this.row + DIRS[this.dir][1])?.opens ?? null;
+  }
+
+  // Call once per frame. Returns what to open when the hero arrives at a tapped object.
+  update(now: number): View | null {
     if (this.stepStart !== null) {
-      if (now - this.stepStart < STEP_MS) return;
+      if (now - this.stepStart < STEP_MS) return null;
       // Carry the leftover time into the next step, so that walking is smooth.
       now = Math.max(this.stepStart + STEP_MS, now - 34);
       this.stepStart = null;
@@ -99,10 +105,15 @@ export class Walker {
     if (next) {
       this.step(next, now);
     } else {
-      if (this.target) this.dir = dirTo(this.col, this.row, this.target) ?? this.dir;
+      const thing = this.target;
       this.target = null;
       this.heading = null;
+      if (thing) {
+        this.dir = dirTo(this.col, this.row, thing) ?? this.dir;
+        return thing.opens ?? null;
+      }
     }
+    return null;
   }
 
   view(now: number): HeroView {

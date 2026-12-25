@@ -1,4 +1,4 @@
-import type { Page } from '../pages';
+import type { Page, View } from '../pages';
 
 export const TILE = 16;
 export const WALL_ROWS = 3; // rows 0 to 2 are the back wall, the rest is floor
@@ -24,30 +24,34 @@ export const DOOR_ROWS = [6, 7];
 export type ThingName =
   | 'shelf' | 'fireplace' | 'armchair' | 'sidetable'
   | 'desk' | 'lamp' | 'bed' | 'plant'
-  | 'rack' | 'treadmill' | 'bench' | 'scale' | 'kettlebells';
+  | 'chart' | 'rack' | 'treadmill' | 'bench' | 'scale' | 'kettlebells';
 
 // Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
-export interface Thing { name: ThingName; col: number; row: number; w: number; h: number; reach: number }
+// `opens` is what using it opens, and `mark` is how far above its footprint the marker for that floats, in pixels.
+export interface Thing {
+  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: View; mark?: number;
+}
 
 export const THINGS: Thing[] = [
-  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 2 },
-  { name: 'shelf', col: 3, row: 3, w: 3, h: 1, reach: 2 },
+  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 2, opens: 'shelf', mark: 34 },
+  { name: 'shelf', col: 3, row: 3, w: 3, h: 1, reach: 2, opens: 'shelf', mark: 34 },
   { name: 'fireplace', col: 6, row: 3, w: 3, h: 1, reach: 2 },
-  { name: 'shelf', col: 9, row: 3, w: 3, h: 1, reach: 2 },
+  { name: 'shelf', col: 9, row: 3, w: 3, h: 1, reach: 2, opens: 'shelf', mark: 34 },
   { name: 'armchair', col: 2, row: 7, w: 2, h: 1, reach: 1 },
   { name: 'sidetable', col: 4, row: 7, w: 1, h: 1, reach: 1 },
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
 
-  { name: 'desk', col: 17, row: 3, w: 3, h: 1, reach: 1 },
+  { name: 'desk', col: 17, row: 3, w: 3, h: 1, reach: 1, opens: 'computer', mark: 32 },
   { name: 'lamp', col: 21, row: 3, w: 1, h: 1, reach: 1 },
   { name: 'bed', col: 24, row: 3, w: 2, h: 3, reach: 0 },
   { name: 'plant', col: 13, row: 3, w: 1, h: 1, reach: 0 },
   { name: 'plant', col: 26, row: 10, w: 1, h: 1, reach: 0 },
 
-  { name: 'rack', col: 28, row: 3, w: 3, h: 1, reach: 0 },
+  { name: 'chart', col: 29, row: 2, w: 4, h: 1, reach: 2, opens: 'chart', mark: 23 }, // on the wall
+  { name: 'rack', col: 28, row: 3, w: 3, h: 1, reach: 0, opens: 'goals', mark: 5 },
   { name: 'treadmill', col: 33, row: 3, w: 2, h: 2, reach: 1 },
   { name: 'bench', col: 37, row: 4, w: 2, h: 2, reach: 0 },
-  { name: 'scale', col: 38, row: 8, w: 1, h: 1, reach: 0 },
+  { name: 'scale', col: 33, row: 6, w: 1, h: 1, reach: 0, opens: 'scale', mark: 8 },
   { name: 'kettlebells', col: 29, row: 10, w: 1, h: 1, reach: 0 },
 ];
 
@@ -55,6 +59,18 @@ export const roomAt = (c: number) => ROOMS.find(r => c >= r.col && c < r.col + r
 
 export const thingAt = (c: number, r: number, tap = false) =>
   THINGS.find(o => c >= o.col && c < o.col + o.w && r >= o.row - (tap ? o.reach : 0) && r < o.row + o.h);
+
+// The objects to mark in the hero's room: for each view, the nearest object that opens it.
+export function usableThings(page: Page, col: number, row: number): Thing[] {
+  const nearest = new Map<View, Thing>();
+  const distance = (t: Thing) => Math.abs(t.col + (t.w - 1) / 2 - col) + Math.abs(t.row - row);
+  for (const t of THINGS) {
+    if (!t.opens || roomAt(t.col)?.page !== page) continue;
+    const other = nearest.get(t.opens);
+    if (!other || distance(t) < distance(other)) nearest.set(t.opens, t);
+  }
+  return [...nearest.values()];
+}
 
 export function walkable(c: number, r: number) {
   if (r < WALL_ROWS || r >= ROWS) return false;

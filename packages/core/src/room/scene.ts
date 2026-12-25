@@ -2,7 +2,9 @@ import type { Page } from '../pages';
 import type { Sky } from './light';
 import { HERO_ABOVE_TILE, SHELF_BOOKS, decor, furniture, paintHero, type Painter } from './sprites';
 import type { HeroView } from './walker';
-import { DOOR_COLS, DOOR_ROWS, ROOMS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W } from './world';
+import {
+  DOOR_COLS, DOOR_ROWS, ROOMS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing,
+} from './world';
 
 export type { Painter } from './sprites';
 
@@ -11,6 +13,7 @@ export interface Scene {
   sky: Sky;
   date: Date;
   booksRead: number;
+  weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
 }
@@ -63,7 +66,7 @@ function paintBuilding(p: Painter) {
 }
 
 // Paints the whole world without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, booksRead, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now, calm }: Scene) {
   const { rect } = p;
   paintBuilding(p);
   decor.rug(rect, 1 * TILE, 6 * TILE, '#7a3b46', '#d9a55a', 80);
@@ -71,7 +74,6 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, now, calm }
   decor.clock(rect, 284, 8, date);
   decor.picture(rect, 354, 10);
   decor.rug(rect, 17 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
-  decor.mirror(rect, 452, 6);
   decor.window(rect, 572, 8, sky);
   decor.mat(rect, 32 * TILE, 8 * TILE);
 
@@ -82,7 +84,7 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, now, calm }
     if (o.name === 'shelf') shelved += SHELF_BOOKS;
     return {
       base: (o.row + o.h) * TILE,
-      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, now: calm ? 0 : now }),
+      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, now: calm ? 0 : now }),
     };
   });
   items.push({
@@ -93,4 +95,17 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, now, calm }
     },
   });
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
+}
+
+// Small arrows over the objects you can use. Paint them after the light, so that they also show at night.
+export function paintMarkers({ rect }: Painter, things: Thing[], now: number, calm: boolean) {
+  const bob = calm ? 0 : Math.round(Math.sin(now / 300));
+  for (const t of things) {
+    const x = (t.col + t.w / 2) * TILE - 4, y = t.row * TILE - (t.mark ?? 8) + bob;
+    rect('#121117', x, y - 1, 9, 3);
+    rect('#121117', x + 1, y + 2, 7, 1);
+    rect('#121117', x + 2, y + 3, 5, 1);
+    rect('#121117', x + 3, y + 4, 3, 1);
+    for (let i = 0; i < 4; i++) rect('#ffe08a', x + 1 + i, y + i, 7 - i * 2, 1);
+  }
 }

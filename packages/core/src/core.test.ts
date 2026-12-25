@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COLORS, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   ROOMS, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
+  usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -52,7 +53,26 @@ describe('health', () => {
   it('converts pounds', () => {
     const d = setWeightGoal(logWeight({ ...emptyData(), unit: 'lb' }, '2026-12-01', 180), 170);
     expect(d.weights[0].kg).toBeCloseTo(81.65, 2);
-    expect(weightSummary(d)).toEqual({ latest: '180.0 lb', toGoal: '10.0 lb from your goal of 170.0 lb' });
+    expect(weightSummary(d)).toMatchObject({ average: '180.0 lb', toGoal: '−10.0 lb to your goal of 170.0 lb' });
+  });
+  it('averages by week, from Monday to Sunday', () => {
+    expect(['2026-12-21', '2026-12-27', '2026-12-28', '2027-01-01'].map(weekStart))
+      .toEqual(['2026-12-21', '2026-12-21', '2026-12-28', '2026-12-28']);
+    let d = emptyData();
+    for (const [date, kg] of [['2026-12-14', 80], ['2026-12-20', 81], ['2026-12-21', 79], ['2026-12-23', 80]] as const) {
+      d = logWeight(d, date, kg);
+    }
+    expect(weeklyAverages(d.weights)).toEqual([
+      { start: '2026-12-14', kg: 80.5, days: 2 }, { start: '2026-12-21', kg: 79.5, days: 2 },
+    ]);
+    expect(weightSummary(d, '2026-12-24')).toEqual({
+      title: 'This week', average: '79.5 kg', days: 2, change: '−1.0 kg from the week before', toGoal: null,
+    });
+    expect(weightSummary(d, '2027-01-04')!.title).toBe('Week of 2026-12-21');
+  });
+  it('makes a chart scale with round steps', () => {
+    expect(weightScale([78.2, 82], 'kg')).toEqual({ lo: 78, hi: 82, ticks: [78, 79, 80, 81, 82] });
+    expect(weightScale([80], 'kg').hi).toBeGreaterThan(80);
   });
   it('tracks goals and never goes below zero', () => {
     let d = addGoal(emptyData(), { name: 'Run', target: 2, unit: 'km' });
@@ -132,7 +152,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        booksRead: 0, now: 0, calm: false,
+        booksRead: 0, weeks: [], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -140,6 +160,20 @@ describe('world', () => {
         for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
       }
     }
+  });
+  it('opens a tapped object on arrival, once', () => {
+    for (const thing of THINGS.filter(t => t.opens)) {
+      const w = new Walker();
+      w.tapTile(thing.col, thing.row);
+      const opened = [];
+      for (let t = 0; t < 10_000; t += 16) opened.push(w.update(t));
+      expect(opened.filter(Boolean)).toEqual([thing.opens]);
+      expect(w.facing()).toBe(thing.opens);
+    }
+  });
+  it('marks one object per view in the room', () => {
+    expect(usableThings('books', 10, 5).map(t => [t.opens, t.col])).toEqual([['shelf', 9]]);
+    expect(usableThings('health', 31, 7).map(t => t.opens).sort()).toEqual(['chart', 'goals', 'scale']);
   });
   it('can reach every room and piece of furniture', () => {
     const [c, r] = ROOMS[1].spot;

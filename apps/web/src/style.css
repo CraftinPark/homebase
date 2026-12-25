@@ -23,25 +23,47 @@ nav {
 }
 nav a { padding: 8px 14px; color: var(--muted); text-decoration: none; }
 nav a[aria-current] { color: var(--text); box-shadow: inset 0 -3px var(--accent); }
-.stage { flex: 1; min-height: 0; display: flex; }
-.world { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+main { flex: 1; min-height: 0; }
+.world { height: 100%; position: relative; overflow: hidden; }
 .world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
 .world p {
-  position: absolute; bottom: 12px; left: 0; right: 0; margin: 0 12px; pointer-events: none;
+  position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; right: 0; margin: 0 12px; pointer-events: none;
   text-align: center; font-size: 13px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 8px #000;
 }
-/* The page of the room you are in slides in beside the world, or below it on a narrow screen. */
-.panel { --size: clamp(360px, 42vw, 560px); flex: none; width: 0; overflow: hidden auto; transition: width .35s ease; }
-.panel.open { width: var(--size); border-left: 2px solid var(--line); }
-.panel > .page { width: var(--size); }
-@media (max-width: 760px) {
-  .stage { flex-direction: column; }
-  .panel, .panel > .page { width: 100%; }
-  .panel { height: 0; transition: height .35s ease; }
-  .panel.open { width: 100%; height: 56%; border-left: 0; border-top: 2px solid var(--line); }
+.world p button { pointer-events: auto; font-size: 15px; }
+kbd { font: inherit; font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 1px 5px; margin-left: 6px; }
+@media (hover: none) { kbd { display: none; } }
+
+/* Windows over the world. */
+dialog { padding: 0; border: 0; background: none; color: inherit; width: min(460px, calc(100vw - 24px)); max-width: none; }
+dialog::backdrop { background: rgba(8, 6, 14, .6); }
+dialog[open] { animation: appear .18s ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+.window { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; background: var(--surface); border: 2px solid var(--line); }
+.window h1 { margin: 0; }
+dialog.full { width: 100vw; height: 100dvh; max-height: none; }
+dialog.full > .window { min-height: 100%; align-content: start; border: 0; padding: 16px max(16px, calc(50vw - 480px)) 48px; background: var(--bg); }
+.spread { flex-wrap: wrap; justify-content: space-between; }
+
+/* The bookshelf: every row of books stands on a plank. */
+dialog.wood > .window { background: #2b1a12; --muted: #c9b39c; --line: #6b4630; }
+.wood dialog .window { --line: #383838; --muted: #9c9c9c; }
+.shelf {
+  list-style: none; margin: 0; padding: 0 14px; min-height: 176px; display: flex; flex-wrap: wrap; column-gap: 3px;
+  border: solid #7a4a2b; border-width: 8px 8px 0;
+  background: linear-gradient(#1f110a, #35200f 160px, #94603a 160px, #7a4a2b 176px) 0 0 / 100% 176px;
 }
-@media (prefers-reduced-motion: reduce) { .panel { transition: none; } }
-.page { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+.shelf li { height: 176px; padding-bottom: 16px; display: flex; align-items: end; }
+.book {
+  padding: 8px 2px; min-height: 0; border: 0; color: #1a1420; font-size: 13px; line-height: 1.15; overflow: hidden;
+  box-shadow: inset 3px 0 rgba(255, 255, 255, .22), inset -3px 0 rgba(0, 0, 0, .2); transition: transform .12s;
+}
+.book:hover, .book:focus-visible { transform: translateY(-8px); }
+.book:not(.cover) { display: flex; align-items: center; justify-content: center; }
+.book:not(.cover) span { writing-mode: vertical-rl; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book.cover { width: 104px; height: 144px; margin-right: 8px; padding: 10px 8px; display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }
+
 h1 { font-size: 22px; margin: 0 0 12px; }
 h2 { font-size: 17px; margin: 28px 0 10px; }
 
@@ -63,13 +85,21 @@ ul.cards > li { background: var(--surface); border: 2px solid var(--line); paddi
 .bar { height: 10px; background: var(--line); margin-top: 8px; }
 .bar > div { height: 100%; background: var(--accent); }
 .stat { font-size: 30px; }
-.chart { position: relative; background: var(--surface); border: 2px solid var(--line); margin-top: 12px; }
-.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
-.chart text { fill: var(--muted); font-size: 11px; }
+figure { margin: 16px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 7px; }
+.legend .line { width: 18px; border-top: 2px solid var(--accent); }
+.legend .dash { width: 18px; border-top: 2px dashed var(--muted); }
+.legend .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.chart { position: relative; background: var(--surface); outline: 2px solid var(--line); min-width: 0; overflow: hidden; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart text { fill: var(--muted); font-size: 12px; }
 .tip { position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
   background: var(--bg); border: 1px solid var(--line); padding: 3px 7px; font-size: 12px; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 td, th { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); font-weight: normal; }
 summary { cursor: pointer; margin-top: 12px; color: var(--muted); }
-footer { margin-top: 40px; }
-form.goal { margin-top: 12px; }
+label.wide, .wide { flex-basis: 100%; }
+input.big { font-size: 28px; }
+button[aria-pressed=true] { border-color: var(--accent); }
+summary + form { margin-top: 10px; }

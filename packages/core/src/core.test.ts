@@ -4,6 +4,7 @@ import {
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
+import { paintShadows } from './room/shadows';
 import { decor } from './room/sprites';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -309,6 +310,20 @@ describe('world', () => {
       expect(view(hour, 5000)).not.toBe(view(hour, 25_000));
       expect(view(hour, 5000, true)).toBe(view(hour, 25_000, true));
     }
+  });
+  it('has shadows under the furniture that fade out, inside the room', () => {
+    const dark = new Map<string, number>();
+    paintShadows((color, x, y, w, h) => {
+      expect(x >= 0 && y >= 0 && x + w <= 240 && y + h <= 176).toBe(true);
+      for (let i = x; i < x + w; i++) {
+        expect(dark.has(`${i},${y}`)).toBe(false); // never twice as dark
+        dark.set(`${i},${y}`, Number(color.split(',')[3].slice(0, -1)));
+      }
+    }, 'digital');
+    const under = [126, 127, 128, 130].map(y => dark.get(`30,${y}`) ?? 0); // below the bed
+    expect(under[0]).toBeGreaterThan(0);
+    expect([...under].sort((a, b) => b - a)).toEqual(under);
+    expect(dark.get('120,120')).toBeUndefined();
   });
   it('opens a tapped object on arrival, once', () => {
     for (const thing of THINGS.filter(t => t.opens)) {

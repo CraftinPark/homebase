@@ -6,6 +6,7 @@ import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
+import { paintShadows } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
 import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
@@ -39,9 +40,10 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 export function paintWorld(p: Painter, { hero, sky, date, books, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
+  MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
+  paintShadows(rect, room.clock);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
-  MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
@@ -53,7 +55,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, player, l
   items.push({
     base: hero.y + TILE,
     paint: () => {
-      rect('rgba(20,16,30,.35)', hero.x + 3, hero.y + 12, 10, 3);
+      for (const [x, y, w, h] of [[1, 13, 14, 2], [2, 12, 12, 4], [4, 13, 8, 2]]) rect('rgba(20,16,30,.14)', hero.x + x, hero.y + y, w, h);
       paintHero(p, { ...hero, now, calm });
     },
   });

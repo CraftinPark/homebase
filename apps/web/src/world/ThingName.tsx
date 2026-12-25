@@ -29,7 +29,7 @@ export function ThingName({ tip: { use, x, y, side }, shown }: { tip: Tip; shown
         {use === 'music'
           // It doesn't take the focus, so that Space and the arrow keys keep working in the room.
           ? <button type="button" tabIndex={-1} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={toggleMusic}>
-              {playing ? '■ Stop music' : '▶ Play music'}
+              {playing ? '❚❚ Pause music' : '▶ Play music'}
             </button>
           : <span aria-hidden>{PAGES.find(p => p.id === use)?.label}</span>}
       </div>

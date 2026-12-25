@@ -1,5 +1,5 @@
 import {
-  FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintClock, paintOutside, placeItem, skyAt, VIEW_H, VIEW_W, type ShopItem,
+  FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintClock, paintOutside, placeItem, skyAt, TEST_COINS, VIEW_H, VIEW_W, type ShopItem,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
@@ -84,6 +84,10 @@ export function Shop() {
     <section className="shop" aria-label="Shop">
       <header>
         <Coins amount={coins} />
+        {import.meta.env.DEV && (
+          <button type="button" className="test-coins" title="Only shown while developing"
+            onClick={() => store.update(d => ({ ...d, coins: d.coins + TEST_COINS }))}>+{TEST_COINS.toLocaleString('en')}</button>
+        )}
         {SHOP_KINDS.map(({ kind, label }) => (
           <button key={kind} type="button" aria-pressed={kind === shown} onClick={() => setShown(kind)}>{label}</button>
         ))}

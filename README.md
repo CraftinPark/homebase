@@ -10,7 +10,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
 - **Data** (the computer): save and restore backups.
 
 Coins buy new walls, floors, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no
-way to earn them yet. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`, `room/scenery.ts` and `room/clocks.ts`.
+way to earn them yet, but `npm run dev` shows a button that adds 1,000. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`, `room/scenery.ts` and `room/clocks.ts`.
 
 The view from the window can show the weather where you are; turn it on under Outside in the shop. It comes from
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.

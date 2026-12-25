@@ -22,8 +22,8 @@ hour; without it, the room is darker and the other lights glow. Until you choose
 lamps in the evening.
 
 The light, the window and the clock follow the time of day, and life goes on outside. Walk with the arrow keys or WASD, click a spot to go there,
-or hold the mouse button or a finger to keep walking that way. Point at an object to see an
-outline if you can use it, and click it, or press Space in
+or hold the mouse button or a finger to keep walking that way. Point at an object to see what it
+opens (lights get a soft tint instead), and click it, or press Space in
 front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.
 
 ## Run it

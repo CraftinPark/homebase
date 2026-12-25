@@ -57,28 +57,39 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 
-// A line around the shape of an object, as strong as `alpha` from 0 to 1. Paint it after the light, so that it is as bright at night.
-export function paintOutline({ rect }: Painter, thing: Thing, { hero, books, lights, music, now, calm }: Scene, alpha = 1) {
-  const key = (x: number, y: number) => `${x},${y}`;
-  const shape = new Map<string, [number, number]>(), inFront = new Set<string>();
+type Pixels = Map<string, [number, number]>;
+const pixelKey = (x: number, y: number) => `${x},${y}`;
+
+// The pixels of an object, without its shadows and notes.
+function shapeOf(thing: Thing, { books, lights, music, now }: Scene): Pixels {
+  const shape: Pixels = new Map();
   furniture[thing.name]((color, x, y, w, h) => {
-    if (color.startsWith('rgba')) return; // shadows and notes are not part of the object
-    for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(key(px, py), [px, py]);
+    if (color.startsWith('rgba')) return;
+    for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(pixelKey(px, py), [px, py]);
   }, thing.col * TILE, thing.row * TILE, { books, lights, music, now });
+  return shape;
+}
+
+// The middle of an object's top edge, where its name goes.
+export function topOf(thing: Thing, scene: Scene) {
+  const pixels = [...shapeOf(thing, scene).values()], xs = pixels.map(p => p[0]);
+  return { x: (Math.min(...xs) + Math.max(...xs) + 1) / 2, y: Math.min(...pixels.map(p => p[1])) };
+}
+
+// A warm tint over an object, as strong as `alpha` from 0 to 1. Paint it after the light, so that it also shows at night.
+export function paintTint({ rect }: Painter, thing: Thing, scene: Scene, alpha: number) {
+  const { hero, now, calm } = scene;
+  const shape = shapeOf(thing, scene);
   if (hero.y + TILE > (thing.row + thing.h) * TILE) {
+    // Not over the hero in front of it.
     paintHero({
       rect: () => {},
       sprite: (image, x, y, from, to) => {
         for (let row = from; row < to; row++) [...image[row]].forEach((letter, i) => {
-          if (letter !== '.') inFront.add(key(Math.round(x) + i, Math.round(y) + row));
+          if (letter !== '.') shape.delete(pixelKey(Math.round(x) + i, Math.round(y) + row));
         });
       },
     }, { ...hero, now, calm });
   }
-  const line = new Map<string, [number, number]>();
-  for (const [x, y] of shape.values()) for (const [px, py] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-    const k = key(px, py);
-    if (!shape.has(k) && !inFront.has(k)) line.set(k, [px, py]);
-  }
-  for (const [x, y] of line.values()) rect(`rgba(255,224,138,${alpha})`, x, y, 1, 1);
+  for (const [x, y] of shape.values()) rect(`rgba(255,214,120,${alpha})`, x, y, 1, 1);
 }

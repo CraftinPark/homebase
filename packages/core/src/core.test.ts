@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintOutline, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -282,20 +282,22 @@ describe('world', () => {
       expect(w.facing()).toBe(thing.opens);
     }
   });
-  it('draws a line around an object, but not on it or on the hero in front of it', () => {
-    const sky = skyAt(new Date()), fridge = THINGS.find(t => t.name === 'fridge')!;
-    const lineWith = (x: number, y: number) => {
-      const line: string[] = [];
-      paintOutline({ rect: (_, px, py) => { line.push(`${px},${py}`); }, sprite: () => {} }, fridge, {
-        hero: { x, y, dir: 'up', frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), room: emptyData().room,
-        music: null, lights: lightsAt(sky), now: 0, calm: true,
-      });
-      return line;
+  it('tints an object, but not the hero in front of it, and finds its top', () => {
+    const sky = skyAt(new Date()), lamp = THINGS.find(t => t.name === 'lamp')!;
+    const sceneWith = (x: number, y: number) => ({
+      hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), room: emptyData().room,
+      music: null, lights: lightsAt(sky), now: 0, calm: true,
+    });
+    const tintWith = (x: number, y: number) => {
+      const tint: string[] = [];
+      paintTint({ rect: (_, px, py) => { tint.push(`${px},${py}`); }, sprite: () => {} }, lamp, sceneWith(x, y), 0.2);
+      return tint;
     };
-    const line = lineWith(0, 112);
-    expect(line).toContain('194,40');
-    expect(line).not.toContain('200,40');
-    expect(lineWith(200, 64).length).toBeLessThan(line.length);
+    const tint = tintWith(0, 128);
+    expect(tint).toContain('232,90');
+    expect(tint).not.toContain('220,90');
+    expect(tintWith(224, 128).length).toBeLessThan(tint.length);
+    expect(topOf(lamp, sceneWith(0, 128))).toEqual({ x: 232, y: 88 });
   });
   it('turns every light on and off, by day and by night', () => {
     const names = Object.keys(LIGHTS) as (keyof typeof LIGHTS)[];

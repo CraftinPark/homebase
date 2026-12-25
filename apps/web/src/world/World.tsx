@@ -1,5 +1,5 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintOutline, paintWorld, roomBooks, skyAt, thingAt,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, roomBooks, skyAt, thingAt, topOf,
   type Data, type Dir, type LightName, type Thing, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
@@ -15,12 +15,17 @@ const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72, SHOP_BAR_HEIGHT = 56; // kept free below the room for the text and the top of the shop
-const OUTLINE_IN_MS = 250, OUTLINE_OUT_MS = 400; // how long an outline takes to appear and to fade
+const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
   arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
 };
+
+// The name over an object under the mouse; x and y are in percent of the room.
+interface Tip { label: string; x: number; y: number }
+
+const nameOf = (use: Use) => (use === 'music' ? 'Music' : PAGES.find(p => p.id === use)?.label ?? '');
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
@@ -33,14 +38,15 @@ function act(use: Use) {
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void) {
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void, onTip: (tip: Tip | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean; light?: LightName } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
-  const outlines = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
+  const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
+  let named: Thing | null = null; // the object whose name shows
   let lastFrame = 0;
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
@@ -123,17 +129,27 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights, scene.room.clock));
     const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
-    if (hovered && hovered.opens && !outlines.has(hovered)) outlines.set(hovered, 0);
+    const use = hovered ? hovered.opens : undefined;
+    // Lights are tinted; everything else says what it is.
+    if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
+    const toName = hovered && use && !isLight(use) ? hovered : null;
+    if (toName !== named) {
+      named = toName;
+      if (toName && use) {
+        const top = topOf(toName, scene);
+        onTip({ label: nameOf(use), x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100 });
+      } else onTip(null);
+    }
     const passed = now - lastFrame;
     lastFrame = now;
-    for (const [thing, shown] of outlines) {
-      const next = thing === hovered ? Math.min(1, shown + passed / OUTLINE_IN_MS) : shown - passed / OUTLINE_OUT_MS;
+    for (const [thing, shown] of tints) {
+      const next = thing === hovered ? Math.min(1, shown + passed / TINT_IN_MS) : shown - passed / TINT_OUT_MS;
       if (next <= 0) {
-        outlines.delete(thing);
+        tints.delete(thing);
         continue;
       }
-      outlines.set(thing, next);
-      paintOutline(painter, thing, scene, next * next * (3 - 2 * next)); // starts and ends softly
+      tints.set(thing, next);
+      paintTint(painter, thing, scene, TINT * next * next * (3 - 2 * next)); // starts and ends softly
     }
     frameId = requestAnimationFrame(loop);
   }
@@ -206,12 +222,20 @@ export function World() {
   const playing = usePlaying();
   const lights = useLights();
   const [near, setNear] = useState<Use | null>(null);
-  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
+  const [tip, setTip] = useState<Tip | null>(null);
+  const [tipShown, setTipShown] = useState(false);
+  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
+    if (next) setTip(next); // the old one stays while it fades
+    setTipShown(next !== null);
+  }), []);
 
   return (
     <div className="world" ref={box}>
-      <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and a switch for the lights. The links above open them too." />
+      <div className="room">
+        <canvas ref={canvas} role="img"
+          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and a switch for the lights. The links above open them too." />
+        {tip && <span className={tipShown ? 'thing-name shown' : 'thing-name'} aria-hidden style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>{tip.label}</span>}
+      </div>
       <p>
         {near ? (
           <button type="button" onClick={() => act(near)}>

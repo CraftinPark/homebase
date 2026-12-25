@@ -1,7 +1,7 @@
 import {
   DIRS, LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
   stepPlayer, thingAt, topOf,
-  type Data, type Dir, type Thing, type Use,
+  type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
@@ -11,6 +11,7 @@ import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
 import { comeBack, enter } from './doorway';
 import { Shop } from './Shop';
+import { ThingName, type Tip } from './ThingName';
 
 const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
@@ -23,8 +24,6 @@ const KEYS: Record<string, Dir> = {
   arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
 };
 
-// The name over an object under the mouse; x and y are in percent of the room.
-interface Tip { use: Use; x: number; y: number }
 const TIP_STAYS_MS = 300; // time to move the mouse from the record player to its label, which is a button
 
 // Lights and music are used from anywhere, without walking to them.
@@ -40,6 +39,16 @@ function act(use: Use) {
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
 
+// The bookshelf and the table share one name, over the table and beside the shelf.
+function tipFor(use: Use, scene: Scene): Tip {
+  const shelf = use === 'books' ? THINGS.find(t => t.name === 'shelf') : undefined;
+  const top = topOf(THINGS.find(t => t.opens === use && t !== shelf)!, scene);
+  return {
+    use, x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100,
+    side: shelf && ((shelf.col + shelf.w) * TILE + EDGE) / VIEW_W * 100,
+  };
+}
+
 function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void, onTip: (tip: Tip | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
@@ -48,7 +57,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean; direct?: Use } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
-  let named: Thing | null = null; // the object whose name shows
+  let named: Use | null = null; // what the name that shows is for
   let onLabel = false, lastNamed = 0; // whether the mouse is on the label, and when it was last on it or its object
   let lastFrame = 0;
   let player = playerAt(isPlaying());
@@ -149,15 +158,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
     if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
-    let toName = hovered && use && !isLight(use) ? hovered : null;
-    if (named?.opens === 'music' && (onLabel || toName === named)) lastNamed = now;
-    if (!toName && named?.opens === 'music' && now - lastNamed < TIP_STAYS_MS) toName = named;
+    let toName = use && !isLight(use) ? use : null;
+    if (named === 'music' && (onLabel || toName === named)) lastNamed = now;
+    if (!toName && named === 'music' && now - lastNamed < TIP_STAYS_MS) toName = named;
     if (toName !== named) {
       named = toName;
-      if (toName?.opens) {
-        const top = topOf(toName, scene);
-        onTip({ use: toName.opens, x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100 });
-      } else onTip(null);
+      onTip(toName && tipFor(toName, scene));
     }
     for (const [thing, shown] of tints) {
       const next = thing === hovered ? Math.min(1, shown + passed / TINT_IN_MS) : shown - passed / TINT_OUT_MS;
@@ -244,13 +250,13 @@ export function World() {
   const playing = usePlaying();
   const lights = useLights();
   const [near, setNear] = useState<Use | null>(null);
-  const [tip, setTip] = useState<Tip | null>(null);
-  const [tipShown, setTipShown] = useState(false);
+  const [tips, setTips] = useState<Tip[]>([]); // every name so far, so that each fades on its own
+  const [named, setNamed] = useState<Use | null>(null);
   const world = useRef<ReturnType<typeof runWorld>>(null);
   useLayoutEffect(() => {
     const running = runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
-      if (next) setTip(next); // the old one stays while it fades
-      setTipShown(next !== null);
+      if (next) setTips(before => [...before.filter(t => t.use !== next.use), next]);
+      setNamed(next && next.use);
     });
     world.current = running;
     return running.stop;
@@ -261,16 +267,7 @@ export function World() {
       <div className="room">
         <div className="view"><canvas ref={canvas} role="img"
           aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, and lamps and a switch for the lights. The links above open them too." /></div>
-        {tip && (
-          <div className={tipShown ? 'thing-name shown' : 'thing-name'} style={{ left: `min(${tip.x}%, 100% - 70px)`, top: `${tip.y}%` }}>
-            {tip.use === 'music'
-              // It doesn't take the focus, so that Space and the arrow keys keep working in the room.
-              ? <button type="button" tabIndex={-1} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={toggleMusic}>
-                  {playing ? '■ Stop music' : '▶ Play music'}
-                </button>
-              : <span aria-hidden>{PAGES.find(p => p.id === tip.use)?.label}</span>}
-          </div>
-        )}
+        {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
       </div>
       <p>
         {near ? (

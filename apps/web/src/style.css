@@ -31,14 +31,22 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .room .view { overflow: hidden; } /* the view moves in on an object when it opens its page */
 .world canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
 .thing-name {
-  position: absolute; transform: translate(-50%, calc(-100% - 4px)); pointer-events: none; white-space: nowrap;
-  font-size: 14px; background: #1d1830; border: 2px solid #5f5674; opacity: 0; transition: opacity .15s, transform .15s;
+  --fill: #1d1830; --edge: #5f5674;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
 }
-.thing-name > * { display: block; padding: 3px 10px; }
+.thing-name.shown { opacity: 1; transform: none; }
+@starting-style { .thing-name.shown { opacity: 0; transform: translateY(4px); } }
+.thing-name:has(button:hover) { --fill: #3a3158; }
+.thing-name .bubble {
+  position: absolute; translate: -50% -100%; white-space: nowrap; font-size: 14px; background: var(--fill); border: 2px solid var(--edge);
+}
+.thing-name .bubble > * { display: block; padding: 3px 10px; }
 .thing-name button { min-height: 0; border: 0; background: none; font-size: 14px; }
-.thing-name button:hover { background: #3a3158; }
-.thing-name.shown:has(button) { pointer-events: auto; }
-.thing-name.shown { opacity: 1; transform: translate(-50%, calc(-100% - 8px)); }
+.thing-name.shown button { pointer-events: auto; }
+.thing-name .pointer { position: absolute; translate: -50% -10px; }
+.thing-name .pointer.side { translate: 0 -26px; rotate: 90deg; }
+.thing-name .line { fill: var(--edge); }
+.thing-name .fill { fill: var(--fill); }
 @media (prefers-reduced-motion: reduce) { .thing-name { transition: none; } }
 .world p {
   flex: none; display: grid; place-content: center; height: 72px; margin: 0 12px;

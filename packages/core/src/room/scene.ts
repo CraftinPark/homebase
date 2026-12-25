@@ -1,10 +1,11 @@
 import { WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
+import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import { paintHero } from './hero';
 import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
-import { COLS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
+import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
 
 export type { Painter } from './sprites';
 
@@ -13,6 +14,7 @@ export interface Scene {
   sky: Sky;
   date: Date;
   books: RoomBooks;
+  room: RoomStyle;
   music: Levels | null; // what the record player plays, or null when it is off
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
@@ -24,27 +26,16 @@ const STILL: Levels = [0.8, 0.6, 0.4]; // instead of moving bars
 const WALL_TOP = '#2a2436';
 const WALL = WALL_ROWS * TILE;
 
-function paintShell({ rect }: Painter) {
+function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
   rect(WALL_TOP, -6, -6, WORLD_W + 12, WORLD_H + 12);
-  rect('#8f7fb0', 0, 0, WORLD_W, WALL);
-  for (let x = 4; x < WORLD_W; x += 16) rect('#9a8bbb', x, 0, 8, WALL);
-  rect('#5b3622', 0, WALL - 3, WORLD_W, 3);
-  for (let r = WALL_ROWS; r < ROWS; r++) {
-    const y = r * TILE;
-    rect('#c08a5a', 0, y, WORLD_W, TILE);
-    rect('#a87446', 0, y + 7, WORLD_W, 1);
-    rect('#a87446', 0, y + 15, WORLD_W, 1);
-    for (let c = r % 2; c < COLS; c += 2) {
-      rect('#a87446', c * TILE + 3, y, 1, 7);
-      rect('#a87446', c * TILE + 13, y + 8, 1, 7);
-    }
-  }
+  WALL_PAINT[wall](rect, WORLD_W, WALL);
+  FLOOR_PAINT[floor]((color, x, y, w, h) => rect(color, x, WALL + y, w, h), WORLD_W, WORLD_H - WALL);
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, books, music, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, books, room, music, lights, now, calm }: Scene) {
   const { rect } = p;
-  paintShell(p);
+  paintShell(p, room);
   decor.window(rect, WINDOW_X, WINDOW_Y, sky, date, calm ? 0 : now);
   decor.clock(rect, 148, 6, date);
   decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);

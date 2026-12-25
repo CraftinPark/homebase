@@ -246,7 +246,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(), lights: lightsAt(skyAt(new Date())),
-        books: roomBooks([]), music: [1, 0.5, 0], now: 0, calm: false,
+        books: roomBooks([]), room: emptyData().room, music: [1, 0.5, 0], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -287,7 +287,7 @@ describe('world', () => {
     const lineWith = (x: number, y: number) => {
       const line: string[] = [];
       paintOutline({ rect: (_, px, py) => { line.push(`${px},${py}`); }, sprite: () => {} }, fridge, {
-        hero: { x, y, dir: 'up', frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]),
+        hero: { x, y, dir: 'up', frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), room: emptyData().room,
         music: null, lights: lightsAt(sky), now: 0, calm: true,
       });
       return line;

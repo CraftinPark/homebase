@@ -1,3 +1,5 @@
+import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
+
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
 
@@ -28,9 +30,17 @@ export interface Data {
   goals: Goal[];
   foods: Food[]; // in the order they were added
   dietTarget: Nutrition | null; // for each day
+  coins: number;
+  owned: string[]; // what was bought in the shop, as kind:id
+  room: RoomStyle;
 }
 
-export const emptyData = (): Data => ({ books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null });
+export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
+
+export const emptyData = (): Data => ({
+  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null,
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak' },
+});
 
 // Fills in what data saved by an older version doesn't have yet.
 export function upgrade(saved: Partial<Data>): Data {
@@ -38,7 +48,10 @@ export function upgrade(saved: Partial<Data>): Data {
   const books = data.books.map(b => ({
     ...b, notes: b.notes ?? '', chapters: (b.chapters ?? []).map(c => ({ ...c, notes: c.notes ?? '' })),
   }));
-  return { ...data, books };
+  const room = { ...emptyData().room };
+  if (data.room.wall in WALL_PAINT) room.wall = data.room.wall;
+  if (data.room.floor in FLOOR_PAINT) room.floor = data.room.floor;
+  return { ...data, books, room };
 }
 
 export function parseBackup(text: string): Data {

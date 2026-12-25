@@ -8,6 +8,8 @@ export * from './foodDatabase';
 export * from './foodSearch';
 export * from './music';
 export * from './pages';
+export * from './shop';
+export * from './room/decoration';
 export * from './room/world';
 export * from './room/walker';
 export * from './room/light';

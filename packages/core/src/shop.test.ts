@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { SHOP, TEST_COINS, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
+
+const brick = SHOP.find(i => i.id === 'brick')!;
+const lavender = SHOP.find(i => i.id === 'lavender')!;
+
+describe('shop', () => {
+  it('takes the price once and puts the item in the room', () => {
+    const d = buyItem(emptyData(), brick);
+    expect(d.coins).toBe(TEST_COINS - brick.price);
+    expect(owns(d, brick) && inUse(d, brick)).toBe(true);
+    expect(buyItem(d, brick)).toBe(d);
+  });
+  it('sells nothing you cannot pay, and places nothing you do not own', () => {
+    const poor = { ...emptyData(), coins: brick.price - 1 };
+    expect(buyItem(poor, brick)).toBe(poor);
+    expect(placeItem(poor, brick)).toBe(poor);
+    expect(buyItem({ ...poor, coins: brick.price }, brick).coins).toBe(0);
+  });
+  it('switches between owned items for free', () => {
+    const bought = buyItem(emptyData(), brick);
+    const d = placeItem(bought, lavender);
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak' });
+    expect(placeItem(d, brick)).toEqual(bought);
+  });
+  it('gives data from before the shop its coins, and replaces unknown decorations', () => {
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak' } });
+    expect(upgrade({ coins: 0 }).coins).toBe(0);
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles' });
+  });
+  it('fills exactly the area of each wall and floor', () => {
+    for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {
+      const seen = new Set<number>();
+      paint((_, x, y, w, height) => {
+        expect(x >= 0 && y >= 0 && x + w <= 240 && y + height <= h && w > 0 && height > 0).toBe(true);
+        for (let py = y; py < y + height; py++) for (let px = x; px < x + w; px++) seen.add(py * 240 + px);
+      }, 240, h);
+      expect(seen.size).toBe(240 * h);
+    }
+  });
+});

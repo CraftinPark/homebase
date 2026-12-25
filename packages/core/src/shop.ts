@@ -1,0 +1,38 @@
+import type { Data } from './data';
+import type { FloorId, RoomStyle, WallId } from './room/decoration';
+
+interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number } // price 0: everyone has it
+export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId>;
+
+export const SHOP: ShopItem[] = [
+  { kind: 'wall', id: 'lavender', name: 'Lavender stripes', price: 0 },
+  { kind: 'wall', id: 'sage', name: 'Sage stripes', price: 100 },
+  { kind: 'wall', id: 'panels', name: 'Wood panels', price: 200 },
+  { kind: 'wall', id: 'brick', name: 'Brick', price: 250 },
+  { kind: 'wall', id: 'stars', name: 'Starry night', price: 350 },
+  { kind: 'floor', id: 'oak', name: 'Oak planks', price: 0 },
+  { kind: 'floor', id: 'walnut', name: 'Walnut planks', price: 100 },
+  { kind: 'floor', id: 'carpet', name: 'Soft carpet', price: 150 },
+  { kind: 'floor', id: 'tatami', name: 'Tatami', price: 250 },
+  { kind: 'floor', id: 'tiles', name: 'Checkered tiles', price: 300 },
+];
+
+export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
+  { kind: 'wall', label: 'Walls' },
+  { kind: 'floor', label: 'Floors' },
+];
+
+const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;
+
+export const owns = (data: Data, item: ShopItem) => item.price === 0 || data.owned.includes(keyOf(item));
+export const inUse = (data: Data, item: ShopItem) => data.room[item.kind] === item.id;
+
+// Puts something you own in the room.
+export const placeItem = (data: Data, item: ShopItem): Data =>
+  (owns(data, item) ? { ...data, room: { ...data.room, [item.kind]: item.id } } : data);
+
+// Pays for an item and puts it in the room. Changes nothing if it is already yours or costs too much.
+export function buyItem(data: Data, item: ShopItem): Data {
+  if (owns(data, item) || data.coins < item.price) return data;
+  return placeItem({ ...data, coins: data.coins - item.price, owned: [...data.owned, keyOf(item)] }, item);
+}

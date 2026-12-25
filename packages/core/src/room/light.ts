@@ -37,7 +37,7 @@ const LAMPS: Lamp[] = [
   { x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
   { x: 150, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
   { x: 230, y: 28, radius: 44, color: '255,205,140', light: 0.65, glow: 0.24 }, // over the stove
-  { x: 47, y: 14, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
+  { x: 72, y: 13, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
 ];
 
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };

@@ -42,6 +42,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#94603a', x + 1, y - 25, 1, 37); // light on the left edge of each side
     r('#94603a', x + 45, y - 25, 1, 37);
     // A molding along the top, and a base with an arch cut out.
+    r('#a56c42', x, y - 32, 48, 5); // its top, seen from above, as deep as the bookcase
     r('#b57a4c', x, y - 27, 48, 1);
     r('#94603a', x, y - 26, 48, 1);
     r('#4a2b1b', x + 1, y - 25, 46, 1);

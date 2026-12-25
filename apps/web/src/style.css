@@ -23,6 +23,11 @@ nav {
 nav a { padding: 8px 14px; color: var(--muted); text-decoration: none; }
 nav button { min-height: 0; padding: 6px 10px; color: #ff9ebe; border-color: transparent; }
 nav a[aria-current] { color: var(--text); box-shadow: inset 0 -3px var(--accent); }
+nav .room-link { display: inline-flex; align-items: center; gap: 9px; padding: 4px 14px 4px 10px; border: 2px solid transparent; }
+nav .room-link:not([aria-current]) { color: var(--text); background: #2a2019; border-color: #7a4a2b; }
+nav .room-link:not([aria-current]):hover { background: #3b2b1f; border-color: #a56c42; }
+@media (min-width: 800px) { nav { position: relative; } nav .room-link { position: absolute; left: 16px; } }
+@media (max-width: 560px) { nav a { padding: 8px 10px; } nav .room-link .long { display: none; } nav .room-link span { text-transform: capitalize; } }
 main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) var(--bg); }
 .stage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .curtain { position: absolute; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }

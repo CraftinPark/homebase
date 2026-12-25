@@ -5,6 +5,7 @@ import { toggleMusic, usePlaying } from './music';
 import { BooksPage } from './pages/BooksPage';
 import { DataPage } from './pages/DataPage';
 import { HealthPage } from './pages/HealthPage';
+import { RoomLink } from './RoomLink';
 import { World } from './world/World';
 
 const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
@@ -40,7 +41,8 @@ export function App() {
   return (
     <>
       <nav aria-label="Pages">
-        {PAGES.map(({ id, label }) => (
+        <RoomLink here={page === 'home'} />
+        {PAGES.filter(p => p.id !== 'home').map(({ id, label }) => (
           <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
         ))}
         {playing && <button type="button" onClick={toggleMusic} aria-label="Turn the music off" title="Turn the music off">♫ ■</button>}

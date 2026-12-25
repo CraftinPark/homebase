@@ -1,4 +1,5 @@
 import type { ClockId } from './clocks';
+import type { MatId } from './mats';
 import type { ViewId } from './scenery';
 import type { Rect } from './sprites';
 
@@ -92,4 +93,4 @@ export const FLOOR_PAINT = {
 
 export type WallId = keyof typeof WALL_PAINT;
 export type FloorId = keyof typeof FLOOR_PAINT;
-export interface RoomStyle { wall: WallId; floor: FloorId; outside: ViewId; clock: ClockId }
+export interface RoomStyle { wall: WallId; floor: FloorId; outside: ViewId; clock: ClockId; mat: MatId }

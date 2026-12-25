@@ -1,5 +1,5 @@
 import {
-  FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintClock, paintOutside, placeItem, skyAt, TEST_COINS, VIEW_H, VIEW_W, type ShopItem,
+  FLOOR_PAINT, MAT_H, MAT_PAINT, MAT_W, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintClock, paintOutside, placeItem, skyAt, TEST_COINS, VIEW_H, VIEW_W, type ShopItem,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
@@ -25,16 +25,19 @@ function Coins({ amount }: { amount: number }) {
 
 function Preview({ item }: { item: ShopItem }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { wall } = useData().room;
-  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : [64, 48];
+  const { wall, floor } = useData().room;
+  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : [64, 48];
   useEffect(() => {
     const { rect } = canvasPainter(canvas.current!.getContext('2d')!);
     if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), NOON, 0);
     else if (item.kind === 'clock') {
       WALL_PAINT[wall](rect, width, height);
       paintClock(rect, item.id, width / 2, height / 2 - 1, TEN_TEN, 0);
+    } else if (item.kind === 'mat') {
+      FLOOR_PAINT[floor](rect, width, height);
+      MAT_PAINT[item.id]((color, x, y, w, h) => rect(color, (width - MAT_W) / 2 + x, (height - MAT_H) / 2 + y, w, h));
     } else (item.kind === 'wall' ? WALL_PAINT[item.id] : FLOOR_PAINT[item.id])(rect, width, height);
-  }, [item, width, height, wall]);
+  }, [item, width, height, wall, floor]);
   return <canvas ref={canvas} width={width} height={height} aria-hidden="true" />;
 }
 
@@ -88,9 +91,11 @@ export function Shop() {
           <button type="button" className="test-coins" title="Only shown while developing"
             onClick={() => store.update(d => ({ ...d, coins: d.coins + TEST_COINS }))}>+{TEST_COINS.toLocaleString('en')}</button>
         )}
-        {SHOP_KINDS.map(({ kind, label }) => (
-          <button key={kind} type="button" aria-pressed={kind === shown} onClick={() => setShown(kind)}>{label}</button>
-        ))}
+        <div className="tabs">
+          {SHOP_KINDS.map(({ kind, label }) => (
+            <button key={kind} type="button" aria-pressed={kind === shown} onClick={() => setShown(kind)}>{label}</button>
+          ))}
+        </div>
       </header>
       {shown === 'outside' && <WeatherSwitch />}
       <ul>{SHOP.filter(i => i.kind === shown).map(i => <Item key={i.id} item={i} />)}</ul>

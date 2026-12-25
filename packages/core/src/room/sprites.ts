@@ -316,11 +316,4 @@ export const decor = {
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);
   },
-  rug(r: Rect, x: number, y: number, color: string, trim: string, w: number) {
-    r(mix(color, '#000000', 0.2), x, y, w, 48);
-    r(trim, x + 3, y + 3, w - 6, 42);
-    r(color, x + 5, y + 5, w - 10, 38);
-    r(trim, x + 9, y + 9, w - 18, 1);
-    r(trim, x + 9, y + 38, w - 18, 1);
-  },
 };

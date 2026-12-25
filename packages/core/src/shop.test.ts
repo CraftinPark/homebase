@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, paintOutside, skyAt, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
+import { MAT_H, MAT_PAINT, MAT_W, SHOP, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, paintOutside, skyAt, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
 
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
@@ -20,13 +20,13 @@ describe('shop', () => {
   it('switches between owned items for free', () => {
     const bought = buyItem(emptyData(), brick);
     const d = placeItem(bought, lavender);
-    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital' });
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' });
     expect(placeItem(d, brick)).toEqual(bought);
   });
   it('gives data from before the shop its coins, and replaces unknown decorations', () => {
-    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital' } });
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' } });
     expect(upgrade({ coins: 0 }).coins).toBe(0);
-    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital' });
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital', mat: 'classic' });
   });
   it('fills exactly the area of each wall and floor', () => {
     for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {
@@ -46,5 +46,11 @@ describe('shop', () => {
         expect([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= VIEW_W && y + h <= VIEW_H).toBe(true);
       }, id, skyAt(date), date, now);
     }
+  });
+  it('keeps every mat inside its area', () => {
+    for (const paint of Object.values(MAT_PAINT)) paint((color, x, y, w, h) => {
+      expect(color).toMatch(/^#[0-9a-f]{6}$/);
+      expect([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= MAT_W && y + h <= MAT_H).toBe(true);
+    });
   });
 });

@@ -3,6 +3,7 @@ import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './l
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
+import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
 import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
@@ -39,7 +40,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
   paintShell(p, room);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, date, calm ? 0 : now);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
-  decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);
+  MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({

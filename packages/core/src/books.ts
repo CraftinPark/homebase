@@ -1,9 +1,10 @@
+import type { BookIconId } from './bookIcons';
 import { newId, today, type Book, type BookStatus, type Chapter, type Data } from './data';
 
 export const BOOK_STATUS: Record<BookStatus, string> = { reading: 'Reading', want: 'Want to read', read: 'Read' };
 export const stars = (rating: number) => '★'.repeat(rating) + '☆'.repeat(5 - rating);
 
-export type BookInput = Omit<Book, 'id' | 'chapters' | 'notes'>;
+export type BookInput = Omit<Book, 'id' | 'chapters' | 'notes' | 'icon'>;
 
 // Adds a book, or replaces the one with this id.
 export function saveBook(data: Data, input: BookInput, id?: string): Data {
@@ -18,6 +19,7 @@ export function saveBook(data: Data, input: BookInput, id?: string): Data {
     rating: input.status === 'want' ? 0 : input.rating,
     chapters: old?.chapters ?? [],
     notes: old?.notes ?? '',
+    icon: old?.icon,
   };
   if (!book.title) return data;
   return { ...data, books: id ? data.books.map(b => (b.id === id ? book : b)) : [...data.books, book] };
@@ -31,6 +33,9 @@ const changeBook = (data: Data, id: string, change: (book: Book) => Book): Data 
 export const rateBook = (data: Data, id: string, rating: number): Data => changeBook(data, id, b => ({ ...b, rating }));
 
 export const noteBook = (data: Data, id: string, notes: string): Data => changeBook(data, id, b => ({ ...b, notes }));
+
+// Without an icon, the title decides again.
+export const pickIcon = (data: Data, id: string, icon?: BookIconId): Data => changeBook(data, id, b => ({ ...b, icon }));
 
 export const finishBook = (data: Data, id: string, date = today()): Data =>
   changeBook(data, id, b => ({ ...b, status: 'read', finished: date }));

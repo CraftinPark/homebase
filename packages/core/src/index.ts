@@ -1,6 +1,7 @@
 export * from './data';
 export * from './store';
 export * from './books';
+export * from './bookIcons';
 export * from './library';
 export * from './health';
 export * from './diet';

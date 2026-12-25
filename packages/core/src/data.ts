@@ -1,3 +1,4 @@
+import { BOOK_ICONS, type BookIconId } from './bookIcons';
 import { CLOCKS } from './room/clocks';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { MAT_PAINT } from './room/mats';
@@ -17,6 +18,7 @@ export interface Book {
   rating: number; // 1 to 5, or 0 for none
   chapters: Chapter[];
   notes: string;
+  icon?: BookIconId; // picked by hand; without it, the title decides
 }
 export interface Weight { date: string; kg: number }
 export interface Goal { id: string; name: string; target: number; unit: string; current: number }
@@ -49,7 +51,7 @@ export const emptyData = (): Data => ({
 export function upgrade(saved: Partial<Data>): Data {
   const data = { ...emptyData(), ...saved };
   const books = data.books.map(b => ({
-    ...b, notes: b.notes ?? '', chapters: (b.chapters ?? []).map(c => ({ ...c, notes: c.notes ?? '' })),
+    ...b, icon: b.icon && b.icon in BOOK_ICONS ? b.icon : undefined, notes: b.notes ?? '', chapters: (b.chapters ?? []).map(c => ({ ...c, notes: c.notes ?? '' })),
   }));
   const room = { ...emptyData().room };
   if (data.room.wall in WALL_PAINT) room.wall = data.room.wall;

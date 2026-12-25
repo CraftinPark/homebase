@@ -1,19 +1,10 @@
+import { ANY_ICONS, BOOK_ICONS, iconForTitle } from './bookIcons';
 import { shelves } from './books';
 import type { Book } from './data';
 
 // Pixel art for the library: one letter is one pixel, '.' is transparent.
 export interface Art { rows: readonly string[]; colors: Record<string, string> }
 
-const EMBLEMS: string[][] = [
-  ['...xxx...', '..xx.....', '.xx......', '.xx......', '.xx......', '.xxx...x.', '..xxxxxx.', '...xxxx..', '.........'],
-  ['....x....', '....x....', '...xxx...', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..', '..xxxxx..', '.xxx.xxx.', '.x.....x.'],
-  ['.........', '.xx...xx.', 'xxxx.xxxx', 'xxxxxxxxx', 'xxxxxxxxx', '.xxxxxxx.', '..xxxxx..', '...xxx...', '....x....'],
-  ['......xxx', '....xxxxx', '...xxx.xx', '..xxx.xxx', '..xx.xxx.', '..x.xxxx.', '...xxxx..', '..x......', '.x.......'],
-  ['....x....', '....xx...', '...xxx...', '..xxxxx..', '.xxx.xxx.', '.xx...xx.', '.xx...xx.', '..xx.xx..', '...xxx...'],
-  ['.........', '......x..', '.....xxx.', '..x.xxxxx', '.xxxx.xxx', 'xxx.xxxxx', 'xxxxxxxxx', 'xxxxxxxxx', '.........'],
-  ['.........', '..xxxxx..', '.x.....x.', 'x..xxx..x', 'x..x.x..x', 'x..xxx..x', '.x.....x.', '..xxxxx..', '.........'],
-  ['..xxx....', '.x...x...', '.x...x...', '..xxx....', '...x.....', '...x.....', '...xxx...', '...x.....', '...xxx...'],
-];
 const COVERS = [
   { base: '#b8483f', dark: '#87302f', light: '#d9695a', ink: '#ffe9c4' },
   { base: '#d79a35', dark: '#a16d1f', light: '#f0bd5c', ink: '#3a2110' },
@@ -25,13 +16,13 @@ const COVERS = [
   { base: '#3b3f5c', dark: '#272a40', light: '#5a5f85', ink: '#ffdf8a' },
 ];
 
-// Every book keeps its own look, made from its id. `height` and `width` are of its spine.
-export function bookLook({ id }: Book) {
+// Every book keeps its own look, made from its id. The icon is the one picked for it, or else fits the title. `height` and `width` are of its spine.
+export function bookLook({ id, title, icon }: Book) {
   const n = [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const colors = COVERS[n % COVERS.length];
   return {
     ...colors,
-    emblem: { rows: EMBLEMS[(n >>> 5) % EMBLEMS.length], colors: { x: colors.ink } } as Art,
+    emblem: { rows: BOOK_ICONS[icon ?? iconForTitle(title) ?? ANY_ICONS[(n >>> 5) % ANY_ICONS.length]].rows, colors: { x: colors.ink } } as Art,
     bands: (n >>> 9) % 3,
     height: 136 + (n >>> 12) % 5 * 8,
     width: 40 + (n >>> 16) % 3 * 4,

@@ -1,5 +1,5 @@
 import {
-  BOOK_STATUS, NOTE, STAR, addChapters, changeChapter, chapterProgress, deleteBook, deleteChapter, finishBook, noteBook,
+  BOOK_ICONS, BOOK_ICON_IDS, BOOK_STATUS, NOTE, STAR, addChapters, changeChapter, chapterProgress, deleteBook, deleteChapter, finishBook, noteBook, pickIcon,
   rateBook, saveBook, today, type Book, type BookStatus, type Chapter,
 } from '@homebase/core';
 import { useState } from 'react';
@@ -49,6 +49,24 @@ function Rating({ book }: { book: Book }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function IconPicker({ book }: { book: Book }) {
+  const pick = (icon?: Book['icon']) => store.update(d => pickIcon(d, book.id, icon));
+  return (
+    <details>
+      <summary>Change icon</summary>
+      <div className="icons" role="group" aria-label="Icon">
+        <button type="button" aria-pressed={!book.icon} onClick={() => pick()}>Automatic</button>
+        {BOOK_ICON_IDS.map(id => (
+          <button key={id} type="button" aria-pressed={id === book.icon} aria-label={BOOK_ICONS[id].name} title={BOOK_ICONS[id].name}
+            onClick={() => pick(id)}>
+            <Pixels art={{ rows: BOOK_ICONS[id].rows, colors: { x: 'currentColor' } }} size={3} />
+          </button>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -152,6 +170,7 @@ export function BookDialog({ book, onClose }: { book: Book; onClose: () => void 
           {book.status === 'want' ? <p className="muted">You can rate it once you start reading.</p> : <Rating book={book} />}
         </div>
       </div>
+      <IconPicker book={book} />
       <Notes label="Book notes" placeholder="Thoughts, quotes, why you picked it up..."
         value={book.notes} onChange={notes => store.update(d => noteBook(d, book.id, notes))} />
       <Chapters book={book} />

@@ -79,13 +79,15 @@ export class Mind {
   constructor(readonly state: MindState, private readonly random: () => number = Math.random) {}
 
   read = (variable: Variable): number => {
-    const { traits, needs, feelings, trust, whim, novelty, aloneFor, age, seed } = this.state;
-    if (variable in traits) return traits[variable as Trait];
-    if (variable in needs) return needs[variable as Need];
-    if (variable in feelings) return feelings[variable as Feeling];
-    if (variable in this.senses) return this.senses[variable as keyof Senses];
+    const { traits, needs, feelings } = this.state;
+    return (traits as Partial<Record<Variable, number>>)[variable] ?? (needs as Partial<Record<Variable, number>>)[variable]
+      ?? (feelings as Partial<Record<Variable, number>>)[variable] ?? (this.senses as Partial<Record<Variable, number>>)[variable] ?? this.inner(variable as Inner);
+  };
+
+  private inner(variable: Inner): number {
+    const { trust, whim, novelty, aloneFor, age, seed } = this.state;
     const wave = (name: string, from: number, to: number) => Math.sin(Math.PI * 2 * (age / (from + (to - from) * hash(seed, name)) + hash(seed, name + 'at')));
-    switch (variable as Inner) {
+    switch (variable) {
       case 'trust': return trust;
       case 'alone': return 1 - Math.exp(-aloneFor / 60);
       case 'still': return 1 - Math.exp(-this.stillFor / 45);
@@ -99,7 +101,7 @@ export class Mind {
         return Math.max(0, 1 - Math.min(apart, 24 - apart) / 2);
       }
     }
-  };
+  }
 
   bondWith = (place: string) => this.state.places[place]?.bond ?? 0;
 
@@ -169,21 +171,27 @@ export class Mind {
 
   favorite = () => Object.entries(this.state.places).reduce((best, [name, { bond }]) => (bond > this.bondWith(best) ? name : best), '');
 
-  // Weighs every option and picks one. The best one usually wins, but how usually depends on its state too.
-  choose<O extends Option>(options: readonly O[]): O {
-    const { seed, places, habits } = this.state, { read } = this;
-    const scores = options.map(({ activity, place, wish, suits = 0, vital = false }) => {
-      let score = suits + this.sum(wish, `to ${activity}`, vital ? 0 : 1.2, vital) + (vital ? 0 : 0.7 * (hash(seed, 'likes' + activity) - 0.5));
+  // How much it wants each option right now.
+  weigh(options: readonly Option[]): number[] {
+    const { seed, places, habits } = this.state;
+    const known: Partial<Record<Variable, number>> = {}, read = (v: Variable) => known[v] ??= this.read(v);
+    return options.map(({ activity, place, wish, suits = 0, vital = false }) => {
+      let score = suits + this.sum(wish, `to ${activity}`, vital ? 0 : 1.2, vital, read) + (vital ? 0 : 0.7 * (hash(seed, 'likes' + activity) - 0.5));
       const habit = habits[activity];
       if (habit) score += habit.liking * (0.2 + 0.5 * read('habitual')) - (vital ? 0 : habit.stale) * (0.9 + 0.8 * read('restless') - 0.5 * read('habitual'));
       if (place) {
         const { bond = 0, stale = 0 } = places[place] ?? {};
         // Loyal to one place or to none: bonds pull on some, and on others it is mostly having had enough of a place.
-        score += 0.8 * (hash(seed, 'taste' + place) - 0.5) + this.sum([], `at ${place}`, 1) + this.sum([], `${activity} at ${place}`, 0.3)
+        score += 0.8 * (hash(seed, 'taste' + place) - 0.5) + this.sum([], `at ${place}`, 1, false, read) + this.sum([], `${activity} at ${place}`, 0.3, false, read)
           + bond * (0.2 + 1.6 * read('habitual') + 0.4 * read('anxiety')) - stale * (0.2 + 1.3 * read('restless') * (1 - read('habitual')) + 0.3 * read('boredom'));
       }
       return score;
     });
+  }
+
+  // Picks an option. The best one usually wins, but how usually depends on its state too.
+  choose<O extends Option>(options: readonly O[]): O {
+    const scores = this.weigh(options), { read } = this;
     const loose = 0.13 + 0.12 * read('whim') + 0.1 * read('restless') + 0.1 * read('daydream') - 0.08 * read('stubborn');
     const best = Math.max(...scores), chances = scores.map(score => Math.exp((score - best) / loose));
     let left = this.random() * chances.reduce((a, b) => a + b, 0);

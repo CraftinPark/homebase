@@ -3,51 +3,59 @@ import { drawing, mirror } from '../drawing';
 import type { Painter, Sprite } from '../sprites';
 import type { Dir } from '../space';
 import type { CatPose } from './cat';
+import { TURNS, ahead, type Look } from './gaze';
 import type { PetView } from './pet';
 
 // A Himalayan: long cream fur, a flat face with blue eyes, and dark points, which are its face, ears, legs and tail. The
 // letters are colors in hero.ts.
-const W = 24, H = 22;
+const TURN = Math.PI * 2;
+const W = 25, H = 22;
 const FLOOR = 14; // the row its paws stand on; only a hanging tail goes below
 const MIDDLE = 12;
 
-const HEADS = {
-  down: [
-    '.uu.....uu.',
-    '.uUccccccu.',
-    '.cccuuuccc.',
-    'cccuuuuuccc',
-    'cculuuuluCc',
-    'CcuuuNuuucC',
-    '.CcuuuuucC.',
-  ],
-  up: [
-    '.uu.....uu.',
-    '.uuccccccu.',
-    '.ccccccccc.',
-    'ccccccccccc',
-    'ccccccccccc',
-    'CcccCcCcccC',
-    '.CcCcccCcC.',
-  ],
-  right: [
-    '.uu....uu..',
-    '.uucccccUu.',
-    '.ccccccuuc.',
-    'cccccuuuuu.',
-    'cccccuuluu.',
-    'CccccuuuuN.',
-    '.CcCcuuuu..',
-  ],
-};
-const headOf = (look: Dir, shut: boolean): Sprite => {
-  const rows = HEADS[look === 'left' ? 'right' : look];
-  const head = shut ? rows.map(row => row.replaceAll('l', 'U')) : rows;
-  return look === 'left' ? mirror(head) : head;
-};
-const HEAD_X = MIDDLE - 6; // of a head in the middle
-
-const TURN = Math.PI * 2;
+// The head from any side, from towards us (0) to away from us (8); the other side is the mirror image. Its face is a dark
+// mask that moves over the fur as it turns: where that starts, and the columns of the ears, the eyes and the nose.
+const FUR = ['.ccccccccc.', '.ccccccccc.', '.ccccccccc.', 'ccccccccccc', 'ccccccccccc', 'CcccccccccC', '.CcCcccCcC.'];
+const FACES: { ears: [number, number]; mask: Sprite; from: number; eyes: number[]; nose?: number }[] = [
+  { ears: [1, 8], mask: ['..uuu..', '.uuuuu.', 'uuuuuuu', 'uuuuuuu', '.uuuuu.'], from: 2, eyes: [3, 7], nose: 5 },
+  { ears: [1, 8], mask: ['..uuu..', '.uuuuu.', 'uuuuuuu', 'uuuuuuu', '.uuuuu.'], from: 3, eyes: [4, 8], nose: 7 },
+  { ears: [1, 8], mask: ['..uuu.', '.uuuuu', 'uuuuuu', 'uuuuuu', '.uuuuu'], from: 5, eyes: [6, 9], nose: 9 },
+  { ears: [1, 7], mask: ['..uuu', '.uuuu', 'uuuuu', 'uuuuu', '.uuuu'], from: 6, eyes: [7, 10], nose: 10 },
+  { ears: [1, 7], mask: ['..uuu', '.uuuu', 'uuuuu', 'uuuuu', '.uuuu'], from: 6, eyes: [8], nose: 11 },
+  { ears: [2, 8], mask: ['..uu', '.uuu', '.uuu', 'uuuu', '.uuu'], from: 7, eyes: [9], nose: 11 },
+  { ears: [3, 8], mask: ['..u', '.uu', 'uuu', 'uuu', '.uu'], from: 8, eyes: [], nose: 11 },
+  { ears: [2, 8], mask: ['..', '.u', 'uu', 'uu', '.u'], from: 9, eyes: [] },
+  { ears: [1, 8], mask: [], from: 0, eyes: [] },
+];
+function headOf({ turn, tilt, eyes, lids }: Look): Sprite {
+  if (turn > TURNS / 2) return mirror(headOf({ turn: TURNS - turn, tilt, eyes: -eyes as Look['eyes'], lids }));
+  const { ears, mask, from, eyes: columns, nose } = FACES[turn];
+  // One column more on both sides, for a nose that sticks out.
+  const cells = FUR.map(row => ['.', ...row, '.']), top = 2 - tilt;
+  const put = (x: number, y: number, color: string, anywhere = false) => {
+    if (cells[y] && (anywhere || (cells[y][x + 1] ?? '.') !== '.')) cells[y][x + 1] = color;
+  };
+  // Between the ears it is open, and less so when it looks down and shows the top of its head.
+  for (let x = 1; x < 10; x++) if (tilt >= 0 || x < 3 || x > 7) cells[0][x + 1] = '.';
+  mask.forEach((row, y) => [...row].forEach((color, x) => { if (color !== '.') put(from + x, top + y, color); }));
+  // From behind, the ears come down when it looks up.
+  const low = turn > 5 && tilt > 0 ? 1 : 0;
+  if (low) cells[0].fill('.');
+  ears.forEach(x => [0, 1].forEach(dx => [0, 1].forEach(y => put(x + dx, y + low, y && dx ? 'U' : 'u', true))));
+  for (const column of columns) {
+    const x = Math.min(10, column + eyes);
+    put(x, top + 1, lids ? 'u' : 'l');
+    put(x, top + 2, lids === 2 ? 'U' : 'l');
+  }
+  if (nose !== undefined) put(nose, top + 3, 'N', true);
+  return cells.map(row => row.join(''));
+}
+const keyOf = ({ turn, tilt, eyes, lids }: Look) => `${turn} ${tilt} ${eyes} ${lids}`;
+const facing = (dir: Dir, shut = false, tilt: Look['tilt'] = 0) => headOf({ ...ahead(dir), tilt, lids: shut ? 2 : 0 });
+// It leans a little to where it looks.
+const lean = ({ turn }: Look) => Math.round(Math.sin(turn / TURNS * TURN) * 0.8);
+const HEAD_X = MIDDLE - 7; // of a head in the middle
+const BODY_X = MIDDLE - 6;
 
 function walking(dir: 'right' | 'up' | 'down', stride: number, stretched = false): Sprite {
   const g = drawing(W, H);
@@ -69,7 +77,7 @@ function walking(dir: 'right' | 'up' | 'down', stride: number, stretched = false
       g.stamp(['uu.', 'uuu'], 1 + tip, FLOOR - 11);
       g.stamp(['uuu.', 'Uuu.', 'Uuuu', '.Uuu'], 2, FLOOR - 9);
     }
-    g.stamp(headOf('right', false), 12, FLOOR - 11 + (lift(0) ? 0 : 1));
+    g.stamp(facing('right'), 11, FLOOR - 11 + (lift(0) ? 0 : 1));
   } else {
     const back = dir === 'up', bob = Math.abs(swing) > 0.7 ? 0 : 1;
     if (!back) g.stamp(['.uu', 'uuu', 'uuU', 'uU.'], MIDDLE + 3, FLOOR - 13 + bob);
@@ -77,38 +85,38 @@ function walking(dir: 'right' | 'up' | 'down', stride: number, stretched = false
       const raised = side ? swing > 0.3 : swing < -0.3, leg = back ? 'UU' : 'uu';
       g.stamp(raised ? [leg, leg] : [leg, leg, leg], side ? MIDDLE + 1 : MIDDLE - 4, FLOOR - 2);
     });
-    if (back) g.stamp(headOf('up', false), HEAD_X, FLOOR - 11 + bob);
+    if (back) g.stamp(facing('up'), HEAD_X, FLOOR - 11 + bob);
     g.stamp(back ? ['.ccccccc.', 'ccccccccc', 'ccccccccc', 'ccccccccc', 'CcCcccCcC'] : ['.ciiiiic.', 'cciiiiicc', 'CcciiiccC'], MIDDLE - 5, FLOOR - (back ? 6 : 4));
     if (back) g.stamp([swing > 0 ? 'uuu.' : '.uuu', 'UuuU', 'UuuU', 'UuuU', '.UU.'], MIDDLE - 2, FLOOR - 7 + bob);
-    else g.stamp(headOf('down', false), HEAD_X, FLOOR - 10 + bob);
+    else g.stamp(facing('down'), HEAD_X, FLOOR - 10 + bob);
   }
   return g.outlined();
 }
 
-function sitting(look: Dir, shut: boolean, tail: number, paw: number | null = null): Sprite {
+function sitting(look: Look, tail: number, paw: number | null = null): Sprite {
   const g = drawing(W, H);
   g.stamp(tail ? ['.uu', 'uuu', 'uuU'] : ['...', 'uu.', 'uuu'], MIDDLE + 5, FLOOR - 2);
-  g.stamp(['..ciiiiic..', '.cciiiiicc.', '.cciiiiicc.', 'cccciiicccc', 'CcuuCcCuucC'], HEAD_X, FLOOR - 4);
-  g.stamp(headOf(look, shut), HEAD_X, FLOOR - 11 + (paw === null ? 0 : 1));
+  g.stamp(['..ciiiiic..', '.cciiiiicc.', '.cciiiiicc.', 'cccciiicccc', 'CcuuCcCuucC'], BODY_X, FLOOR - 4);
+  g.stamp(headOf(look), HEAD_X + lean(look), FLOOR - 11 + (look.tilt < 0 ? 1 : 0) + (paw === null ? 0 : 1));
   if (paw !== null) g.stamp(['.UU.', 'UuuU', 'Uuuc', '.Ccc'], MIDDLE + 1, FLOOR - 7 + paw);
   return g.outlined();
 }
 
 // Seen from behind: on the window sill with its tail hanging down, or on the floor without `tail`.
-function watching(look: Dir, tail: number | null): Sprite {
+function watching(look: Look, tail: number | null): Sprite {
   const g = drawing(W, H);
-  g.stamp(['..ccccccc..', '.ccccccccc.', '.ccccccccc.', 'ccccccccccc', 'CcCccCccCcC'], HEAD_X, FLOOR - 4);
-  g.stamp(headOf(look, false), HEAD_X, FLOOR - 11);
+  g.stamp(['..ccccccc..', '.ccccccccc.', '.ccccccccc.', 'ccccccccccc', 'CcCccCccCcC'], BODY_X, FLOOR - 4);
+  g.stamp(headOf(look), HEAD_X + lean(look), FLOOR - 11 + (look.tilt < 0 ? 1 : 0));
   if (tail === null) g.stamp(['uu.', 'uuu'], MIDDLE + 5, FLOOR - 1);
   else g.stamp(['.uu..', '.uuu.', '.uuu.', ['uuu..', '.uuu.', '..uuu'][tail], ['UuU..', '.UuU.', '..UuU'][tail], ['.U...', '..U..', '...U.'][tail]], MIDDLE - 3, FLOOR);
   return g.outlined();
 }
 
-function loafing(shut: boolean, breath: number): Sprite {
+function loafing(look: Look, breath: number): Sprite {
   const g = drawing(W, H);
   g.stamp(['..ccccccccc..', '.ccccccccccc.', 'ccccciiiccccc', 'CcCcciiiccCcC'], MIDDLE - 7, FLOOR - 3);
   g.stamp(['uuuu', '.uuU'], MIDDLE + 3, FLOOR - 1);
-  g.stamp(headOf('down', shut), HEAD_X, FLOOR - 9 + breath);
+  g.stamp(headOf(look), HEAD_X + lean(look), FLOOR - 9 + (look.lids === 2 ? breath : 0));
   return g.outlined();
 }
 
@@ -117,7 +125,7 @@ function sleeping(breath: number): Sprite {
   const g = drawing(W, H);
   const body = ['...ccccccc....', '.cccccccccc...', 'cccccccccccc..', 'cccccccccccccc', 'cCcccccccccccc', '.CcCcccccccCc.'];
   g.stamp(breath ? [body[0], body[1], body[1], ...body.slice(2)] : body, 2, FLOOR - 5 - breath);
-  g.stamp(headOf('down', true), 11, FLOOR - 6);
+  g.stamp(facing('down', true), 10, FLOOR - 6);
   g.stamp(['uuuu......', 'Uuuuuuuuuu'], 4, FLOOR - 1);
   return g.outlined();
 }
@@ -130,7 +138,7 @@ function stretching(): Sprite {
   g.stamp(['.uu.', 'uuu.', 'Uuu.', '.Uuu'], 2, FLOOR - 11);
   g.stamp(['.cccc......', 'ccccccc....', 'ccccccccc..', 'CccCccccccc', '.C.CcCccccc'], 4, FLOOR - 8);
   g.stamp(['uuuuuu'], 14, FLOOR);
-  g.stamp(headOf('right', true), 12, FLOOR - 7);
+  g.stamp(facing('right', true), 11, FLOOR - 7);
   return g.outlined();
 }
 
@@ -141,7 +149,7 @@ function crouching(wiggle: number): Sprite {
   g.stamp(['.cccccccc.', 'cccccccccc', 'cccccccccc', 'CcCcccCcic'], 4 + wiggle, FLOOR - 4);
   g.stamp(['uuu'], 6, FLOOR);
   g.stamp(['uuu'], 13, FLOOR);
-  g.stamp(headOf('right', false), 12, FLOOR - 7);
+  g.stamp(facing('right'), 11, FLOOR - 7);
   return g.outlined();
 }
 
@@ -151,7 +159,7 @@ function eating(bite: number): Sprite {
   for (const [x, leg] of [[13, 'UU'], [6, 'UU'], [12, 'uu'], [7, 'uu']] as const) g.stamp([leg, leg, leg], x, FLOOR - 2);
   g.stamp(['.cccccccc.', 'cccccccccc', 'cccccccccc', 'CccCcccccc', '.CcCCcCcC.'], 5, FLOOR - 7);
   g.stamp(['uu..', 'uuu.', '.Uuu'], 1, FLOOR - 7);
-  g.stamp(headOf('right', true), 12, FLOOR - 7 + bite);
+  g.stamp(facing('right', true), 11, FLOOR - 7 + bite);
   return g.outlined();
 }
 
@@ -172,7 +180,6 @@ const WALK_FRAMES = 16;
 export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): Sprite {
   const flip = dir === 'left', way = flip ? 'right' : dir;
   const every = (ms: number, frames: number) => Math.floor(time / ms) % frames;
-  const blink = time % 7300 > 7150;
   switch (pose) {
     case 'walk': {
       const frame = Math.floor(stride * WALK_FRAMES) % WALK_FRAMES;
@@ -180,21 +187,21 @@ export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): 
     }
     case 'jump': return once(`jump ${way}`, () => walking(way, 0, true), flip);
     case 'sit': {
-      if (look === 'up') return once('sit up', () => watching('up', null));
+      if (dir === 'up') return once(`sit up ${keyOf(look)}`, () => watching(look, null));
       const tail = time % 17_000 > 15_800 ? 1 : 0;
-      return once(`sit ${look} ${blink} ${tail}`, () => sitting(look, blink, tail));
+      return once(`sit ${keyOf(look)} ${tail}`, () => sitting(look, tail));
     }
     case 'wash': {
       const paw = every(420, 2);
-      return once(`wash ${paw}`, () => sitting('down', true, 0, paw));
+      return once(`wash ${paw}`, () => sitting({ ...ahead('down'), tilt: -1, lids: 2 }, 0, paw));
     }
     case 'watch': {
       const tail = time % 26_000 > 22_000 ? [2, 1, 0, 1][every(500, 4)] : 1;
-      return once(`watch ${look} ${tail}`, () => watching(look, tail));
+      return once(`watch ${keyOf(look)} ${tail}`, () => watching(look, tail));
     }
     case 'loaf': {
-      const shut = time % 50_000 > 14_000, breath = every(2600, 2); // dozing, mostly
-      return once(`loaf ${shut} ${breath}`, () => loafing(shut, breath));
+      const breath = every(2600, 2);
+      return once(`loaf ${keyOf(look)} ${breath}`, () => loafing(look, breath));
     }
     case 'sleep': {
       const breath = every(2300, 2);

@@ -12,7 +12,9 @@ Everything about what a pet is like, needs and feels is in this folder. It is me
 | `terms.ts` | The small language in which all of these are written |
 | `mind.ts` | How it all moves in time, what is remembered, and how a choice is made |
 
-Outside of it: `../cat.ts` has what a cat can do and what makes it want to, `../places.ts` the places it can get attached to.
+Outside of it: `../cat.ts` has what a cat can do and what makes it want to, and what it looks at (`interests`: mostly what it
+feels like doing, even if it never gets up for it). `../gaze.ts` turns its eyes and head there, and `../places.ts` has the
+places it can get attached to.
 
     traits ──┐             ┌── feelings pull on each other
     senses ──┼─> needs ──> feelings ──> wishes ──> a choice ──> what happens

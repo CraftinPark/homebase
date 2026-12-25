@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAT, CAT_ACTIVITIES, COLORS, Pet, WORLD_H, WORLD_W, SPACE, distance, newMind, recallMind, type Around } from './index';
 import { FEELING_NAMES } from './room/pets/mind/feelings';
 import { NEED_NAMES } from './room/pets/mind/needs';
+import { Gaze } from './room/pets/gaze';
 import { quirksOf } from './room/pets/mind/quirks';
 import { TRAITS, bornWith } from './room/pets/mind/traits';
 
@@ -134,6 +135,44 @@ describe('cat', () => {
       expect(['sit', 'loaf', 'watch', 'sleep']).toContain(later.view(1000).pose);
     }
   });
+  it('looks around a lot, in all directions, and each at its own things', () => {
+    const seen = [1, 2, 3, 4, 5, 6].map(seed => {
+      const cat = new Pet(CAT, numbers(seed * 7919)), at: Record<string, number> = {}, turns = new Set<number>();
+      let looks = 0, last = '', awake = 0;
+      for (let now = 0; now < 2 * 3_600_000; now += 200) {
+        cat.update(now, AROUND, false);
+        const { pose, look } = cat.view(now);
+        if (pose !== 'sit' && pose !== 'loaf' && pose !== 'watch') continue;
+        awake += 200;
+        turns.add(look.turn);
+        const { looksAt } = cat.gaze;
+        at[looksAt] = (at[looksAt] ?? 0) + 200;
+        if (looksAt !== last) looks++;
+        last = looksAt;
+      }
+      expect(looks / (awake / 60_000)).toBeGreaterThan(2);
+      expect(looks / (awake / 60_000)).toBeLessThan(15);
+      expect(turns.size).toBeGreaterThan(8);
+      return Object.entries(at).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name).join();
+    });
+    expect(new Set(seen).size).toBeGreaterThan(4);
+  });
+  it('turns its eyes first and then its head to where something is', () => {
+    const from = { x: 100, y: 100, z: 8 };
+    const after = (at: { x: number; y: number; z: number }, dir: 'up' | 'down', ms: number) => {
+      const gaze = new Gaze(() => 0.5);
+      gaze.reset(dir);
+      gaze.turnTo({ name: 'it', weight: 1, at, ms: 1e6 }, 0);
+      for (let now = 0; now <= ms; now += 16) gaze.update(now, from, dir);
+      return gaze.look(ms);
+    };
+    expect(after({ x: 160, y: 100, z: 8 }, 'down', 100)).toMatchObject({ turn: 0, eyes: 1 });
+    expect(after({ x: 160, y: 100, z: 8 }, 'down', 2000)).toMatchObject({ turn: 4, tilt: 0, eyes: 0 });
+    expect(after({ x: 40, y: 160, z: 8 }, 'down', 2000)).toMatchObject({ turn: 14, tilt: 0 });
+    expect(after({ x: 140, y: 60, z: 90 }, 'up', 2000)).toMatchObject({ turn: 6, tilt: 1 });
+    expect(after({ x: 100, y: 112, z: 0 }, 'down', 2000)).toMatchObject({ turn: 0, tilt: -1 });
+    expect([6, 10]).toContain(after({ x: 100, y: 20, z: 8 }, 'down', 2000).turn); // no further than its neck lets it
+  });
   it('makes room when you walk onto it', () => {
     const cat = new Pet(CAT, numbers(5));
     let now = 0;
@@ -156,10 +195,11 @@ describe('cat', () => {
   });
   it('has a picture with known colors for every pose', () => {
     for (const pose of ['sit', 'wash', 'sleep', 'loaf', 'watch', 'stretch', 'crouch', 'eat', 'walk', 'jump'] as const) {
-      for (const dir of ['up', 'down', 'left', 'right'] as const) for (const look of ['up', 'down', 'left', 'right'] as const) {
-        for (let time = 0; time < 27_000; time += 370) {
+      for (const dir of ['up', 'down', 'left', 'right'] as const) for (let turn = 0; turn < 16; turn++) for (const tilt of [-1, 0, 1] as const) {
+        for (let time = 0; time < 27_000; time += 1370) {
+          const look = { turn, tilt, eyes: ([-1, 0, 1] as const)[time % 3], lids: ([0, 1, 2] as const)[(time + turn) % 3] };
           CAT.paint({ rect: () => {}, sprite: image => {
-            for (const row of image) if (row.length !== 24 || [...row].some(ch => ch !== '.' && !(ch in COLORS))) expect.fail(`${pose} ${dir}: ${row}`);
+            for (const row of image) if (row.length !== 25 || [...row].some(ch => ch !== '.' && !(ch in COLORS))) expect.fail(`${pose} ${dir}: ${row}`);
           } }, { x: 0, y: 0, base: 0, pose, dir, look, time, stride: (time / 800) % 1 });
         }
       }

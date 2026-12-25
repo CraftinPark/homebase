@@ -1,10 +1,11 @@
 import { distance, type Dir, type Point } from '../space';
-import { WALL_H, WORLD_H, WORLD_W } from '../world';
+import { thingNamed, WALL_H, WORLD_H, WORLD_W } from '../world';
+import type { Interest, Spot } from './gaze';
 import { catShadow, paintCat } from './catArt';
 import type { Event } from './mind/feelings';
 import type { Term } from './mind/terms';
 import type { Variable } from './mind/variables';
-import type { Action, Behavior, Pet, PetKind } from './pet';
+import type { Action, Around, Behavior, Pet, PetKind } from './pet';
 import { BOWLS, PLACES, PLACE_NAMES, middleOf, placeOf, type Place, type PlaceName } from './places';
 
 // `watch` is seen from behind, with the tail hanging down.
@@ -56,17 +57,16 @@ function interrupted(cat: Cat) {
 function* settle(cat: Cat, minutes: number): Doing {
   const { read, own } = cat.mind, stop = interrupted(cat);
   const inNeed = Math.max(read('hunger'), read('thirst'), read('fatigue')) > 0.8;
-  const cares = 0.1 + 0.4 * read('affection') + 0.3 * read('suspicion');
-  let left = (inNeed ? Math.min(6, minutes) : minutes) * MINUTE, pose: CatPose = 'loaf', same = 0;
+  let left = (inNeed ? Math.min(6, minutes) : minutes) * MINUTE, pose: CatPose = 'loaf', same = 0, back = false;
   while (left > 0 && !stop()) {
     if (same-- <= 0) {
       pose = cat.perch === PLACES.sill.perch ? 'watch' : cat.random() < 0.15 + 0.4 * own('sits') ? 'sit' : 'loaf';
       same = Math.floor(cat.random() * 5);
+      // With its back to us now and then, mostly when the room is on that side.
+      back = pose === 'sit' && !cat.perch && cat.random() < 0.5 * (cat.at.y - WALL_H) / (WORLD_H - WALL_H);
     }
     const ms = Math.min(left, between(cat, 0.4, pose === 'loaf' ? 5 : 2) * MINUTE);
-    if (pose === 'watch') yield { pose, dir: 'up', look: pick(cat, ['up', 'up', 'left', 'right'] as const), ms, until: stop };
-    else if (pose === 'loaf') yield { pose, dir: 'down', ms, until: stop };
-    else yield { pose, dir: 'down', look: cat.heroDistance() < 75 && cat.random() < cares ? 'hero' : pick(cat, ['down', 'down', 'left', 'right'] as const), ms, until: stop };
+    yield { pose, dir: pose === 'watch' || back ? 'up' : 'down', ms, until: stop };
     left -= ms;
   }
 }
@@ -84,7 +84,7 @@ function* goTo(cat: Cat, name: PlaceName): Part {
   if (!to || !(yield { walk: to, speed: pace(cat) })) return false;
   if (!place.perch) return true;
   // It looks up for a while before it dares to.
-  yield { pose: 'sit', dir: 'down', look: 'up', ms: between(cat, 2000, 12_000) };
+  yield { pose: 'sit', dir: name === 'bed' ? 'down' : 'up', look: spotOf(name), ms: between(cat, 2000, 12_000) };
   yield { pose: 'crouch', ms: 700, dir: name === 'bed' ? 'left' : 'up' };
   yield { jump: place.perch };
   return true;
@@ -102,7 +102,7 @@ function* explore(cat: Cat): Part {
   const { read } = cat.mind;
   for (let i = 1 + Math.floor(cat.random() * (1 + 2 * read('restless'))); i > 0; i--) {
     if (!(yield { walk: somewhere(cat, 80 + 140 * read('restless')), speed: pace(cat) })) return false;
-    yield { pose: 'sit', dir: 'down', look: pick(cat, ['left', 'right', 'down'] as const), ms: between(cat, 6000, 40_000) };
+    yield { pose: 'sit', dir: cat.random() < 0.3 ? 'up' : 'down', ms: between(cat, 6000, 40_000) };
   }
   yield* settle(cat, lasts(cat, 'explore', 8));
   return true;
@@ -116,7 +116,7 @@ function* wash(cat: Cat): Part {
     yield { pose: 'wash', dir: 'down', ms };
     cat.mind.relieve('itch', ms / 80_000);
     const pause = between(cat, 5000, 30_000);
-    yield { pose: 'sit', dir: 'down', look: 'down', ms: pause };
+    yield { pose: 'sit', dir: 'down', ms: pause };
     left -= ms + pause;
   }
   return true;
@@ -234,6 +234,71 @@ const ACTIVITIES = {
 } satisfies Record<string, Activity>;
 export const CAT_ACTIVITIES = Object.keys(ACTIVITIES);
 
+const spotOf = (name: PlaceName): Spot => {
+  const { perch } = placeOf(name), { x, y } = middleOf(placeOf(name)), deep = perch && Math.max(WALL_H, perch.base);
+  return perch ? { x: perch.x, y: deep!, z: deep! - perch.y } : { x, y, z: 0 };
+};
+const PLAYER: Spot = { x: thingNamed('music').x + 20, y: thingNamed('music').y + 22, z: 14 };
+
+// Where it would have to go for something, if anywhere.
+function goalOf(cat: Cat, { activity, place }: CatOption): Interest['at'] {
+  if (place) return place === cat.placeName ? null : spotOf(place);
+  if (activity === 'visit') return cat.heroSpot;
+  return activity === 'eat' ? { ...BOWLS.food, x: 9, z: 0 } : activity === 'drink' ? { ...BOWLS.water, x: 9, z: 0 } : null;
+}
+
+// What it may look at. Mostly that is what it has on its mind: what it feels like doing, even if it never gets up for it.
+function interests(cat: Cat): Interest[] {
+  const { mind } = cat, { read, own } = mind;
+  const dwell = 1000 * Math.max(2, 5 + 5 * read('patient') + 6 * read('daydream') - 3 * read('excitement') - 3 * read('anxiety') - 2 * read('impatience'));
+  const near = 1 / (1 + cat.heroDistance() / 90);
+  const all = options(cat, false), scores = mind.weigh(all), best = Math.max(...scores);
+  const wishes = all.flatMap((option, i): Interest[] => {
+    const at = goalOf(cat, option);
+    return at ? [{ name: option.activity === 'visit' ? 'hero' : option.place ?? option.activity, at, weight: Math.exp((scores[i] - best) / 0.3), ms: dwell }] : [];
+  });
+  const total = wishes.reduce((sum, { weight }) => sum + weight, 0) || 1;
+  // Something small that only a cat sees: it moves over the floor or up the wall.
+  const x = 20 + cat.random() * (WORLD_W - 40), y = WALL_H + cat.random() * (WORLD_H - WALL_H), high = cat.random() < 0.3 ? 40 * cat.random() : 0;
+  const others: Interest[] = [
+    { name: 'hero', at: cat.heroSpot, weight: near * (0.4 + 1.2 * read('affection') + 1.2 * read('suspicion') + 0.6 * read('loneliness') + 0.5 * read('curious') - 0.5 * read('independent')), ms: dwell * (1 + read('affection') + read('suspicion')) },
+    { name: 'window', at: outside(cat), weight: (cat.perch === PLACES.sill.perch ? 4 : 0.4) * (0.3 + read('wonder') + read('longing') + 0.5 * read('storm')), ms: dwell },
+    { name: 'player', at: PLAYER, weight: read('music') * (0.2 + 0.6 * read('curious')), ms: dwell },
+    { name: 'nothing', at: { x, y: high ? WALL_H : y, z: high }, weight: 0.3 + 0.5 * read('daydream') + 0.6 * read('sensitive') * read('whim') + 0.4 * read('boredom'), ms: dwell },
+    { name: 'rest', at: null, weight: 0.2 + 0.5 * read('coziness') + 0.3 * read('contentment'), ms: dwell * 1.5 },
+    { name: 'doze', at: null, weight: Math.max(0, 0.9 * read('fatigue') + 0.4 * read('coziness') - 0.5 * read('excitement') - 0.5 * read('anxiety') - 0.2), ms: dwell * 4 },
+  ];
+  return [...wishes.map(wish => ({ ...wish, weight: 1.4 * wish.weight / total })), ...others.map(o => ({ ...o, weight: o.weight * (0.3 + 1.4 * own('eyes ' + o.name)) }))];
+}
+
+// Behind the window, a little to one side.
+const outside = (cat: Cat): Spot => ({ x: 120 + between(cat, -45, 45), y: WALL_H - 30, z: between(cat, 0, 45) });
+
+// What makes it look up at once, or not.
+function notices(cat: Cat, before: Around): Interest | null {
+  const { mind: { read }, around, gaze } = cat, awake = gaze.looksAt === 'doze' ? 0.4 : 1;
+  const near = 1 / (1 + cat.heroDistance() / 90), ms = 5000 + 6000 * read('curious');
+  if (around.hero.moving && !before.hero.moving && gaze.looksAt !== 'hero') {
+    if (cat.random() < awake * near * (0.3 + 0.5 * read('curious') + 0.5 * read('suspicion') + 0.4 * read('affection') - 0.3 * read('daydream'))) return { name: 'hero', weight: 1, at: cat.heroSpot, ms };
+  }
+  if (around.music !== before.music && cat.random() < awake * (0.4 + 0.5 * read('curious'))) return { name: 'player', weight: 1, at: PLAYER, ms };
+  if (around.storm > 0.6 && before.storm <= 0.6) return { name: 'window', weight: 1, at: outside(cat), ms };
+  return null;
+}
+
+// Looks at where it could go before it gets up, and sometimes elsewhere and back, as if it wasn't sure.
+function* consider(cat: Cat, option: CatOption): Doing {
+  const at = goalOf(cat, option), { read } = cat.mind;
+  if (!at || read('hunger') > 0.95 || read('thirst') > 0.95) return;
+  const look = typeof at === 'function' ? 'hero' as const : at, pose: CatPose = cat.perch === PLACES.sill.perch ? 'watch' : 'sit';
+  const dir: Dir = pose === 'watch' ? 'up' : 'down';
+  yield { pose, dir, look, ms: between(cat, 1500, 6000) };
+  if (cat.random() < 0.2 + 0.4 * read('patient') + 0.3 * read('anxiety')) {
+    yield { pose, dir, ms: between(cat, 2000, 9000) };
+    yield { pose, dir, look, ms: between(cat, 1000, 3500) };
+  }
+}
+
 interface CatOption { activity: string; wish: Terms; place?: PlaceName; suits: number; vital?: boolean; idle?: boolean }
 function options(cat: Cat, found: boolean): CatOption[] {
   const { read } = cat.mind, here = cat.placeName;
@@ -254,14 +319,26 @@ export const CAT: PetKind<CatPose> = {
   body: { wide: 6, deep: 2 },
   asleep: { perch: PLACES.bed.perch, pose: 'sleep' },
   asideSpeed: 90,
+  watches: ['sit', 'loaf', 'watch'],
+  eyes: 8,
+  interests(cat, now) {
+    // A slow blink at you, to say that all is well.
+    if (cat.gaze.looksAt === 'hero' && cat.random() < cat.mind.read('trust') * cat.mind.read('affection')) {
+      cat.gaze.blinkSlowly(now);
+      return [{ name: 'hero', at: cat.heroSpot, weight: 1, ms: 5000 }];
+    }
+    return interests(cat);
+  },
+  notices,
   paint: paintCat,
   shadow: catShadow,
   next(cat, found) {
-    const { activity, place } = cat.mind.choose(options(cat, found));
+    const option = cat.mind.choose(options(cat, found)), { activity, place } = option;
     const { do: run, then } = (ACTIVITIES as Record<string, Activity>)[activity];
     return {
       name: activity,
       behavior: (function* (): Doing {
+        yield* consider(cat, option);
         const worked = yield* run(cat, place);
         cat.mind.finish(activity, worked);
         if (worked && then) cat.mind.feel(then);

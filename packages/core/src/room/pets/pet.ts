@@ -1,9 +1,10 @@
 import type { Standing } from '../shadows';
 import type { Painter } from '../sprites';
+import { Gaze, ahead, type Interest, type Look, type Spot } from './gaze';
 import { Mind, newMind } from './mind/mind';
 import { PLACE_NAMES, isPlace, middleOf, placeAt, placeOf } from './places';
 import { DIRS, dirOf, distance, follow, type Body, type Box, type Dir, type Point } from '../space';
-import { SPACE } from '../world';
+import { SPACE, WALL_H } from '../world';
 
 // What every pet has in common: it lives in the room by itself, one behavior after another. What it can do, and how
 // often, is up to its kind, such as in cat.ts, and to its mind, in mind/.
@@ -27,7 +28,8 @@ export interface Around {
 export type Action<Pose> =
   | { walk: Point; speed: number } // in art pixels a second
   | { jump: Perch | 'down' }
-  | { pose: Pose; ms: number; look?: Dir | 'hero'; dir?: Dir; until?: () => boolean };
+  | { pose: Pose; ms: number; look?: Spot | 'hero'; dir?: Dir; until?: () => boolean };
+// Without `look`, it looks at whatever interests it.
 export type Behavior<Pose> = Generator<Action<Pose>, void, boolean>;
 
 export interface PetView<Pose> {
@@ -35,7 +37,7 @@ export interface PetView<Pose> {
   base: number; // it covers what ends above this
   pose: Pose | 'walk' | 'jump';
   dir: Dir; // of its body
-  look: Dir; // of its head
+  look: Look; // of its head and eyes
   time: number; // milliseconds in this pose
   stride: number; // how far through two steps of each leg, from 0 to 1
 }
@@ -53,6 +55,10 @@ export interface PetKind<Pose extends string> {
   body: Body;
   asleep: { perch: Perch; pose: Pose }; // where it is for people who prefer less motion
   asideSpeed: number; // when it makes room for the hero
+  watches: readonly Pose[]; // the poses in which it can look around
+  eyes: number; // how high they are
+  interests(pet: Pet<Pose>, now: number): Interest[]; // what it may look at next
+  notices(pet: Pet<Pose>, before: Around): Interest | null; // something that just happened
   paint(p: Painter, view: PetView<Pose>): void;
   shadow(view: PetView<Pose>): Standing | null;
   // What it does next. When nobody has watched it for a while it is `found` doing something quiet.
@@ -70,6 +76,7 @@ export class Pet<Pose extends string> {
   perch: Perch | null = null;
   around: Around = { hero: { x: -99, y: -99, dir: 'down', moving: false }, sunny: false, dark: 0, music: false, lamp: false, gloomy: 0, storm: 0, room: '', clock: 0.5 };
   readonly mind: Mind;
+  readonly gaze: Gaze;
   private name = '';
   private lived = -1; // when the mind was last updated
   private found = true; // nobody has seen yet what it does
@@ -85,6 +92,7 @@ export class Pet<Pose extends string> {
   constructor(readonly kind: PetKind<Pose>, readonly random: () => number = Math.random, mind = newMind(random)) {
     this.at = kind.start;
     this.mind = new Mind(mind, random);
+    this.gaze = new Gaze(random);
     this.startSomewhere();
   }
 
@@ -105,6 +113,7 @@ export class Pet<Pose extends string> {
 
   // Call once per frame.
   update(now: number, around: Around, calm: boolean) {
+    const before = this.around;
     this.around = around;
     if (calm) {
       this.perch = this.kind.asleep.perch;
@@ -129,12 +138,13 @@ export class Pet<Pose extends string> {
     else if ('jump' in action) {
       if (passed >= JUMP_MS) this.advance(true, now);
     } else if (passed >= action.ms || action.until?.()) this.advance(true, now);
+    this.lookAround(now, before);
   }
 
   view(now: number): PetView<Pose> {
     const action = this.action!, passed = Math.max(0, now - this.since);
     const at = this.place();
-    const still = { x: at.x, y: at.y, base: at.base, dir: this.dir, look: this.dir, time: passed, stride: 0 };
+    const still = { x: at.x, y: at.y, base: at.base, dir: this.dir, look: ahead(this.dir), time: passed, stride: 0 };
     if ('walk' in action) return { ...still, pose: 'walk', stride: this.walked / STRIDE % 1 };
     if ('jump' in action) {
       const t = Math.min(1, passed / JUMP_MS), from = this.jumpFrom;
@@ -143,7 +153,7 @@ export class Pet<Pose extends string> {
         x: from.x + (at.x - from.x) * t, y: from.y + (at.y - from.y) * t - Math.sin(t * Math.PI) * 9,
       };
     }
-    return { ...still, pose: action.pose, look: action.look === 'hero' ? this.towardsHero() : action.look ?? this.dir };
+    return { ...still, pose: action.pose, look: this.kind.watches.includes(action.pose) ? this.gaze.look(now) : still.look };
   }
 
   // `snap` puts it on whole pixels of the screen, so that it moves smoothly.
@@ -162,9 +172,32 @@ export class Pet<Pose extends string> {
 
   private place = () => this.perch ?? { ...this.at, base: this.at.y };
 
-  private towardsHero(): Dir {
-    const { x, y } = this.place(), { hero } = this.around;
-    return dirOf(hero.x - x, hero.y - y, this.dir);
+  // Where its feet are in the room, also on furniture.
+  spot(): Spot {
+    const { x, y, base } = this.place(), deep = this.perch ? Math.max(WALL_H, base) : y;
+    return { x, y: deep, z: deep - y };
+  }
+
+  // The eyes of the hero, wherever they go.
+  heroSpot = (): Spot => ({ x: this.around.hero.x, y: this.around.hero.y, z: 14 });
+
+  private lookAround(now: number, before: Around) {
+    const { action, gaze, kind } = this;
+    if (!action || !('pose' in action) || !kind.watches.includes(action.pose)) {
+      gaze.reset(this.dir);
+      return;
+    }
+    const { look } = action;
+    if (look) {
+      const name = look === 'hero' ? 'hero' : `${Math.round(look.x)} ${Math.round(look.y)}`;
+      if (gaze.looksAt !== name || gaze.done(now)) gaze.turnTo({ name, weight: 1, at: look === 'hero' ? this.heroSpot : look, ms: 60_000 }, now);
+    } else {
+      const event = kind.notices(this, before);
+      if (event) gaze.turnTo(event, now);
+      else if (gaze.done(now)) gaze.pick(kind.interests(this, now), now);
+    }
+    const spot = this.spot();
+    gaze.update(now, { ...spot, z: spot.z + kind.eyes }, this.dir);
   }
 
   // Nobody watched for some minutes. It isn't caught in the act: it has done something else since, and is settled again.

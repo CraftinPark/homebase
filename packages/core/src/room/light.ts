@@ -1,4 +1,3 @@
-import type { FridgeLight } from '../diet';
 import type { LightName } from '../pages';
 import { WORLD_W } from './world';
 
@@ -58,10 +57,6 @@ const LAMPS: Lamp[] = [
   { x: 160, y: 11, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
 ];
 
-// The small light on the fridge's door.
-const FRIDGE_LIGHT = { x: 211, y: 34 };
-const FRIDGE_COLORS = { green: '125,255,138', orange: '255,150,70' };
-
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
 // The string of lights along the wall.
@@ -93,12 +88,10 @@ export interface Lighting {
 
 export function lightingAt(
   sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky),
-  fridge: FridgeLight = 'off',
 ): Lighting {
   const time = calm ? 0 : now;
   const gloom = gloomAt(sky, lights.ceiling > 0);
-  const lamps = music ? [...LAMPS, MUSIC_LAMP] : [...LAMPS];
-  if (fridge !== 'off') lamps.push({ ...FRIDGE_LIGHT, radius: 16, color: FRIDGE_COLORS[fridge], light: 0.4, glow: 0.5, always: 0.6 });
+  const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
     ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#4c5190', gloom - sky.dark),
@@ -111,7 +104,6 @@ export function lightingAt(
     solids: [
       { x: 0, y: 2, w: WORLD_W, h: 1, color: 'rgba(29,24,48,.6)' },
       ...BULBS.map(b => ({ x: b.x, y: b.y, w: 2, h: 2, color: lights.string > 0 ? `rgb(${b.color})` : '#5f5674' })),
-      ...(fridge === 'off' ? [] : [{ x: FRIDGE_LIGHT.x - 1, y: FRIDGE_LIGHT.y - 1, w: 2, h: 2, color: `rgb(${FRIDGE_COLORS[fridge]})` }]),
     ],
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({

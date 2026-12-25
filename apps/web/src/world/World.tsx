@@ -1,6 +1,6 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, fridgeLight, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, today, usableThings,
-  type Data, type Dir, type FridgeLight, type RoomBooks, type Use,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, usableThings,
+  type Data, type Dir, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
@@ -39,15 +39,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
-  // What the bookshelves and the fridge's light show, worked out again only when the data or the day changes.
-  let data: Data | null = null, day = '', shown: { books: RoomBooks; fridge: FridgeLight };
-  function fromData(date: Date) {
-    if (data !== store.get() || day !== today(date)) {
+  // What the bookshelves show, worked out again only when the data changes.
+  let data: Data | null = null, books = roomBooks([]);
+  function booksShown() {
+    if (data !== store.get()) {
       data = store.get();
-      day = today(date);
-      shown = { books: roomBooks(data.books), fridge: fridgeLight(data, day) };
+      books = roomBooks(data.books);
     }
-    return shown;
+    return books;
   }
 
   function open(use: Use) {
@@ -100,9 +99,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    const { books, fridge } = fromData(date);
-    paintWorld(painter, { hero, sky, date, books, music: musicLevels(), lights, now, calm });
-    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights, fridge));
+    paintWorld(painter, { hero, sky, date, books: booksShown(), music: musicLevels(), lights, now, calm });
+    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }

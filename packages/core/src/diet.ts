@@ -46,14 +46,6 @@ export const totalOf = (foods: Nutrition[]): Nutrition => foods.reduce<Nutrition
   fat: round(sum.fat + f.fat),
 }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
-// The light on the fridge: off until something is logged that day, then green, and orange over the calorie target.
-export type FridgeLight = 'off' | 'green' | 'orange';
-export function fridgeLight(data: Data, date: string): FridgeLight {
-  const foods = foodsOn(data.foods, date), target = data.dietTarget?.kcal ?? 0;
-  if (foods.length === 0) return 'off';
-  return target > 0 && totalOf(foods).kcal > target ? 'orange' : 'green';
-}
-
 export interface KnownFood extends Nutrition { name: string; servings: number; count: number }
 
 // The foods eaten before, latest first and each name once, with the latest numbers for one serving.

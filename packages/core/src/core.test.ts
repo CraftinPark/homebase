@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, fridgeLight, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -129,14 +129,6 @@ describe('diet', () => {
     d = saveFood(d, { ...day[0], kcal: 300 }, day[0].id);
     expect(totalOf(foodsOn(d.foods, '2026-12-25')).kcal).toBe(442);
     expect(deleteFood(d, day[1].id).foods.map(f => f.name)).toEqual(['Rice', 'Cake']);
-  });
-  it('lights the fridge once food is logged, and turns orange over the target', () => {
-    const date = '2026-12-25', target = { protein: 0, carbs: 0, fat: 0 };
-    const d = eat(emptyData(), date, 'Rice', 300);
-    expect(fridgeLight(d, '2026-12-26')).toBe('off');
-    expect(fridgeLight(d, date)).toBe('green');
-    expect(fridgeLight(setDietTarget(d, { ...target, kcal: 300 }), date)).toBe('green');
-    expect(fridgeLight(setDietTarget(d, { ...target, kcal: 299 }), date)).toBe('orange');
   });
   it('averages only the tracked days of the week', () => {
     let d = eat(emptyData(), '2026-12-21', 'A', 2000, 100);

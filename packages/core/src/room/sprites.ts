@@ -174,7 +174,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
   },
-  // A small retro fridge. The light on its door is painted off here; light.ts turns it on.
+  // A small retro fridge.
   fridge(r, x, y) {
     r('#2b2440', x + 5, y + 13, 3, 2);
     r('#2b2440', x + 24, y + 13, 3, 2);
@@ -190,8 +190,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r('#e8eef2', x + 7, y + hy, 1, height);
       r('#8f96a6', x + 8, y + hy, 1, height);
     }
-    r('#3a6d6b', x + 17, y - 16, 4, 4);
-    r('#2b4a4a', x + 18, y - 15, 2, 2);
     // A note and two magnets.
     r('#f4eadb', x + 14, y - 6, 7, 8);
     r('#e2574f', x + 17, y - 7, 2, 2);

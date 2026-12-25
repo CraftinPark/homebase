@@ -17,25 +17,25 @@ export const COLORS: Record<string, string> = {
   q: '#1a1a22', v: '#a9a6a3', // the far leg and shoe, seen from the side
 };
 
-// The hero: dark grey sweater, black trousers, and neat, medium long hair with a middle part.
+// The hero: dark grey sweater, black trousers, and medium long hair, slightly tousled.
 const FRONT = [
-  '.....oooooo.....', '....ohhhhhho....', '...ohhHhhHhho...', '..ohhHhhhhHhho..',
-  '..ohHhhsshhHho..', '..ohhhsssshhho..', '..ohhsssssshho..', '..ohhsesseshho..',
-  '..ohssssssssho..', '...osssmmssso...', '....osssssso....', '.....oSSSSo.....',
+  '....ooo.ooo.....', '...ohhhohhhoo...', '..ohhHhhhHhhho..', '..ohHhhhHhhhho..',
+  '.ohhhhshhhsHhho.', '..ohhshsshshhho.', '..ohhsssssshho..', '.ohhhsesseshho..',
+  '..ohhsssssshho..', '..oosssmmsssho..', '....osssssso....', '.....oSSSSo.....',
   '...okkKssKkko...', '..okkkkKKkkkko..', '..okkkkkkkkkko..', '..okdkkkkkkdko..',
   '..okdkkkkkkdko..', '..okdkKkkKkdko..', '..okdkkkkkkdko..', '..osokkkkkkoso..', '....oddddddo....',
 ];
 const BACK = [
-  '.....oooooo.....', '....ohhhhhho....', '...ohhHhhHhho...', '..ohhHhhhhHhho..',
-  '..ohHhhhhhhHho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhHhhHhhho..',
-  '..ohhhhhhhhhho..', '...ohhhhhhhho...', '....ohhhhhho....', '.....oSSSSo.....',
+  '....ooo.ooo.....', '...ohhhohhhoo...', '..ohhHhhhHhhho..', '..ohHhhhHhhhho..',
+  '.ohhhhHhhhhHhho.', '..ohhhhhhHhhhho.', '..ohhHhhhhhhho..', '.ohhhhhhhHhhho..',
+  '..ohhhhhhhhhho..', '..ohohhhhhhoho..', '...o.ohhhho.o...', '.....oSSSSo.....',
   '...okkKKKKkko...', '..okkkkkkkkkko..', '..okkkkkkkkkko..', '..okdkkkkkkdko..',
   '..okdkkkkkkdko..', '..okdkkkkkkdko..', '..okdkkkkkkdko..', '..osokkkkkkoso..', '....oddddddo....',
 ];
 const SIDE = [
-  '.....oooooo.....', '....ohhhhhho....', '...ohhhHHhhho...', '...ohhHhhhhho...',
-  '...ohhhhhhsho...', '...ohhhhhssso...', '...ohhhhhssso...', '...ohhhhsseso...',
-  '...ohhhsssssso..', '....ohhsssmso...', '....ohSssssso...', '.....oSSSo......',
+  '....ooo.oo......', '...ohhhohhoo....', '..ohhhHHhhhho...', '...ohHhhhhhhho..',
+  '..ohhhhhhhsho...', '...ohhhhhshso...', '...ohhhhhssso...', '..ohhhhhsseso...',
+  '...ohhhsssssso..', '..oohhhsssmso...', '....ohSssssso...', '.....oSSSo......',
   '....okkKKko.....', '...okkkkkkko....', '...okkddkkko....', '...okkdkdkko....',
   '...okkdkdkko....', '...okkdKdkko....', '...okkdkdkko....', '...okkdsdkko....', '....odddddo.....',
 ];

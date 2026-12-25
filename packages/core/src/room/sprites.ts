@@ -87,32 +87,38 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#6b4128', right, bottom - 4, 2, 4);
     r('#7a4a2b', right, bottom - 4, 2, 1);
   },
-  // A cream record player on a small cabinet. When it is on, the record turns, and the bars for bass, mid and high follow
+  // A dark gray record player, like a hi-fi, on a small cabinet. When it is on, the record turns, and the bars for bass, mid and high follow
   // the sound.
   music(r, x, y, { player: { power, angle, levels } }) {
     x += 9; // against the wall on the right
     y += 16; // it stands on the front one of its two rows
-    r('#a79f94', x, y - 1, 22, 14);
-    r('#e4dccd', x + 1, y + 1, 20, 11);
-    r('#f7f1e4', x, y - 2, 22, 2);
-    r('#4a4458', x + 1, y + 13, 3, 2);
-    r('#4a4458', x + 18, y + 13, 3, 2);
-    r('#120d18', x + 5, y + 2, 12, 9);
+    r('#2c2b3d', x, y - 1, 22, 14);
+    r('#45445c', x + 1, y + 1, 20, 11);
+    r('#7d7b99', x, y - 2, 22, 2);
+    r('#1d1b29', x + 1, y + 13, 3, 2);
+    r('#1d1b29', x + 18, y + 13, 3, 2);
+    r('#120d18', x + 2, y + 2, 10, 9);
+    // Records in their sleeves.
+    r('#1d1b29', x + 13, y + 2, 7, 9);
+    ['#e2574f', '#f2c14e', '#5fb3b3', '#efe6d2', '#e89ac0', '#6f8fd8'].forEach((color, i) => {
+      const height = i % 3 === 1 ? 7 : 8;
+      r(color, x + 13 + i, y + 11 - height, 1, height);
+    });
     for (let i = 0; i < 3; i++) {
       const height = 1 + Math.round(levels[i] * 6);
-      r(mix('#3d4a4c', '#6ff2d0', Math.min(1, power * 2)), x + 7 + i * 3, y + 10 - height, 2, height);
+      r(mix('#3d4a4c', '#6ff2d0', Math.min(1, power * 2)), x + 3 + i * 3, y + 10 - height, 2, height);
     }
 
-    r('#f1eadb', x, y - 12, 22, 7);
-    r('#b8afa2', x, y - 5, 22, 3);
+    r('#66647f', x, y - 12, 22, 7);
+    r('#38374b', x, y - 5, 22, 3);
     [7, 11, 13, 11, 7].forEach((width, i) => r('#17131f', x + 8 - Math.floor(width / 2), y - 11 + i, width, 1));
     for (const turn of [0, Math.PI]) {
       r('#5a5270', x + 7 + Math.round(Math.cos(angle + turn) * 4), y - 9 + Math.round(Math.sin(angle + turn) * 1.6), 2, 1);
     }
     r('#e2574f', x + 7, y - 10, 3, 3);
     r('#ffe3c0', x + 8 + (Math.cos(angle) < 0 ? 1 : 0), y - 9, 1, 1);
-    r('#6b6480', x + 18, y - 12, 2, 2);
-    for (const [ax, ay] of armAt(power)) r('#6b6480', x + ax, y + ay, 1, 1);
+    r('#e4e6ee', x + 18, y - 12, 2, 2);
+    for (const [ax, ay] of armAt(power)) r('#e4e6ee', x + ax, y + ay, 1, 1);
   },
   desk(r, x, y, { now }) {
     r('#5b3622', x + 1, y + 2, 4, 13);

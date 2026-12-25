@@ -49,12 +49,10 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#2a1812', x + 6, y + 13, 36, 2);
     for (let row = 0; row < 3; row++) {
       const left = x + 3, bottom = y - 13 + row * 12;
-      r('#3a2218', left, bottom - 10, TINY_ROW, 10);
-      for (let i = 6; i < TINY_ROW; i += 7) r('#321c14', left + i, bottom - 10, 1, 10); // boards at the back
-      r('#26150f', left, bottom - 10, TINY_ROW, 2); // the shadow of the plank above
-      r('#26150f', left, bottom - 10, 1, 10);
-      r('#b57a4c', left, bottom, TINY_ROW, 1);
-      paintBooks(r, books.shelf[row], left, bottom);
+      // Seen a little from above: the dark back, then the top of the plank, on which the books stand.
+      r('#2e1a12', left, bottom - 10, TINY_ROW, 7);
+      r('#5e3823', left, bottom - 3, TINY_ROW, 3);
+      paintBooks(r, books.shelf[row], left, bottom - 1);
     }
   },
   // A low table with books that lean on the bookcase to its left, and a small block at their other end.

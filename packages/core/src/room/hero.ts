@@ -6,8 +6,8 @@ import type { Dir } from './space';
 // trousers and white sneakers. One letter is one pixel; the outline is added around the drawing.
 export const COLORS: Record<string, string> = {
   o: '#131118', h: '#29232c', H: '#4a404d', s: '#f8d6b8', e: '#241a20', b: '#f0a898', m: '#c77f70',
-  // The cat's fur, its stripes, its shaded side, and its nose and ears.
-  g: '#a3a7ba', r: '#747891', f: '#868aa1', n: '#eba0a6',
+  // The cat: cream fur, its shade and its light chest, dark points and their shade, blue eyes, and its nose.
+  c: '#efe2cc', C: '#d2bfa3', i: '#fdf7ea', u: '#73543f', U: '#4e392f', l: '#7cc4fa', N: '#a8736a',
   k: '#50535d', K: '#686c78', d: '#3c3f49', p: '#282933', q: '#1c1c24', w: '#f4f1ea', v: '#b5b1ad',
 };
 

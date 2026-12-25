@@ -20,6 +20,7 @@ export interface Around {
   gloomy: number; // clouds and rain, from 0 to 1
   storm: number;
   room: string; // how the room looks
+  clock: number; // the time of day, from 0 to 1
 }
 
 // One thing to do. A behavior yields them in turn, and gets back whether it worked out: a walk can fail.
@@ -54,7 +55,8 @@ export interface PetKind<Pose extends string> {
   asideSpeed: number; // when it makes room for the hero
   paint(p: Painter, view: PetView<Pose>): void;
   shadow(view: PetView<Pose>): Standing | null;
-  next(pet: Pet<Pose>): { name: string; behavior: Behavior<Pose> };
+  // What it does next. When nobody has watched it for a while it is `found` doing something quiet.
+  next(pet: Pet<Pose>, found: boolean): { name: string; behavior: Behavior<Pose> };
 }
 
 const JUMP_MS = 420;
@@ -66,10 +68,11 @@ const TOUCH: Body = { wide: 10, deep: 5 }; // closer than this to the hero is to
 export class Pet<Pose extends string> {
   at: Point; // where it is on the floor, or from where it jumped up
   perch: Perch | null = null;
-  around: Around = { hero: { x: -99, y: -99, dir: 'down', moving: false }, sunny: false, dark: 0, music: false, lamp: false, gloomy: 0, storm: 0, room: '' };
+  around: Around = { hero: { x: -99, y: -99, dir: 'down', moving: false }, sunny: false, dark: 0, music: false, lamp: false, gloomy: 0, storm: 0, room: '', clock: 0.5 };
   readonly mind: Mind;
   private name = '';
   private lived = -1; // when the mind was last updated
+  private found = true; // nobody has seen yet what it does
   private behavior: Behavior<Pose> | null = null;
   private action: Action<Pose> | null = null;
   private since = 0; // when the action, or the step of a walk, started
@@ -112,7 +115,8 @@ export class Pet<Pose extends string> {
     }
     const passedNow = this.lived < 0 ? 0 : Math.min(100, Math.max(0, now - this.lived));
     this.live(now);
-    if (!this.perch && this.name !== 'aside' && this.action && 'pose' in this.action
+    // Only when the hero comes to it. It doesn't mind being close where it went by itself, such as to its bowl.
+    if (around.hero.moving && !this.perch && this.name !== 'aside' && this.action && 'pose' in this.action
       && Math.abs(around.hero.x - this.at.x) < TOUCH.wide && Math.abs(around.hero.y - this.at.y) < TOUCH.deep) {
       this.mind.feel('steppedOn');
       this.begin('aside', this.stepAside(), now);
@@ -163,6 +167,31 @@ export class Pet<Pose extends string> {
     return dirOf(hero.x - x, hero.y - y, this.dir);
   }
 
+  // Nobody watched for some minutes. It isn't caught in the act: it has done something else since, and is settled again.
+  wasAway(minutes: number, dark: number) {
+    this.mind.away(minutes, dark);
+    this.behavior = null;
+    this.action = null;
+    this.found = true;
+    if (this.random() < 1 - Math.exp(-minutes / 40)) this.startSomewhere();
+  }
+
+  // Where it is, to put it there again after loading.
+  where = () => ({ x: this.at.x, y: this.at.y, place: this.perch ? this.placeName ?? '' : '' });
+  putBack(where: unknown) {
+    const { x, y, place } = (where ?? {}) as { x?: unknown; y?: unknown; place?: unknown };
+    if (typeof x !== 'number' || typeof y !== 'number' || !SPACE.isFree({ x, y }, this.kind.body)) return;
+    this.at = { x, y };
+    this.perch = typeof place === 'string' && isPlace(place) ? placeOf(place).perch ?? null : null;
+  }
+
+  // The spot in an area that this pet likes, more or less, if it is free.
+  spotIn(name: string, area: Box): Point | null {
+    const { own } = this.mind, near = (part: number) => Math.min(1, Math.max(0, part + (this.random() - 0.5) * 0.25));
+    const spot = { x: area.x + near(own(name + 'x')) * area.w, y: area.y + near(own(name + 'y')) * area.h };
+    return this.isFree(spot) ? spot : this.freeIn(area);
+  }
+
   private startSomewhere() {
     const favorite = this.mind.favorite();
     if (!isPlace(favorite)) return;
@@ -170,24 +199,25 @@ export class Pet<Pose extends string> {
     const name = usual ? favorite : PLACE_NAMES[Math.floor(this.random() * PLACE_NAMES.length)];
     const place = placeOf(name);
     this.perch = place.perch ?? null;
-    this.at = (place.area && this.freeIn(place.area)) ?? SPACE.nearestFree(middleOf(place), this.kind.body);
+    this.at = (place.area && this.spotIn(name, place.area)) ?? SPACE.nearestFree(middleOf(place), this.kind.body);
   }
 
   private live(now: number) {
     const passed = this.lived < 0 ? 0 : now - this.lived;
     this.lived = now;
-    const { hero, sunny, dark, music, gloomy, storm, room } = this.around;
-    if (passed > AWAY_MS) this.mind.away(passed / 60_000, dark);
+    const { hero, sunny, dark, music, gloomy, storm, room, clock } = this.around;
+    if (passed > AWAY_MS) this.wasAway(passed / 60_000, dark);
     const name = this.placeName, place = name && placeOf(name);
     this.mind.live(passed > AWAY_MS ? 0 : passed / 60_000, {
       near: Math.max(0, 1 - Math.max(0, this.heroDistance() - 18) / 96), heroMoves: hero.moving ? 1 : 0, dark, sunny: sunny ? 1 : 0, gloomy, storm,
       music: music ? 1 : 0, warm: place?.warm?.(this.around) ?? 0, high: place?.high ? 1 : 0,
-      asleep: this.action && 'pose' in this.action && this.action.pose === this.kind.asleep.pose ? 1 : 0,
+      asleep: this.action && 'pose' in this.action && this.action.pose === this.kind.asleep.pose ? 1 : 0, clock,
     }, name ?? '', room);
   }
 
   private beginNext(now: number) {
-    const { name, behavior } = this.kind.next(this);
+    const { name, behavior } = this.kind.next(this, this.found);
+    this.found = false;
     this.begin(name, behavior, now);
   }
 

@@ -151,6 +151,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       hero: { ...walker.at, dir: walker.dir, moving: hero.moving },
       sunny: sky.dark < 0.4 && coverOf(sky.weather) < 0.5, dark: sky.dark, music: isPlaying(), lamp: lights.lamp > 0,
       gloomy: coverOf(sky.weather), storm: sky.weather.thunder ? 1 : sky.weather.amount * 0.5, room: Object.values(store.get().room).join(),
+      clock: (date.getHours() + date.getMinutes() / 60) / 24,
     };
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);

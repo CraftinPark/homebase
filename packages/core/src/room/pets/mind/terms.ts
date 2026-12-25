@@ -13,14 +13,19 @@ export function hash(seed: number, text: string): number {
   return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
 }
 
-// Terms, ready to be added up quickly. Every pet weighs each term a little differently, so that two with the same
-// traits still differ.
+// Terms, ready to be added up quickly. Every pet weighs each term differently: some hardly matter to it, some matter
+// twice as much, and a few work the other way around. What the body needs is `steady`: about the same for all.
 export type Sum<V extends string> = { weight: number; variables: { name: V; missing: boolean }[] }[];
-export const prepare = <V extends string>(terms: readonly Term<V>[], seed: number, about: string): Sum<V> =>
+export const prepare = <V extends string>(terms: readonly Term<V>[], seed: number, about: string, steady = false): Sum<V> =>
   terms.map(([weight, ...variables]) => ({
-    weight: weight * (0.6 + 0.8 * hash(seed, about + variables.join())),
+    weight: weight * (steady || !variables.length ? 0.8 + 0.4 * hash(seed, about + variables.join()) : ownWeight(seed, about + variables.join())),
     variables: variables.map(v => (v[0] === '!' ? { name: v.slice(1) as V, missing: true } : { name: v as V, missing: false })),
   }));
+
+function ownWeight(seed: number, term: string) {
+  const size = 2.3 * hash(seed, term) ** 1.3;
+  return hash(seed, term + 'turned') < 0.06 ? -size : size;
+}
 
 export function add<V extends string>(sum: Sum<V>, read: (variable: V) => number): number {
   let total = 0;

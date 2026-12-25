@@ -14,6 +14,7 @@ export interface Senses {
   warm: number; // where it is
   high: number;
   asleep: number;
+  clock: number; // the time of day, from midnight to midnight
 }
 
 // What comes from the mind's own memory and rhythms.
@@ -25,6 +26,7 @@ export type Inner =
   | 'novelty' // how new the room looks
   | 'whim' // changes at random within minutes
   | 'tide' // slow waves that never repeat, with lengths of its own
-  | 'moonphase'; // a wave of about a day
+  | 'moonphase' // a wave of about a day
+  | 'myHour'; // around one time of day that means something to this pet only
 
 export type Variable = Trait | Need | Feeling | Inner | keyof Senses;

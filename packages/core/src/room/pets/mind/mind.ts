@@ -1,7 +1,8 @@
 import { EVENTS, FEELINGS, FEELING_NAMES, type Event, type Feeling } from './feelings';
 import { NEEDS, NEED_NAMES, type Need } from './needs';
 import { add, clamp, hash, prepare, soften, type Sum, type Term } from './terms';
-import { TRAITS, bornWith, type Trait } from './traits';
+import { quirksOf } from './quirks';
+import { bornWith, type Trait } from './traits';
 import type { Inner, Senses, Variable } from './variables';
 
 // The mind of any pet: who it is, what it needs and feels, and what it remembers. It knows nothing about walking or
@@ -28,11 +29,14 @@ export interface Option {
   activity: string;
   place?: string;
   wish: readonly Term<Variable>[];
-  suits?: number; // how well the place suits it
+  suits?: number; // how well it suits it here and now
+  vital?: boolean; // the body needs it, so no quirks
+  idle?: boolean; // it never has enough of this
 }
 
-const NOTHING: Senses = { near: 0, heroMoves: 0, dark: 0, sunny: 0, gloomy: 0, storm: 0, music: 0, warm: 0, high: 0, asleep: 0 };
-const TICK = 1 / 60; // minutes
+const NOTHING: Senses = { near: 0, heroMoves: 0, dark: 0, sunny: 0, gloomy: 0, storm: 0, music: 0, warm: 0, high: 0, asleep: 0, clock: 0 };
+const TICK = 1 / 20; // minutes
+const SLOW = 2.5; // how much longer feelings last than what feelings.ts says, which is easier to compare
 const LONGEST_AWAY = 36 * 60;
 
 export function newMind(random: () => number): MindState {
@@ -83,29 +87,39 @@ export class Mind {
     const wave = (name: string, from: number, to: number) => Math.sin(Math.PI * 2 * (age / (from + (to - from) * hash(seed, name)) + hash(seed, name + 'at')));
     switch (variable as Inner) {
       case 'trust': return trust;
-      case 'alone': return 1 - Math.exp(-aloneFor / 25);
-      case 'still': return 1 - Math.exp(-this.stillFor / 4);
+      case 'alone': return 1 - Math.exp(-aloneFor / 60);
+      case 'still': return 1 - Math.exp(-this.stillFor / 45);
       case 'homely': return this.bondWith(this.place);
       case 'novelty': return novelty;
       case 'whim': return whim;
-      case 'tide': return 0.5 + 0.3 * wave('tide', 17, 53) + 0.2 * wave('undertow', 60, 190);
+      case 'tide': return 0.5 + 0.3 * wave('tide', 50, 160) + 0.2 * wave('undertow', 200, 600);
       case 'moonphase': return 0.5 + 0.5 * wave('moon', 1100, 1800);
+      case 'myHour': {
+        const apart = Math.abs(this.senses.clock - this.own('hour')) * 24;
+        return Math.max(0, 1 - Math.min(apart, 24 - apart) / 2);
+      }
     }
   };
 
   bondWith = (place: string) => this.state.places[place]?.bond ?? 0;
 
-  private sums = new WeakMap<readonly Term<Variable>[], Sum<Variable>>();
-  private sum(terms: readonly Term<Variable>[], about: string) {
-    let sum = this.sums.get(terms);
-    if (!sum) this.sums.set(terms, sum = prepare(terms, this.state.seed, about));
-    return add(sum, this.read);
+  // A number from 0 to 1 that only this pet has, for anything it can have its own way with.
+  own = (about: string) => hash(this.state.seed, about);
+
+  private sums = new Map<string, Sum<Variable>>();
+  private sum(terms: readonly Term<Variable>[], about: string, quirks = 0, steady = false, read = this.read) {
+    let sum = this.sums.get(about);
+    if (!sum) {
+      const { seed } = this.state;
+      this.sums.set(about, sum = [...prepare(terms, seed, about, steady), ...prepare(quirksOf(seed, about, quirks), seed, about, true)]);
+    }
+    return add(sum, read);
   }
 
   // Something happened.
   feel(event: Event) {
     const changes = Object.entries(EVENTS[event]) as [Feeling | 'trust', readonly Term<Variable>[]][];
-    const amounts = changes.map(([name, terms]) => [name, this.sum(terms, event + name)] as const);
+    const amounts = changes.map(([name, terms]) => [name, this.sum(terms, `${event} ${name}`)] as const);
     for (const [name, by] of amounts) {
       if (name === 'trust') this.state.trust = clamp(this.state.trust + by);
       else this.state.feelings[name] = clamp(this.state.feelings[name] + by);
@@ -158,14 +172,14 @@ export class Mind {
   // Weighs every option and picks one. The best one usually wins, but how usually depends on its state too.
   choose<O extends Option>(options: readonly O[]): O {
     const { seed, places, habits } = this.state, { read } = this;
-    const scores = options.map(({ activity, place, wish, suits = 0 }) => {
-      let score = this.sum(wish, activity) + 0.5 * (hash(seed, 'likes' + activity) - 0.5);
+    const scores = options.map(({ activity, place, wish, suits = 0, vital = false }) => {
+      let score = suits + this.sum(wish, `to ${activity}`, vital ? 0 : 1.2, vital) + (vital ? 0 : 0.7 * (hash(seed, 'likes' + activity) - 0.5));
       const habit = habits[activity];
-      if (habit) score += habit.liking * (0.2 + 0.5 * read('habitual')) - habit.stale * (0.9 + 0.8 * read('restless') - 0.5 * read('habitual'));
+      if (habit) score += habit.liking * (0.2 + 0.5 * read('habitual')) - (vital ? 0 : habit.stale) * (0.9 + 0.8 * read('restless') - 0.5 * read('habitual'));
       if (place) {
         const { bond = 0, stale = 0 } = places[place] ?? {};
         // Loyal to one place or to none: bonds pull on some, and on others it is mostly having had enough of a place.
-        score += suits + 0.5 * (hash(seed, 'taste' + place) - 0.5)
+        score += 0.8 * (hash(seed, 'taste' + place) - 0.5) + this.sum([], `at ${place}`, 1) + this.sum([], `${activity} at ${place}`, 0.3)
           + bond * (0.2 + 1.6 * read('habitual') + 0.4 * read('anxiety')) - stale * (0.2 + 1.3 * read('restless') * (1 - read('habitual')) + 0.3 * read('boredom'));
       }
       return score;
@@ -174,14 +188,14 @@ export class Mind {
     const best = Math.max(...scores), chances = scores.map(score => Math.exp((score - best) / loose));
     let left = this.random() * chances.reduce((a, b) => a + b, 0);
     const chosen = options[chances.findIndex(chance => (left -= chance) < 0)] ?? options[scores.indexOf(best)];
-    this.habit(chosen.activity).stale = clamp(this.habit(chosen.activity).stale + 0.4);
+    if (!chosen.vital && !chosen.idle) this.habit(chosen.activity).stale = clamp(this.habit(chosen.activity).stale + 0.4);
     return chosen;
   }
 
   // How it went: what feels good is done a little more often.
   finish(activity: string, worked: boolean) {
     const habit = this.habit(activity);
-    habit.liking = Math.max(-1, Math.min(1, habit.liking * 0.98 + (worked ? this.pleasure() * 0.08 : -0.04)));
+    habit.liking = Math.max(-1, Math.min(1, habit.liking * 0.98 + (worked ? this.pleasure() * 0.12 : -0.04)));
   }
 
   private habit = (activity: string) => (this.state.habits[activity] ??= { liking: 0, stale: 0 });
@@ -189,36 +203,39 @@ export class Mind {
   // From -1 to 1.
   private pleasure() {
     const f = this.state.feelings;
-    return Math.max(-1, Math.min(1, f.contentment + 0.5 * f.coziness + 0.4 * f.security + 0.3 * f.relief - f.anxiety - 0.6 * f.irritation - 0.4 * f.boredom - 0.35));
+    return Math.max(-1, Math.min(1, f.contentment + 0.5 * f.coziness + 0.4 * f.security + 0.3 * f.relief - f.anxiety - 0.6 * f.irritation - 0.4 * f.boredom - 0.15));
   }
 
   private tick(minutes: number) {
     const { state } = this;
-    // All from the same moment, so that the order doesn't matter.
-    const needs = NEED_NAMES.map(name => this.sum(NEEDS[name].grows, name) - this.sum(NEEDS[name].eases, name + 'eases'));
-    const feelings = FEELING_NAMES.map(name => soften(this.sum(FEELINGS[name].terms, name)));
+    // All from the same moment, so that the order doesn't matter. Each variable is looked up only once.
+    const known: Partial<Record<Variable, number>> = {}, read = (v: Variable) => known[v] ??= this.read(v);
+    const needs = NEED_NAMES.map(name => this.sum(NEEDS[name].grows, name, 0, true, read) - this.sum(NEEDS[name].eases, name + ' eases', 0, true, read));
+    const feelings = FEELING_NAMES.map(name => soften(this.sum(FEELINGS[name].terms, name, 0.6, false, read)));
     NEED_NAMES.forEach((name, i) => { state.needs[name] = clamp(state.needs[name] + needs[i] * minutes); });
     FEELING_NAMES.forEach((name, i) => {
-      state.feelings[name] += (feelings[i] - state.feelings[name]) * (1 - Math.exp(-minutes / FEELINGS[name].minutes));
+      state.feelings[name] += (feelings[i] - state.feelings[name]) * (1 - Math.exp(-minutes / FEELINGS[name].minutes / SLOW));
     });
-    state.whim = clamp(state.whim + (0.5 - state.whim) * minutes / 6 + (this.random() - 0.5) * Math.sqrt(minutes) * 0.55);
-    state.novelty *= Math.exp(-minutes / 90);
+    state.whim = clamp(state.whim + (0.5 - state.whim) * minutes / 25 + (this.random() - 0.5) * Math.sqrt(minutes) * 0.27);
+    state.novelty *= Math.exp(-minutes / 400);
     state.aloneFor = this.senses.near > 0.8 ? 0 : state.aloneFor + minutes;
     state.age += minutes;
+    // Trust comes from being near each other when all is well.
+    state.trust = clamp(state.trust + 0.0012 * minutes * this.senses.near * (1 - state.trust) * Math.max(0, this.pleasure()) * (0.5 + state.traits.sociable));
     this.stillFor += minutes;
     for (const memory of Object.values(state.places)) {
       memory.bond *= Math.exp(-minutes / (60 * 24 * 6));
-      memory.stale *= Math.exp(-minutes / 25);
+      memory.stale *= Math.exp(-minutes / 150);
     }
-    for (const memory of Object.values(state.habits)) memory.stale *= Math.exp(-minutes / 5);
+    for (const memory of Object.values(state.habits)) memory.stale *= Math.exp(-minutes / 100);
     if (this.place) {
       const memory = (state.places[this.place] ??= { bond: 0, stale: 0 });
-      const learns = 0.002 + 0.012 * state.traits.habitual;
+      const learns = 0.001 + 0.006 * state.traits.habitual;
       const good = this.pleasure();
       memory.bond = clamp(memory.bond + learns * minutes * (good > 0 ? good * (1 - memory.bond) : good * memory.bond));
       // A pet of habits also lets go of the other places.
       for (const [name, other] of Object.entries(state.places)) if (name !== this.place) other.bond *= 1 - learns * minutes * 0.35 * state.traits.habitual;
-      memory.stale += (1 - memory.stale) * (1 - Math.exp(-minutes / 12));
+      memory.stale += (1 - memory.stale) * (1 - Math.exp(-minutes / 70));
     }
   }
 }

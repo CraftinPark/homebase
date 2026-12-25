@@ -4,7 +4,8 @@ Everything about what a pet is like, needs and feels is in this folder. It is me
 
 | File | What is in it |
 | --- | --- |
-| `traits.ts` | What it is born with, and which traits tend to go together |
+| `traits.ts` | What it is born with |
+| `quirks.ts` | Links that only one pet has, and nobody wrote |
 | `needs.ts` | Hunger, thirst, sleep and the rest of the body |
 | `feelings.ts` | Feelings and how they pull on each other, and what events do to them |
 | `variables.ts` | The names of everything else that can be used in a term: senses, memory, rhythms |
@@ -19,7 +20,11 @@ Outside of it: `../cat.ts` has what a cat can do and what makes it want to, `../
                                └── events ────────────┴── bonds with places, habits, trust
 
 - **No feeling stands for a behavior.** Most only change other feelings a little. A choice adds up many small terms.
-- **Every pet weighs every term differently**, by its `seed`, so equal traits still don't make equal pets.
+- **There are no types of pets.** The files only say what pets have in common. By its `seed`, every pet weighs every term in its
+  own way, a few even the other way around, and has quirks: unrelated things that together make it want or like something.
+  No one can look up what a cat is like, only get to know it.
+- **It is calm.** `stay` is what a cat does unless something is worth the effort of getting up, and then it takes its time.
+  Times are in minutes, and each cat has its own idea of how long things take.
 - **Places:** a pet gets attached to where it feels good. Whether it ends up with one favorite, a few, or none comes from
   its traits and from what happened to it.
 

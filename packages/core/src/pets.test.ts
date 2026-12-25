@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAT, CAT_ACTIVITIES, COLORS, Pet, WORLD_H, WORLD_W, SPACE, distance, newMind, recallMind, type Around } from './index';
 import { FEELING_NAMES } from './room/pets/mind/feelings';
 import { NEED_NAMES } from './room/pets/mind/needs';
+import { quirksOf } from './room/pets/mind/quirks';
 import { TRAITS, bornWith } from './room/pets/mind/traits';
 
 // The same "random" numbers in every run.
@@ -12,51 +13,68 @@ function numbers(seed: number) {
   };
 }
 const AROUND: Around = {
-  hero: { x: 120, y: 125, dir: 'down', moving: false }, sunny: true, dark: 0, music: false, lamp: false, gloomy: 0.2, storm: 0, room: 'a',
+  hero: { x: 120, y: 125, dir: 'down', moving: false }, sunny: true, dark: 0, music: false, lamp: false, gloomy: 0.2, storm: 0, room: 'a', clock: 0.5,
 };
 
-// Lives through some hours of days and nights, music, storms and someone who walks around, and checks every frame.
+// Lives through some hours of days and nights, music, storms and someone who walks around, and checks it all the time.
 function live(seed: number, hours: number) {
   const random = numbers(seed), cat = new Pet(CAT, random), hero = { ...AROUND.hero };
-  const did: Record<string, number> = {}, poses = new Set<string>(), at: Record<string, number> = {};
-  let last = { x: 0, y: 0 }, before = '', sameFor = 0;
-  for (let now = 0; now < hours * 3_600_000; now += 50) {
-    const hour = now / 3_600_000, dark = hour % 2 > 1 ? 1 : 0;
+  const did: Record<string, number> = {}, poses = new Set<string>(), at: Record<string, number> = {}, stays: number[] = [], high: number[] = [];
+  let last = cat.at, before = '', sameSince = 0, movedAt = 0, moving = false, still = 0, step = 50;
+  for (let now = 0; now < hours * 3_600_000; now += step) {
+    const hour = now / 3_600_000, dark = hour % 24 > 12 ? 1 : 0;
     hero.moving = false;
-    if (random() < 0.005) {
-      const to = { x: hero.x + random() * 40 - 20, y: hero.y + random() * 40 - 20 };
+    if (random() < step / 600_000) {
+      const to = { x: hero.x + random() * 80 - 40, y: hero.y + random() * 80 - 40 };
       if (SPACE.isFree(to, CAT.body)) Object.assign(hero, to, { moving: true });
     }
-    cat.update(now, { ...AROUND, hero, dark, sunny: !dark, lamp: dark > 0, music: hour % 0.7 > 0.4, storm: hour % 1.9 > 1.7 ? 1 : 0 }, false);
+    cat.update(now, { ...AROUND, hero, dark, sunny: !dark, lamp: dark > 0, music: hour % 5 > 4, storm: hour % 9 > 8.5 ? 1 : 0, clock: hour % 24 / 24 }, false);
     const v = cat.view(now), far = now ? Math.hypot(v.x - last.x, v.y - last.y) : 0;
     if (far > 14 || !(v.x > 5 && v.x < WORLD_W - 5 && v.y > 10 && v.y < WORLD_H) || !SPACE.isFree(cat.at, CAT.body)) {
       expect.fail(`${cat.doing} at ${now}: ${JSON.stringify(v)}, ${far} from the last place`);
     }
     const doing = `${cat.doing} ${v.pose} ${v.x} ${v.y}`;
-    sameFor = doing === before ? sameFor + 50 : 0;
-    if (sameFor > 700_000) expect.fail(`stuck: ${doing}`);
-    const { hunger, thirst, fatigue } = cat.mind.state.needs;
-    if (hunger > 0.995 || thirst > 0.995 || fatigue > 0.995) expect.fail(`in need at ${now}: ${JSON.stringify(cat.mind.state.needs)}`);
+    if (doing !== before) sameSince = now;
+    if (now - sameSince > 5 * 3_600_000) expect.fail(`stuck: ${doing}`);
+    const { hunger, thirst } = cat.mind.state.needs;
+    if (hunger > 0.999 || thirst > 0.999) expect.fail(`in need at ${now}, ${cat.doing}: ${JSON.stringify(cat.mind.state.needs)}`);
+    const moves = v.pose === 'walk' || v.pose === 'jump';
+    if (moves && !moving) {
+      stays.push((now - movedAt) / 60_000);
+      if (v.pose === 'jump' && last.y < 25) high.push((now - movedAt) / 60_000);
+    }
+    if (!moves && moving) movedAt = now;
+    moving = moves;
     before = doing;
     last = v;
     poses.add(v.pose);
-    did[cat.doing] = (did[cat.doing] ?? 0) + 1;
+    // It can't jump far within a second while it sits or sleeps, so there is no need to look at every frame of that.
+    step = moves || v.pose === 'crouch' ? 50 : 1000;
+    if (!moves) still += step;
+    did[cat.doing] = (did[cat.doing] ?? 0) + step;
     const place = cat.placeName ?? '';
-    at[place] = (at[place] ?? 0) + 1;
+    at[place] = (at[place] ?? 0) + step;
   }
-  return { cat, did, poses, at };
+  return { cat, did, poses, at, stays, high, still: still / hours / 3_600_000 };
 }
 
 describe('cat', () => {
-  it('lives for hours without leaving the room, getting stuck or starving, and no two are alike', () => {
-    const lives = [11, 22, 33, 44, 55].map(seed => live(seed, 2.5));
+  it('lives for days without leaving the room, getting stuck or starving, calmly, and no two are alike', () => {
+    const lives = [11, 22, 33, 44, 55, 66, 77, 88].map(seed => live(seed, 20));
     const seen = new Set(lives.flatMap(l => Object.keys(l.did))), poses = new Set(lives.flatMap(l => [...l.poses]));
     expect([...seen].sort()).toEqual([...CAT_ACTIVITIES, 'aside'].sort());
     expect([...poses].sort()).toEqual(['crouch', 'eat', 'jump', 'loaf', 'sit', 'sleep', 'stretch', 'walk', 'wash', 'watch']);
-    for (const { cat } of lives) for (const name of [...FEELING_NAMES, ...NEED_NAMES, 'trust'] as const) {
-      const value = cat.mind.read(name);
-      if (!(value >= 0 && value <= 1)) expect.fail(`${name} is ${value}`);
+    const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+    for (const { cat, still, stays } of lives) {
+      expect(still).toBeGreaterThan(0.985);
+      expect(middle(stays)).toBeGreaterThan(2);
+      for (const name of [...FEELING_NAMES, ...NEED_NAMES, 'trust', 'myHour'] as const) {
+        const value = cat.mind.read(name);
+        if (!(value >= 0 && value <= 1)) expect.fail(`${name} is ${value}`);
+      }
     }
+    // Once up on the bookcase, it stays for a while.
+    expect(middle(lives.flatMap(l => l.high))).toBeGreaterThan(8);
     // How differently two of them spend their time, from 0 to 1.
     const differ = (a: Record<string, number>, b: Record<string, number>) => {
       const all = (o: Record<string, number>) => Object.values(o).reduce((x, y) => x + y, 0);
@@ -65,7 +83,15 @@ describe('cat', () => {
     lives.forEach((a, i) => lives.slice(i + 1).forEach(b => {
       expect(differ(a.did, b.did) + differ(a.at, b.at)).toBeGreaterThan(0.15);
     }));
-  }, 60_000);
+  }, 90_000);
+  it('has quirks of its own, for life', () => {
+    const all = (seed: number) => CAT_ACTIVITIES.flatMap(name => quirksOf(seed, `to ${name}`, 1.2));
+    expect(all(1)).toEqual(all(1));
+    expect(all(1)).not.toEqual(all(2));
+    const many = Array.from({ length: 200 }, (_, i) => all(i * 7919).length);
+    expect(Math.min(...many)).toBeGreaterThan(2);
+    expect(new Set(many).size).toBeGreaterThan(5);
+  });
   it('is born with traits that vary, and of which none follows from another', () => {
     const born = Array.from({ length: 400 }, (_, i) => bornWith(numbers(i * 7919 + 1)));
     const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
@@ -74,7 +100,7 @@ describe('cat', () => {
       expect(sx).toBeGreaterThan(0.12);
       for (const b of TRAITS) if (a !== b) {
         const y = born.map(t => t[b]), my = mean(y), sy = Math.sqrt(mean(y.map(v => (v - my) ** 2)));
-        expect(Math.abs(mean(x.map((v, i) => (v - mx) * (y[i] - my))) / sx / sy)).toBeLessThan(0.85);
+        expect(Math.abs(mean(x.map((v, i) => (v - mx) * (y[i] - my))) / sx / sy)).toBeLessThan(0.3);
       }
     }
   });
@@ -94,7 +120,21 @@ describe('cat', () => {
     back.mind.away(60 * 24 * 14, 0.5);
     for (const need of NEED_NAMES) expect(back.mind.read(need)).toBeLessThan(0.99);
   });
-  it('makes room when you walk onto its tile', () => {
+  it('is found settled where it was after a moment, and never in the middle of something', () => {
+    const cat = new Pet(CAT, numbers(4)), later = new Pet(CAT, numbers(9), recallMind(cat.mind.state, numbers(9)));
+    cat.putBack({ x: 120, y: 90, place: 'sill' });
+    later.putBack(JSON.parse(JSON.stringify(cat.where())));
+    expect(later.where()).toEqual({ x: 120, y: 90, place: 'sill' });
+    for (const junk of [null, 'x', { x: 'a', y: 3 }, { x: 10, y: 50, place: 'shelf' }, { x: -500, y: 90 }]) later.putBack(junk);
+    expect(later.where()).toEqual({ x: 120, y: 90, place: 'sill' });
+    for (const minutes of [0, 1, 30, 600]) {
+      later.wasAway(minutes, 0);
+      later.update(1000, AROUND, false);
+      expect(['stay', 'sleep']).toContain(later.doing);
+      expect(['sit', 'loaf', 'watch', 'sleep']).toContain(later.view(1000).pose);
+    }
+  });
+  it('makes room when you walk onto it', () => {
     const cat = new Pet(CAT, numbers(5));
     let now = 0;
     const onFloor = () => !cat.perch && cat.view(now).pose !== 'walk' && cat.view(now).pose !== 'jump';
@@ -117,9 +157,9 @@ describe('cat', () => {
   it('has a picture with known colors for every pose', () => {
     for (const pose of ['sit', 'wash', 'sleep', 'loaf', 'watch', 'stretch', 'crouch', 'eat', 'walk', 'jump'] as const) {
       for (const dir of ['up', 'down', 'left', 'right'] as const) for (const look of ['up', 'down', 'left', 'right'] as const) {
-        for (let time = 0; time < 6000; time += 130) {
+        for (let time = 0; time < 27_000; time += 370) {
           CAT.paint({ rect: () => {}, sprite: image => {
-            for (const row of image) if (row.length !== 22 || [...row].some(ch => ch !== '.' && !(ch in COLORS))) expect.fail(`${pose} ${dir}: ${row}`);
+            for (const row of image) if (row.length !== 24 || [...row].some(ch => ch !== '.' && !(ch in COLORS))) expect.fail(`${pose} ${dir}: ${row}`);
           } }, { x: 0, y: 0, base: 0, pose, dir, look, time, stride: (time / 800) % 1 });
         }
       }

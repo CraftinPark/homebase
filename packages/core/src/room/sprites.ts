@@ -1,7 +1,7 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
-import type { Levels } from '../music';
 import { coverOf } from '../weather';
 import { fade, mix, type Lights, type Sky } from './light';
+import { armAt, type RecordPlayer } from './player';
 import { VIEW_H, VIEW_PAINT, VIEW_W, type ViewId } from './scenery';
 import { paintFalling, paintFog, paintLightning, veilLand } from './weatherArt';
 import type { ThingName } from './world';
@@ -35,7 +35,7 @@ function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
   books: RoomBooks;
-  music: Levels | null;
+  player: RecordPlayer;
   lights: Lights;
   now: number;
 }
@@ -87,9 +87,9 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#6b4128', right, bottom - 4, 2, 4);
     r('#7a4a2b', right, bottom - 4, 2, 1);
   },
-  // A record player on a small cabinet. When it is on, the record turns, notes rise, and the bars for bass, mid and
-  // high follow the sound.
-  music(r, x, y, { music, now }) {
+  // A record player on a small cabinet. When it is on, the record turns, and the bars for bass, mid and high follow
+  // the sound.
+  music(r, x, y, { player: { power, angle, levels } }) {
     x += 9; // against the wall on the right
     y += 16; // it stands on the front one of its two rows
     r('#5b3622', x, y - 1, 22, 14);
@@ -99,32 +99,20 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#3a2218', x + 18, y + 13, 3, 2);
     r('#120d18', x + 5, y + 2, 12, 9);
     for (let i = 0; i < 3; i++) {
-      const height = music ? 1 + Math.round(music[i] * 6) : 1;
-      r(music ? '#6ff2d0' : '#3d4a4c', x + 7 + i * 3, y + 10 - height, 2, height);
+      const height = 1 + Math.round(levels[i] * 6);
+      r(mix('#3d4a4c', '#6ff2d0', Math.min(1, power * 2)), x + 7 + i * 3, y + 10 - height, 2, height);
     }
 
     r('#94603a', x, y - 12, 22, 7);
     r('#5b3622', x, y - 5, 22, 3);
     [7, 11, 13, 11, 7].forEach((width, i) => r('#17131f', x + 8 - Math.floor(width / 2), y - 11 + i, width, 1));
     for (const turn of [0, Math.PI]) {
-      const angle = (music ? now / 260 : 0.6) + turn;
-      r('#5a5270', x + 7 + Math.round(Math.cos(angle) * 4), y - 9 + Math.round(Math.sin(angle) * 1.6), 2, 1);
+      r('#5a5270', x + 7 + Math.round(Math.cos(angle + turn) * 4), y - 9 + Math.round(Math.sin(angle + turn) * 1.6), 2, 1);
     }
     r('#e2574f', x + 7, y - 10, 3, 3);
-    r('#ffe3c0', x + 8 + (music ? Math.floor(now / 200) % 2 : 0), y - 9, 1, 1);
-    // The arm lies on the record, or beside it.
+    r('#ffe3c0', x + 8 + (Math.cos(angle) < 0 ? 1 : 0), y - 9, 1, 1);
     r('#d8dce6', x + 18, y - 12, 2, 2);
-    if (music) for (let i = 0; i < 5; i++) r('#d8dce6', x + 17 - i, y - 11 + Math.floor(i / 2), 1, 1);
-    else r('#d8dce6', x + 18, y - 10, 1, 4);
-
-    if (music) for (let i = 0; i < 3; i++) {
-      const t = (now / 2600 + i / 3) % 1;
-      const nx = Math.round(x + 2 + i * 7 + Math.sin(t * 7 + i) * 2), ny = Math.round(y - 17 - t * 18);
-      const color = `rgba(${['255,224,138', '255,158,190', '140,226,255'][i]},${1 - t * t})`;
-      r(color, nx, ny, 2, 2);
-      r(color, nx + 2, ny - 4, 1, 6);
-      r(color, nx + 3, ny - 4, 2, 1);
-    }
+    for (const [ax, ay] of armAt(power)) r('#d8dce6', x + ax, y + ay, 1, 1);
   },
   desk(r, x, y) {
     r('#5b3622', x + 1, y + 2, 4, 13);

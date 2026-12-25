@@ -20,7 +20,7 @@ describe('clocks', () => {
     }
   });
   it('shines only when the clock has a light', () => {
-    const colors = (id: ClockId) => lightingAt(skyAt(at(22)), { x: 0, y: 0 }, 0, true, false, undefined, id).glows.filter(g => g.x === CLOCK_X).map(g => g.color);
+    const colors = (id: ClockId) => lightingAt(skyAt(at(22)), { x: 0, y: 0 }, 0, true, 0, undefined, id).glows.filter(g => g.x === CLOCK_X).map(g => g.color);
     expect(colors('neon')).toContain('255,110,200');
     expect(colors('digital')).toContain('111,242,208');
     expect(colors('cuckoo').length).toBe(colors('neon').length - 1);

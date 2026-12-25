@@ -96,8 +96,9 @@ export interface Lighting {
   dust: Box[];
 }
 
+// `music` is the power of the record player.
 export function lightingAt(
-  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky), clock: ClockId = 'digital',
+  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = 0, lights = lightsAt(sky), clock: ClockId = 'digital',
 ): Lighting {
   const time = calm ? 0 : now;
   const sun = 1 - 0.85 * coverOf(sky.weather);
@@ -106,7 +107,7 @@ export function lightingAt(
   const lamps = [
     ...LAMPS,
     ...(clockColor ? [{ x: CLOCK_X, y: CLOCK_Y, radius: 24, color: clockColor, light: 0.4, glow: 0.3, always: 0.4 }] : []),
-    ...(music ? [MUSIC_LAMP] : []),
+    ...(music ? [{ ...MUSIC_LAMP, light: MUSIC_LAMP.light * music, glow: MUSIC_LAMP.glow * music }] : []),
   ];
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {

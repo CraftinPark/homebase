@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -196,6 +196,30 @@ describe('music', () => {
   });
 });
 
+describe('record player', () => {
+  const run = (from: ReturnType<typeof playerAt>, on: boolean, ms: number) => {
+    let player = from;
+    for (let t = 0; t < ms; t += 16) player = stepPlayer(player, on, [0, 0, 0], 16, false);
+    return player;
+  };
+  it('starts and stops gradually, also when switched halfway', () => {
+    const half = run(playerAt(false), true, 700);
+    expect(half.power).toBeCloseTo(0.5, 1);
+    expect(armAt(half.power)).not.toEqual(armAt(0));
+    expect(armAt(half.power)).not.toEqual(armAt(1));
+    expect(run(half, false, 100).power).toBeLessThan(half.power);
+    expect(run(half, true, 3000).power).toBe(1);
+    const stopped = run(half, false, 3000);
+    expect(stopped.power).toBe(0);
+    expect(run(stopped, false, 500).angle).toBe(stopped.angle);
+  });
+  it('switches at once and stays still for calm', () => {
+    const on = stepPlayer(playerAt(false), true, [0, 0, 0], 16, true);
+    expect(on.power).toBe(1);
+    expect(stepPlayer(on, true, [0, 0, 0], 500, true)).toEqual(on);
+  });
+});
+
 describe('world', () => {
   let now = 0;
   function walk(w: Walker, ms = 10_000) {
@@ -246,7 +270,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(), lights: lightsAt(skyAt(new Date())),
-        books: roomBooks([]), room: emptyData().room, music: [1, 0.5, 0], now: 0, calm: false,
+        books: roomBooks([]), room: emptyData().room, player: { ...playerAt(true), levels: [1, 0.5, 0] }, now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -286,7 +310,7 @@ describe('world', () => {
     const sky = skyAt(new Date()), lamp = THINGS.find(t => t.name === 'lamp')!;
     const sceneWith = (x: number, y: number) => ({
       hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), room: emptyData().room,
-      music: null, lights: lightsAt(sky), now: 0, calm: true,
+      player: playerAt(false), lights: lightsAt(sky), now: 0, calm: true,
     });
     const tintWith = (x: number, y: number) => {
       const tint: string[] = [];
@@ -309,7 +333,7 @@ describe('world', () => {
         const light = (on: boolean) => {
           const lights = lightsAt(sky, { [name]: on });
           expect(lights[name] > 0).toBe(on);
-          return lightingAt(sky, { x: 0, y: 0 }, 0, true, false, lights);
+          return lightingAt(sky, { x: 0, y: 0 }, 0, true, 0, lights);
         };
         expect(light(true)).not.toEqual(light(false));
         expect(THINGS.some(t => t.opens === name)).toBe(true);
@@ -319,7 +343,7 @@ describe('world', () => {
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
     const brightness = (hour: number, ceiling: boolean) => {
       const sky = skyAt(new Date(2026, 0, 1, hour));
-      const { ambient } = lightingAt(sky, { x: 0, y: 0 }, 0, true, false, lightsAt(sky, { ceiling }));
+      const { ambient } = lightingAt(sky, { x: 0, y: 0 }, 0, true, 0, lightsAt(sky, { ceiling }));
       return [1, 3, 5].reduce((sum, i) => sum + parseInt(ambient.slice(i, i + 2), 16), 0) / 765;
     };
     for (let hour = 0; hour < 24; hour++) {

@@ -6,7 +6,9 @@ const AHEAD = 2.5; // seconds scheduled in advance, because timers are slow in a
 
 let context: AudioContext | null = null;
 let noise: AudioBuffer, crackle: AudioBuffer, room: AudioBuffer;
-let playing: { stop(): void; levels(): Levels } | null = null;
+interface Session { stop(): void; levels(): Levels }
+let playing: Session | null = null;
+let sounding: Session | null = null; // the last one started, until it has faded out
 let suspendTimer = 0;
 const listeners = new Set<() => void>();
 
@@ -38,18 +40,22 @@ function prepareMusic() {
 function start() {
   prepareMusic();
   const c = context!;
-  const out = c.createGain();
-  out.gain.setValueAtTime(0, c.currentTime);
-  out.gain.linearRampToValueAtTime(VOLUME, c.currentTime + 1.2);
+  // The needle lands first, and then the music slowly gets louder. Stopping has its own gain, because it can come
+  // while the first one is still rising.
+  const rise = c.createGain(), fall = c.createGain(), out = c.createGain();
+  rise.gain.setValueAtTime(0, c.currentTime);
+  rise.gain.setValueAtTime(0, c.currentTime + 0.7);
+  rise.gain.linearRampToValueAtTime(1, c.currentTime + 3.2);
+  out.gain.value = VOLUME;
   const limit = c.createDynamicsCompressor();
   const soft = c.createBiquadFilter(); // the muffled sound of an old record
   soft.type = 'lowpass';
   soft.frequency.value = 3400;
-  soft.connect(limit).connect(out).connect(c.destination);
+  soft.connect(limit).connect(rise).connect(fall).connect(out).connect(c.destination);
   const meter = c.createAnalyser();
   meter.fftSize = 2048;
   meter.smoothingTimeConstant = 0.6;
-  limit.connect(meter);
+  fall.connect(meter);
   const spectrum = new Float32Array(meter.frequencyBinCount);
   const echo = c.createConvolver(), echoLevel = c.createGain();
   echo.buffer = room;
@@ -116,7 +122,7 @@ function start() {
     }
   }
 
-  let bar = 0, barAt = c.currentTime + 0.15;
+  let bar = 0, barAt = c.currentTime + 1.2;
   function schedule() {
     // After a long pause, such as a sleeping laptop, go on from now.
     if (barAt < c.currentTime) barAt = c.currentTime + 0.1;
@@ -129,29 +135,31 @@ function start() {
   schedule();
   const timer = window.setInterval(schedule, 500);
 
-  return {
+  const session: Session = {
     levels() {
       meter.getFloatFrequencyData(spectrum);
       return levelsOf(spectrum, c.sampleRate / meter.fftSize);
     },
     stop() {
       clearInterval(timer);
-      out.gain.cancelScheduledValues(c.currentTime);
-      out.gain.setTargetAtTime(0, c.currentTime, 0.12);
-      suspendTimer = window.setTimeout(() => { if (!playing) c.suspend(); }, 1200);
+      fall.gain.setTargetAtTime(0, c.currentTime, 0.4);
+      suspendTimer = window.setTimeout(() => { if (!playing) c.suspend(); }, 2700);
       setTimeout(() => {
         out.disconnect();
         drift.stop();
         record.stop();
-      }, 1000);
+        if (sounding === session) sounding = null;
+      }, 2500);
     },
   };
+  sounding = session;
+  return session;
 }
 
 export const isPlaying = () => playing !== null;
 
-// How loud the parts of the playing sound are right now, or null when the music is off.
-export const musicLevels = () => playing?.levels() ?? null;
+// How loud the parts of the sound are right now, also while it fades out.
+export const musicLevels = (): Levels => sounding?.levels() ?? [0, 0, 0];
 
 export function toggleMusic() {
   if (playing) {

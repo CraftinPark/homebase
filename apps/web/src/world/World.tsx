@@ -1,5 +1,6 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, roomBooks, skyAt, thingAt, topOf,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  skyAt, stepPlayer, thingAt, topOf,
   type Data, type Dir, type Thing, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
@@ -51,6 +52,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let named: Thing | null = null; // the object whose name shows
   let onLabel = false, lastNamed = 0; // whether the mouse is on the label, and when it was last on it or its object
   let lastFrame = 0;
+  let player = playerAt(isPlaying());
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
@@ -103,6 +105,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }
 
   function loop(now: number) {
+    const passed = lastFrame && now - lastFrame;
+    lastFrame = now;
     fit();
     const before = walker.view(now);
     if (pointer && !pointer.direct && now - pointer.since > HOLD_MS) {
@@ -128,9 +132,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    const scene = { hero, sky, date, books: booksShown(), room: store.get().room, music: musicLevels(), lights, now, calm };
+    player = stepPlayer(player, isPlaying(), musicLevels(), passed, calm);
+    const scene = { hero, sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
-    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights, scene.room.clock));
+    drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
     const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
@@ -145,8 +150,6 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
         onTip({ use: toName.opens, x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100 });
       } else onTip(null);
     }
-    const passed = now - lastFrame;
-    lastFrame = now;
     for (const [thing, shown] of tints) {
       const next = thing === hovered ? Math.min(1, shown + passed / TINT_IN_MS) : shown - passed / TINT_OUT_MS;
       if (next <= 0) {

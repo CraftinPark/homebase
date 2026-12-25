@@ -17,6 +17,7 @@ export * from './room/scenery';
 export * from './room/world';
 export * from './room/walker';
 export * from './room/light';
+export * from './room/player';
 export * from './room/scene';
 export { COLORS } from './room/hero';
 export { paintOutside } from './room/sprites';

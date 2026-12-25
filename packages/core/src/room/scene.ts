@@ -2,6 +2,7 @@ import { paintClock } from './clocks';
 import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
+import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
@@ -17,7 +18,7 @@ export interface Scene {
   date: Date;
   books: RoomBooks;
   room: RoomStyle;
-  music: Levels | null; // what the record player plays, or null when it is off
+  player: RecordPlayer;
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
@@ -35,7 +36,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, books, room, music, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, books, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, date, calm ? 0 : now);
@@ -45,7 +46,9 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
     base: (o.row + o.h) * TILE,
-    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, lights, music: calm && music ? STILL : music, now: calm ? 0 : now }),
+    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, {
+      books, lights, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
+    }),
   }));
   items.push({
     base: hero.y + TILE,
@@ -60,13 +63,13 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
 type Pixels = Map<string, [number, number]>;
 const pixelKey = (x: number, y: number) => `${x},${y}`;
 
-// The pixels of an object, without its shadows and notes.
-function shapeOf(thing: Thing, { books, lights, music, now }: Scene): Pixels {
+// The pixels of an object, without its shadows.
+function shapeOf(thing: Thing, { books, lights, player, now }: Scene): Pixels {
   const shape: Pixels = new Map();
   furniture[thing.name]((color, x, y, w, h) => {
     if (color.startsWith('rgba')) return;
     for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(pixelKey(px, py), [px, py]);
-  }, thing.col * TILE, thing.row * TILE, { books, lights, music, now });
+  }, thing.col * TILE, thing.row * TILE, { books, lights, player, now });
   return shape;
 }
 

@@ -8,6 +8,7 @@ import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
 import { pets, savePets } from '../pets';
+import { tick } from '../phone';
 import { store } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -36,6 +37,7 @@ const isDirect = (use: Use) => use === 'music' || isLight(use);
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
 function act(use: Use) {
+  tick();
   if (use === 'music') toggleMusic();
   else if (isLight(use)) toggleLight(use);
 }
@@ -118,7 +120,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return use && isDirect(use) ? use : undefined;
   }
 
+  // For the trial only: how fast it is, under the room.
+  let count = 0, spent = 0, counted = performance.now();
+  const speed = box.querySelector('.speed')!;
+
   function loop(now: number) {
+    const started = performance.now();
     const passed = lastFrame && Math.max(0, now - lastFrame); // the first frame's time can be a little later than the second's
     lastFrame = now;
     fit();
@@ -177,6 +184,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       }
       tints.set(thing, next);
       paintTint(painter, thing, scene, TINT * next * next * (3 - 2 * next)); // starts and ends softly
+    }
+    spent += performance.now() - started;
+    if (++count === 60) {
+      speed.textContent = `${(60_000 / (performance.now() - counted)).toFixed(0)} fps, ${(spent / 60).toFixed(1)} ms per frame`;
+      count = spent = 0;
+      counted = performance.now();
     }
     frameId = requestAnimationFrame(loop);
   }
@@ -282,6 +295,7 @@ export function World() {
           <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
         )}
       </p>
+      <small className="speed muted" />
       <Shop />
     </div>
   );

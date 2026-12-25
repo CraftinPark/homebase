@@ -1,6 +1,6 @@
 import {
   LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintOutline, paintWorld, roomBooks, skyAt, thingAt,
-  type Data, type Dir, type Use,
+  type Data, type Dir, type Thing, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
@@ -13,6 +13,7 @@ const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72; // kept free for the text below the room
+const OUTLINE_IN_MS = 250, OUTLINE_OUT_MS = 400; // how long an outline takes to appear and to fade
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
@@ -37,6 +38,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
+  const outlines = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
+  let lastFrame = 0;
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
@@ -110,7 +113,18 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
     const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
-    if (hovered && hovered.opens) paintOutline(painter, hovered, scene);
+    if (hovered && hovered.opens && !outlines.has(hovered)) outlines.set(hovered, 0);
+    const passed = now - lastFrame;
+    lastFrame = now;
+    for (const [thing, shown] of outlines) {
+      const next = thing === hovered ? Math.min(1, shown + passed / OUTLINE_IN_MS) : shown - passed / OUTLINE_OUT_MS;
+      if (next <= 0) {
+        outlines.delete(thing);
+        continue;
+      }
+      outlines.set(thing, next);
+      paintOutline(painter, thing, scene, next * next * (3 - 2 * next)); // starts and ends softly
+    }
     frameId = requestAnimationFrame(loop);
   }
 

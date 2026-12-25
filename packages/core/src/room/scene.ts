@@ -64,8 +64,8 @@ export function paintWorld(p: Painter, { hero, sky, date, books, music, lights, 
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 
-// A line around the shape of an object. Paint it after the light, so that it is as bright at night.
-export function paintOutline({ rect }: Painter, thing: Thing, { hero, books, lights, music, now, calm }: Scene) {
+// A line around the shape of an object, as strong as `alpha` from 0 to 1. Paint it after the light, so that it is as bright at night.
+export function paintOutline({ rect }: Painter, thing: Thing, { hero, books, lights, music, now, calm }: Scene, alpha = 1) {
   const key = (x: number, y: number) => `${x},${y}`;
   const shape = new Map<string, [number, number]>(), inFront = new Set<string>();
   furniture[thing.name]((color, x, y, w, h) => {
@@ -87,5 +87,5 @@ export function paintOutline({ rect }: Painter, thing: Thing, { hero, books, lig
     const k = key(px, py);
     if (!shape.has(k) && !inFront.has(k)) line.set(k, [px, py]);
   }
-  for (const [x, y] of line.values()) rect('#ffe08a', x, y, 1, 1);
+  for (const [x, y] of line.values()) rect(`rgba(255,224,138,${alpha})`, x, y, 1, 1);
 }

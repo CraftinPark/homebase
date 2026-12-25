@@ -1,4 +1,3 @@
-import { MACROS, type DietDay } from '../diet';
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import type { Levels } from '../music';
 import { mix, type Lights, type Sky } from './light';
@@ -20,21 +19,6 @@ const DIGITS = [
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
 
-const LETTERS = { protein: '111101111100100', carbs: '111100100100111', fat: '111100110100100' };
-
-function paintGlyph(r: Rect, bits: string, x: number, y: number, color: string, size: number) {
-  [...bits].forEach((bit, n) => {
-    if (bit === '1') r(color, x + n % 3 * size, y + Math.floor(n / 3) * size, size, size);
-  });
-}
-
-// A space leaves the place of a digit empty.
-function paintDigits(r: Rect, text: string, x: number, y: number, color: string, size: number) {
-  [...text].forEach((d, i) => {
-    if (d !== ' ') paintGlyph(r, DIGITS[Number(d)], x + i * (3 * size + 1), y, color, size);
-  });
-}
-
 function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   for (const b of books) {
     const x = left + b.x, top = bottom - b.h;
@@ -54,7 +38,6 @@ function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
   books: RoomBooks;
-  diet: DietDay;
   music: Levels | null;
   lights: Lights;
   now: number;
@@ -191,22 +174,30 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
   },
-  // Today's calories in large digits with the target next to them, and a bar for each macro. Over the target is orange.
-  display(r, x, y, { diet: { eaten, target } }) {
-    const left = x + 6, top = y - 21;
-    r('#1d1830', left, top, 52, 34);
-    r('#0c0a16', left + 1, top + 1, 50, 32);
-    const over = target !== null && target.kcal > 0 && eaten.kcal > target.kcal;
-    const number = (n: number) => String(Math.min(9999, Math.round(n))).padStart(4);
-    paintDigits(r, number(eaten.kcal), left + 3, top + 3, over ? '#ffa45c' : '#6ff2d0', 2);
-    if (target?.kcal) paintDigits(r, number(target.kcal), left + 35, top + 8, '#5a8f8a', 1);
-    MACROS.forEach(({ id }, i) => {
-      const by = top + 15 + i * 6, color = ['#ff7fae', '#ffd76a', '#7ab8ff'][i];
-      paintGlyph(r, LETTERS[id], left + 3, by, color, 1);
-      r('#2a2740', left + 8, by + 1, 41, 3);
-      const goal = target?.[id] ?? 0;
-      if (goal > 0) r(eaten[id] > goal ? '#ffa45c' : color, left + 8, by + 1, Math.round(Math.min(1, eaten[id] / goal) * 41), 3);
-    });
+  // A small retro fridge. The light on its door is painted off here; light.ts turns it on.
+  fridge(r, x, y) {
+    r('#2b2440', x + 5, y + 13, 3, 2);
+    r('#2b2440', x + 24, y + 13, 3, 2);
+    r('#4f8f8c', x + 3, y - 26, 26, 39);
+    r('#4f8f8c', x + 4, y - 27, 24, 1);
+    r('#a5dcd3', x + 4, y - 26, 24, 2); // its top
+    r('#7cc4bb', x + 4, y - 24, 23, 11); // the freezer's door
+    r('#7cc4bb', x + 4, y - 11, 23, 23);
+    r('#a5dcd3', x + 4, y - 24, 1, 11);
+    r('#a5dcd3', x + 4, y - 11, 1, 23);
+    r('#3a6d6b', x + 4, y - 13, 24, 2);
+    for (const [hy, height] of [[-21, 6], [-8, 9]]) {
+      r('#e8eef2', x + 7, y + hy, 1, height);
+      r('#8f96a6', x + 8, y + hy, 1, height);
+    }
+    r('#3a6d6b', x + 17, y - 16, 4, 4);
+    r('#2b4a4a', x + 18, y - 15, 2, 2);
+    // A note and two magnets.
+    r('#f4eadb', x + 14, y - 6, 7, 8);
+    r('#e2574f', x + 17, y - 7, 2, 2);
+    r('#b9a98f', x + 15, y - 3, 5, 1);
+    r('#b9a98f', x + 15, y - 1, 4, 1);
+    r('#ffd76a', x + 23, y - 4, 2, 2);
   },
   plant(r, x, y) {
     r('#4e8a4a', x + 2, y - 9, 12, 12);

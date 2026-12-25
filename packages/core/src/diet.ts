@@ -46,9 +46,13 @@ export const totalOf = (foods: Nutrition[]): Nutrition => foods.reduce<Nutrition
   fat: round(sum.fat + f.fat),
 }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
-// What was eaten on a day, and the target for it.
-export interface DietDay { eaten: Nutrition; target: Nutrition | null }
-export const dietDay = (data: Data, date: string): DietDay => ({ eaten: totalOf(foodsOn(data.foods, date)), target: data.dietTarget });
+// The light on the fridge: off until something is logged that day, then green, and orange over the calorie target.
+export type FridgeLight = 'off' | 'green' | 'orange';
+export function fridgeLight(data: Data, date: string): FridgeLight {
+  const foods = foodsOn(data.foods, date), target = data.dietTarget?.kcal ?? 0;
+  if (foods.length === 0) return 'off';
+  return target > 0 && totalOf(foods).kcal > target ? 'orange' : 'green';
+}
 
 export interface KnownFood extends Nutrition { name: string; servings: number; count: number }
 

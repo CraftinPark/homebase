@@ -1,6 +1,6 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, dietDay, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, today, usableThings,
-  type Data, type Dir, type Scene, type Use,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, fridgeLight, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, today, usableThings,
+  type Data, type Dir, type FridgeLight, type RoomBooks, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
@@ -39,13 +39,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
-  // What the bookshelves and the calorie display show, worked out again only when the data or the day changes.
-  let data: Data | null = null, day = '', shown: Pick<Scene, 'books' | 'diet'>;
+  // What the bookshelves and the fridge's light show, worked out again only when the data or the day changes.
+  let data: Data | null = null, day = '', shown: { books: RoomBooks; fridge: FridgeLight };
   function fromData(date: Date) {
     if (data !== store.get() || day !== today(date)) {
       data = store.get();
       day = today(date);
-      shown = { books: roomBooks(data.books), diet: dietDay(data, day) };
+      shown = { books: roomBooks(data.books), fridge: fridgeLight(data, day) };
     }
     return shown;
   }
@@ -100,8 +100,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, ...fromData(date), music: musicLevels(), lights, now, calm });
-    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
+    const { books, fridge } = fromData(date);
+    paintWorld(painter, { hero, sky, date, books, music: musicLevels(), lights, now, calm });
+    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights, fridge));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }
@@ -174,7 +175,7 @@ export function World() {
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf and a book table for Books, a calorie display for Health, a record player for music, a computer for Data, and lamps and switches for the lights. The links above open them too." />
+        aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and switches for the lights. The links above open them too." />
       <p>
         {near ? (
           <button type="button" onClick={() => act(near)}>

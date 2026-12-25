@@ -1,0 +1,13 @@
+{
+  "name": "homebase",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "npm run dev -w @homebase/web",
+    "build": "npm run build -w @homebase/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w @homebase/core"
+  }
+}

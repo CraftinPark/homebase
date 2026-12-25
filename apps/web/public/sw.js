@@ -1,11 +1,15 @@
 // Network first, so updates show up at once; the cache is only for offline use.
-const CACHE = 'homebase-v2';
-const FILES = ['./', 'index.html', 'icon.svg', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/dom.js', 'js/store.js', 'js/sprites.js', 'js/light.js', 'js/room.js', 'js/books.js', 'js/health.js'];
+const CACHE = 'homebase-v3';
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
-});
+// The built files have hashes in their names, so find them in the page itself.
+async function saveAll() {
+  const cache = await caches.open(CACHE);
+  const html = await (await fetch('./', { cache: 'no-cache' })).text();
+  const files = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+  await cache.addAll(['./', ...files]);
+}
+
+self.addEventListener('install', e => e.waitUntil(saveAll()));
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>

@@ -9,9 +9,10 @@
   --star: #fbb315;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+[hidden] { display: none !important; }
+html, body, #root { margin: 0; height: 100%; }
+#root { display: flex; flex-direction: column; }
 body {
-  display: flex; flex-direction: column;
   background: var(--bg); color: var(--text);
   font: 16px/1.4 ui-monospace, Menlo, Consolas, monospace;
 }
@@ -58,3 +59,4 @@ table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 td, th { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); font-weight: normal; }
 summary { cursor: pointer; margin-top: 12px; color: var(--muted); }
 footer { margin-top: 40px; }
+form.goal { margin-top: 12px; }

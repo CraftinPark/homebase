@@ -1,5 +1,5 @@
 import { PAGES, type Page } from '@homebase/core';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { currentPage, onPageChange, openPage, pageHref } from './navigation';
 import { toggleMusic, usePlaying } from './music';
 import { BooksPage } from './pages/BooksPage';
@@ -11,10 +11,20 @@ const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
   home: World, books: BooksPage, health: HealthPage, data: DataPage,
 };
 
+const FADE_LIMIT_MS = 700; // the page changes by then, even if the browser never says that the fade ended
+
 export function App() {
   const page = useSyncExternalStore(onPageChange, currentPage);
   const playing = usePlaying();
-  const PageComponent = PAGE_COMPONENTS[page];
+  // The page changes behind a black curtain: it closes, the new page takes the old one's place, and it opens again.
+  const [shown, setShown] = useState(page);
+  const PageComponent = PAGE_COMPONENTS[shown];
+  useEffect(() => {
+    if (page === shown) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => setShown(page), calm ? 0 : FADE_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [page, shown]);
 
   // Escape goes back to the room, unless it closes a dialog or leaves a field.
   useEffect(() => {
@@ -35,7 +45,10 @@ export function App() {
         ))}
         {playing && <button type="button" onClick={toggleMusic} aria-label="Turn the music off" title="Turn the music off">♫ ■</button>}
       </nav>
-      <main key={page} className={page}><PageComponent /></main>
+      <div className="stage">
+        <main key={shown} className={shown}><PageComponent /></main>
+        <div className={page === shown ? 'curtain' : 'curtain closed'} onTransitionEnd={() => setShown(page)} />
+      </div>
     </>
   );
 }

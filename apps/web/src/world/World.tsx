@@ -1,15 +1,15 @@
 import {
-  DIRS, LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
   stepPlayer, thingAt, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
+import { currentPage, openPage } from '../navigation';
 import { store } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
-import { comeBack, enter } from './doorway';
 import { Shop } from './Shop';
 import { ThingName, type Tip } from './ThingName';
 
@@ -25,6 +25,9 @@ const KEYS: Record<string, Dir> = {
 };
 
 const TIP_STAYS_MS = 300; // time to move the mouse from the record player to its label, which is a button
+
+// The room is still there while it fades to black, but can't be used any more.
+const isLeaving = () => currentPage() !== 'home';
 
 // Lights and music are used from anywhere, without walking to them.
 const isDirect = (use: Use) => use === 'music' || isLight(use);
@@ -63,7 +66,6 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let player = playerAt(isPlaying());
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
-  let stopEntering: (() => void) | null = null; // set while a page opens
 
   // What the bookshelves show, worked out again only when the data changes.
   let data: Data | null = null, books = roomBooks([]);
@@ -77,16 +79,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
   // Uses the object in front of the hero.
   function open(use: Use) {
-    if (stopEntering) return;
+    if (isLeaving()) return;
     letGo();
-    if (isDirect(use)) {
+    if (use === 'music' || isLight(use)) {
       act(use);
       return;
     }
-    const { x, y, dir } = walker.view(performance.now());
-    const [dx, dy] = DIRS[dir];
-    const thing = thingAt(Math.round(x / TILE) + dx, Math.round(y / TILE) + dy);
-    stopEntering = enter(thing?.opens === use ? thing : THINGS.find(t => t.opens === use)!, box, canvas, EDGE);
+    openPage(use);
   }
 
   // The whole room is always visible, and only the hero moves.
@@ -154,7 +153,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const scene = { hero, sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
-    const hovered = mouse && !stopEntering && !pointer?.steering && thingUnder(mouse.x, mouse.y);
+    const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
     if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
@@ -180,7 +179,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const listeners = new AbortController();
   const { signal } = listeners;
   canvas.addEventListener('pointerdown', e => {
-    if (pointer || stopEntering || e.button !== 0) return;
+    if (pointer || isLeaving() || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, direct: directUnder(e.clientX, e.clientY) };
   }, { signal });
@@ -214,7 +213,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
-    if (stopEntering || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
       e.preventDefault();
@@ -231,11 +230,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }, { signal });
 
   loop(performance.now()); // at once, so that the page never shows without the room
-  comeBack(canvas, EDGE);
   return {
     open,
     stop() {
-      stopEntering?.();
       cancelAnimationFrame(frameId);
       listeners.abort();
       walker.stop();
@@ -265,8 +262,8 @@ export function World() {
   return (
     <div className="world" ref={box}>
       <div className="room">
-        <div className="view"><canvas ref={canvas} role="img"
-          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, and lamps and a switch for the lights. The links above open them too." /></div>
+        <canvas ref={canvas} role="img"
+          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, and lamps and a switch for the lights. The links above open them too." />
         {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
       </div>
       <p>

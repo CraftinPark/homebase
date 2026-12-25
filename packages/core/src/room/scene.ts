@@ -8,6 +8,7 @@ import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
 import { paintShadows } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
+import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
 import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
 
@@ -15,6 +16,7 @@ export type { Painter } from './sprites';
 
 export interface Scene {
   hero: HeroView;
+  pets: Figure[];
   sky: Sky;
   date: Date;
   books: RoomBooks;
@@ -37,7 +39,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, books, room, player, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
@@ -59,6 +61,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, player, l
       paintHero(p, { ...hero, now, calm });
     },
   });
+  for (const { base, paint } of pets) items.push({ base, paint: () => paint(p) });
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 
@@ -83,18 +86,19 @@ export function topOf(thing: Thing, scene: Scene) {
 
 // A warm tint over an object, as strong as `alpha` from 0 to 1. Paint it after the light, so that it also shows at night.
 export function paintTint({ rect }: Painter, thing: Thing, scene: Scene, alpha: number) {
-  const { hero, now, calm } = scene;
+  const { hero, pets, now, calm } = scene;
   const shape = shapeOf(thing, scene);
-  if (hero.y + TILE > (thing.row + thing.h) * TILE) {
-    // Not over the hero in front of it.
-    paintHero({
-      rect: () => {},
-      sprite: (image, x, y, from, to) => {
-        for (let row = from; row < to; row++) [...image[row]].forEach((letter, i) => {
-          if (letter !== '.') shape.delete(pixelKey(Math.round(x) + i, Math.round(y) + row));
-        });
-      },
-    }, { ...hero, now, calm });
-  }
+  // Not over the hero or a pet in front of it.
+  const cutOut: Painter = {
+    rect: () => {},
+    sprite: (image, x, y, from, to) => {
+      for (let row = from; row < to; row++) [...image[row]].forEach((letter, i) => {
+        if (letter !== '.') shape.delete(pixelKey(Math.round(x) + i, Math.round(y) + row));
+      });
+    },
+  };
+  const base = (thing.row + thing.h) * TILE;
+  if (hero.y + TILE > base) paintHero(cutOut, { ...hero, now, calm });
+  for (const pet of pets) if (pet.base > base) pet.paint(cutOut);
   for (const [x, y] of shape.values()) rect(`rgba(255,214,120,${alpha})`, x, y, 1, 1);
 }

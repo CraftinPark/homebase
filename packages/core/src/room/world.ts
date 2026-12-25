@@ -49,7 +49,9 @@ export const dirTo = (c: number, r: number, thing: Thing) =>
   DIR_NAMES.find(d => thingAt(c + DIRS[d][0], r + DIRS[d][1]) === thing);
 
 // The shortest way to a tile for which isGoal is true, or null.
-export function findPath(col: number, row: number, isGoal: (c: number, r: number) => boolean): Dir[] | null {
+export function findPath(
+  col: number, row: number, isGoal: (c: number, r: number) => boolean, isFree: (c: number, r: number) => boolean = walkable,
+): Dir[] | null {
   const seen = new Set([`${col},${row}`]);
   const queue: { c: number; r: number; path: Dir[] }[] = [{ c: col, r: row, path: [] }];
   for (const { c, r, path } of queue) {
@@ -57,7 +59,7 @@ export function findPath(col: number, row: number, isGoal: (c: number, r: number
     for (const dir of DIR_NAMES) {
       const nc = c + DIRS[dir][0], nr = r + DIRS[dir][1];
       const key = `${nc},${nr}`;
-      if (seen.has(key) || !walkable(nc, nr)) continue;
+      if (seen.has(key) || !isFree(nc, nr)) continue;
       seen.add(key);
       queue.push({ c: nc, r: nr, path: [...path, dir] });
     }

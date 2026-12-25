@@ -1,3 +1,4 @@
+import { drawing, mirror } from './drawing';
 import type { Painter, Sprite } from './sprites';
 import type { Dir } from './world';
 
@@ -5,6 +6,8 @@ import type { Dir } from './world';
 // trousers and white sneakers. One letter is one pixel; the outline is added around the drawing.
 export const COLORS: Record<string, string> = {
   o: '#131118', h: '#29232c', H: '#4a404d', s: '#f8d6b8', e: '#241a20', b: '#f0a898', m: '#c77f70',
+  // The cat's fur, its stripes, its shaded side, and its nose and ears.
+  g: '#a3a7ba', r: '#747891', f: '#868aa1', n: '#eba0a6',
   k: '#50535d', K: '#686c78', d: '#3c3f49', p: '#282933', q: '#1c1c24', w: '#f4f1ea', v: '#b5b1ad',
 };
 
@@ -29,18 +32,6 @@ const HERO_ABOVE_TILE = H - 16;
 
 interface Pose { walk: number | null; sink: number; blink: boolean } // walk: from 0 to 1, or null to stand
 
-function drawing() {
-  const cells = Array.from({ length: H }, () => Array<string>(W).fill('.'));
-  const filled = (x: number, y: number) => (cells[y]?.[x] ?? '.') !== '.';
-  return {
-    stamp(rows: Sprite, x: number, y: number) {
-      rows.forEach((row, dy) => [...row].forEach((color, dx) => { if (color !== '.') cells[y + dy][x + dx] = color; }));
-    },
-    outlined: (): Sprite => cells.map((row, y) => row.map((color, x) => (color === '.'
-      && (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) ? 'o' : color)).join('')),
-  };
-}
-
 const TURN = Math.PI * 2;
 // The body hops up as one leg passes the other; the head follows a moment later, which makes the walk soft.
 const hop = (walk: number | null) => (walk !== null && Math.abs(Math.sin(walk * TURN)) > 0.7 ? 1 : 0);
@@ -48,7 +39,7 @@ const head = (dir: keyof typeof HEADS, blink: boolean): Sprite =>
   (blink ? HEADS[dir].map((row, y) => (y === 6 ? row.replaceAll('e', 's') : row)) : HEADS[dir]);
 
 function draw(dir: keyof typeof HEADS, { walk, sink, blink }: Pose): Sprite {
-  const g = drawing();
+  const g = drawing(W, H);
   const body = BODY - hop(walk) + sink;
   const swing = walk === null ? 0 : Math.cos(walk * TURN); // 1 when the first leg is in front
   const lift = (leg: number) => (walk !== null && (walk + leg / 2) % 1 > 0.55 && (walk + leg / 2) % 1 < 0.95 ? 1 : 0);
@@ -89,7 +80,6 @@ function draw(dir: keyof typeof HEADS, { walk, sink, blink }: Pose): Sprite {
   return g.outlined();
 }
 
-const mirror = (rows: Sprite): Sprite => rows.map(row => [...row].reverse().join(''));
 const sprite = (dir: Dir, pose: Pose) => (dir === 'left' ? mirror(draw('right', pose)) : draw(dir, pose));
 
 // Frame 0 stands; the frames after it are one walk of two steps.

@@ -27,6 +27,9 @@ or hold the mouse button or a finger to keep walking that way. Point at an objec
 opens (lights get a soft tint instead), and click it, or press Space in
 front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.
 
+A cat lives in the room. It wanders, washes itself, naps in the sun, watches the window, climbs the bookcase and comes to see you.
+What all pets have in common is in `packages/core/src/room/pets/pet.ts`, and what a cat does in `cat.ts`.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.12 or later.

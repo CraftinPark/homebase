@@ -1,5 +1,5 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  CAT, LIGHTS, OUTSIDE, PAGES, Pet, THINGS, TILE, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
   stepPlayer, thingAt, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -41,6 +41,7 @@ function act(use: Use) {
 
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
+const pets = [new Pet(CAT)];
 
 // The bookshelf and the table share one name, over the table and beside the shelf.
 function tipFor(use: Use, scene: Scene): Tip {
@@ -138,8 +139,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const hero = walker.view(now);
     if (hero.moving) onWalk();
     // On whole device pixels, so that the hero moves smoothly.
-    hero.x = Math.round(hero.x * scale) / scale;
-    hero.y = Math.round(hero.y * scale) / scale;
+    const snap = (at: number) => Math.round(at * scale) / scale;
+    hero.x = snap(hero.x);
+    hero.y = snap(hero.y);
 
     const date = new Date();
     const sky = localSky(date);
@@ -150,7 +152,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
     player = stepPlayer(player, isPlaying(), musicLevels(), passed, calm);
-    const scene = { hero, sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
+    const around = {
+      hero: { col: walker.col, row: walker.row, dir: walker.dir, moving: hero.moving },
+      sunny: sky.dark < 0.4 && coverOf(sky.weather) < 0.5, dark: sky.dark, music: isPlaying(), lamp: lights.lamp > 0,
+    };
+    pets.forEach(pet => pet.update(now, around, calm));
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
     const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
@@ -263,7 +270,7 @@ export function World() {
     <div className="world" ref={box}>
       <div className="room">
         <canvas ref={canvas} role="img"
-          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, and lamps and a switch for the lights. The links above open them too." />
+          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
         {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
       </div>
       <p>

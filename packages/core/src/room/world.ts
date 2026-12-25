@@ -11,7 +11,7 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 export const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_NAMES = Object.keys(DIRS) as Dir[];
 
-export const START: [number, number] = [9, 7]; // where the hero is at first
+export const START: [number, number] = [7, 7]; // where the hero is at first
 
 export type ThingName =
   | 'shelf' | 'booktable' | 'desk' | 'lamp' | 'bed' | 'plant' | 'chart' | 'music';

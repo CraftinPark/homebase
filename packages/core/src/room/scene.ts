@@ -47,7 +47,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, n
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
   decor.clock(rect, 35, 9, date);
-  decor.rug(rect, 7 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
+  decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({

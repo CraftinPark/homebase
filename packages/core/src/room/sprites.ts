@@ -22,15 +22,9 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   for (const b of books) {
     const x = left + b.x, top = bottom - b.h;
     r(b.base, x, top, b.w, b.h);
-    if (b.cover) {
-      r(b.dark, x, top, 1, b.h);
-      r(b.light, x + 1, top, b.w - 1, 1);
-      r(b.ink, x + 3, top + 3, 3, 3);
-    } else {
-      r(b.light, x, top, 1, b.h);
-      r(b.dark, x + b.w - 1, top, 1, b.h);
-      r(b.ink, x, top + 1, b.w - 1, 1);
-    }
+    r(b.light, x, top, 1, b.h);
+    r(b.dark, x + b.w - 1, top, 1, b.h);
+    r(b.ink, x, top + 1, b.w - 1, 1);
   }
 }
 
@@ -51,17 +45,23 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       paintBooks(r, books.shelf[row], left, bottom);
     }
   },
-  // A low table with a small bookshelf on it.
+  // A low table with books between two bookends, which stand as far apart as the books need.
   booktable(r, x, y, { books }) {
     r('#5b3622', x + 2, y + 2, 4, 13);
     r('#5b3622', x + 42, y + 2, 4, 13);
     r('#7a4a2b', x + 6, y + 2, 36, 3);
     r('#94603a', x, y - 5, 48, 7);
     r('#b57a4c', x, y - 5, 48, 2);
-    r('#5b3622', x + 1, y - 17, 46, 15);
-    r('#7a4a2b', x + 1, y - 17, 46, 1);
-    r('#3a2218', x + 3, y - 15, TINY_ROW, 11);
-    paintBooks(r, books.table, x + 3, y - 4);
+    const last = books.table[books.table.length - 1];
+    const width = last ? last.x + last.w : 8;
+    const left = x + 24 - Math.ceil(width / 2), right = left + width, bottom = y - 4;
+    r('rgba(20,16,30,.3)', left - 5, bottom, width + 10, 1);
+    paintBooks(r, books.table, left, bottom);
+    // Dark iron, stepped down away from the books.
+    for (const [i, height] of [10, 7, 4, 2].entries()) for (const bx of [left - 1 - i, right + i]) {
+      r(i === 0 ? '#1d1830' : '#2f2a42', bx, bottom - height, 1, height);
+      r('#77718f', bx, bottom - height, 1, 1);
+    }
   },
   // A record player on a cabinet with speakers. When it is on, the record turns, the speakers beat and notes rise.
   music(r, x, y, { music, now }) {

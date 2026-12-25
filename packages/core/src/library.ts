@@ -86,13 +86,14 @@ export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {
 };
 
 // A book on the small shelves in the room; x is from the left end of its row.
-export interface TinyBook { x: number; w: number; h: number; cover: boolean; base: string; dark: string; light: string; ink: string }
+export interface TinyBook { x: number; w: number; h: number; base: string; dark: string; light: string; ink: string }
 export const TINY_ROW = 42; // pixels of space in a row
+export const TABLE_ROW = 36; // and between the bookends on the table
 
 // The books in the room, with the same colors and order as the Books page.
 export interface RoomBooks {
   shelf: TinyBook[][]; // the bookcase's three rows, for books read
-  table: TinyBook[]; // the small bookshelf on the table, for books being read, facing you
+  table: TinyBook[]; // between the bookends on the table, a little larger, for books being read
 }
 
 // Books to read are not in the room. What doesn't fit is left out, so the books finished longest ago go first.
@@ -100,18 +101,19 @@ export function roomBooks(books: Book[]): RoomBooks {
   const room: RoomBooks = { shelf: [[], [], []], table: [] };
   for (const { status, books: shelved } of shelves(books)) {
     if (status === 'want') continue;
-    const cover = status === 'reading';
-    const rows = cover ? [room.table] : room.shelf;
+    const onTable = status === 'reading';
+    const rows = onTable ? [room.table] : room.shelf;
+    const space = onTable ? TABLE_ROW : TINY_ROW, larger = onTable ? 1 : 0;
     let row = 0, x = 0;
     for (const book of shelved) {
       const { base, dark, light, ink, width, height } = bookLook(book);
-      const w = cover ? 8 : width > 44 ? 4 : 3;
-      if (x + w > TINY_ROW) {
+      const w = (width > 44 ? 4 : 3) + larger;
+      if (x + w > space) {
         if (++row === rows.length) break;
         x = 0;
       }
-      rows[row].push({ x, w, h: cover ? 9 : 7 + Math.round((height - 136) / 16), cover, base, dark, light, ink });
-      x += cover ? w + 2 : w;
+      rows[row].push({ x, w, h: 7 + Math.round((height - 136) / 16) + larger * 3, base, dark, light, ink });
+      x += w;
     }
   }
   return room;

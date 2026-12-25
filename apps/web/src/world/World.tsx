@@ -1,8 +1,9 @@
 import {
-  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, dietDay, lightingAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, today, usableThings,
+  LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, dietDay, isLight, lightingAt, lightsAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, today, usableThings,
   type Data, type Dir, type Scene, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
+import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
 import { store } from '../store';
@@ -20,7 +21,11 @@ const KEYS: Record<string, Dir> = {
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
-const act = (use: Use) => (use === 'music' ? toggleMusic() : openPage(use));
+function act(use: Use) {
+  if (use === 'music') toggleMusic();
+  else if (isLight(use)) toggleLight(use);
+  else openPage(use);
+}
 
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
@@ -89,13 +94,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
     const date = new Date();
     const sky = skyAt(date);
+    const lights = lightsAt(sky, chosenLights());
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, ...fromData(date), music: musicLevels(), now, calm });
-    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying()));
+    paintWorld(painter, { hero, sky, date, ...fromData(date), music: musicLevels(), lights, now, calm });
+    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }
@@ -161,17 +167,20 @@ export function World() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [walked, setWalked] = useState(false);
   const playing = usePlaying();
+  const lights = useLights();
   const [near, setNear] = useState<Use | null>(null);
   useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
 
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf and a book table for Books, a calorie display for Health, a record player for music and a computer for Data. The links above open them too." />
+        aria-label="Your room, with a bookshelf and a book table for Books, a calorie display for Health, a record player for music, a computer for Data, and lamps and switches for the lights. The links above open them too." />
       <p>
         {near ? (
           <button type="button" onClick={() => act(near)}>
-            {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}` : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
+            {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
+              : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
+              : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
           </button>
         ) : !walked && (
           <span>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things you can use.</span>

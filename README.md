@@ -11,6 +11,8 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
 
 The record player plays lofi music, which the app composes itself.
 
+The lamps and the two switches on the wall turn the lights on and off. Until you do, the lamps go on when it gets dark.
+
 The light, the window and the clock follow the time of day. Walk with the arrow keys or WASD, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Click an object with an arrow over it, or press Space in
 front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.

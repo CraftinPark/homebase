@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietDay, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietDay, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -248,7 +248,7 @@ describe('world', () => {
     for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
-        hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
+        hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(), lights: lightsAt(skyAt(new Date())),
         books: roomBooks([]), diet: dietDay(emptyData(), '2026-12-25'), music: [1, 0.5, 0], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
@@ -261,7 +261,7 @@ describe('world', () => {
   it('opens a tapped object on arrival, once', () => {
     for (const thing of THINGS.filter(t => t.opens)) {
       const w = new Walker();
-      w.tapTile(thing.col, thing.row);
+      w.tapTile(thing.col + Math.floor(thing.w / 2), thing.row);
       const opened = [];
       for (let t = 0; t < 10_000; t += 16) opened.push(w.update(t));
       expect(opened.filter(Boolean)).toEqual([thing.opens]);
@@ -271,6 +271,27 @@ describe('world', () => {
   it('marks the nearest object for each page', () => {
     expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health', 'music']);
     expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
+  });
+  it('turns every light on and off, by day and by night', () => {
+    const names = Object.keys(LIGHTS) as (keyof typeof LIGHTS)[];
+    for (const hour of [0, 12]) {
+      const sky = skyAt(new Date(2026, 0, 1, hour));
+      expect(lightsAt(sky).lamp > 0).toBe(hour === 0);
+      expect(lightsAt(sky).ceiling).toBe(0);
+      for (const name of names) {
+        const light = (on: boolean) => {
+          const lights = lightsAt(sky, { [name]: on });
+          expect(lights[name] > 0).toBe(on);
+          return lightingAt(sky, { x: 0, y: 0 }, 0, true, false, lights);
+        };
+        expect(light(true)).not.toEqual(light(false));
+        expect(THINGS.some(t => t.opens === name)).toBe(true);
+      }
+    }
+  });
+  it('marks a light only when the hero is close', () => {
+    expect(usableThings(7, 7).map(t => t.opens)).not.toContain('lamp');
+    expect(usableThings(13, 7).map(t => t.opens)).toContain('lamp');
   });
   it('can reach every piece of furniture', () => {
     for (const t of THINGS) expect(findPath(...START, (c, r) => dirTo(c, r, t) !== undefined)).not.toBeNull();

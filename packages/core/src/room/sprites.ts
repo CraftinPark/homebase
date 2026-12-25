@@ -1,7 +1,7 @@
 import { MACROS, type DietDay } from '../diet';
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import type { Levels } from '../music';
-import { mix, type Sky } from './light';
+import { mix, type Lights, type Sky } from './light';
 import type { ThingName } from './world';
 
 // Pixel art as text: one letter is one pixel, '.' is transparent. The colors are in hero.ts.
@@ -45,11 +45,18 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   }
 }
 
+function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
+  r('#5f5674', x, y, 4, 7);
+  r('#efe6d2', x, y, 4, 6);
+  r(on ? '#e8a33a' : '#8a8299', x + 1, on ? y + 1 : y + 3, 2, 2);
+}
+
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
   books: RoomBooks;
   diet: DietDay;
   music: Levels | null;
+  lights: Lights;
   now: number;
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
@@ -152,17 +159,29 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#1d1830', x + 20, y - 8, 4, 3);
     r('#d8d4e0', x + 14, y - 4, 15, 3);
     r('#e03c48', x + 4, y - 7, 4, 4);
-    r('#2b2440', x + 38, y - 5, 6, 1);
-    r('#2b2440', x + 41, y - 14, 1, 9);
-    r('#e8b04a', x + 37, y - 18, 7, 4);
-    r('#fff2c0', x + 37, y - 14, 7, 1);
   },
-  lamp(r, x, y) {
+  desklamp(r, x, y, { lights }) {
+    r('#2b2440', x + 6, y - 5, 6, 1);
+    r('#2b2440', x + 9, y - 14, 1, 9);
+    r(lights.desklamp ? '#e8b04a' : '#a87d3a', x + 5, y - 18, 7, 4);
+    r(lights.desklamp ? '#fff2c0' : '#7d6138', x + 5, y - 14, 7, 1);
+  },
+  // The switch for the ceiling light: up is on.
+  switch(r, x, y, { lights }) {
+    paintSwitch(r, x + 1, y, lights.ceiling > 0);
+  },
+  // The switch for the string of lights, with its cord.
+  stringswitch(r, x, y, { lights }) {
+    r('#3a3350', x + 12, y - 29, 1, 29);
+    paintSwitch(r, x + 11, y, lights.string > 0);
+  },
+  lamp(r, x, y, { lights }) {
     r('#2b2440', x + 4, y + 12, 8, 2);
     r('#2b2440', x + 7, y - 14, 2, 26);
-    r('#f0d9a0', x + 4, y - 24, 8, 2);
-    r('#f0d9a0', x + 3, y - 22, 10, 4);
-    r('#fff2c0', x + 2, y - 18, 12, 4);
+    const shade = lights.lamp ? '#f0d9a0' : '#b5a27a';
+    r(shade, x + 4, y - 24, 8, 2);
+    r(shade, x + 3, y - 22, 10, 4);
+    r(lights.lamp ? '#fff2c0' : '#a08d68', x + 2, y - 18, 12, 4);
   },
   bed(r, x, y) {
     r('#5b3622', x + 1, y - 8, 30, 54);

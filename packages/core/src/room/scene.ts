@@ -1,4 +1,4 @@
-import { WINDOW_X, type Sky } from './light';
+import { WINDOW_X, type Lights, type Sky } from './light';
 import type { DietDay } from '../diet';
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
@@ -16,6 +16,7 @@ export interface Scene {
   books: RoomBooks;
   diet: DietDay; // today's, for the display on the wall
   music: Levels | null; // what the record player plays, or null when it is off
+  lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
 }
@@ -43,7 +44,7 @@ function paintShell({ rect }: Painter) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, books, diet, music, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, books, diet, music, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
@@ -53,7 +54,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, diet, music, no
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
     base: (o.row + o.h) * TILE,
-    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, diet, music: calm && music ? STILL : music, now: calm ? 0 : now }),
+    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, diet, lights, music: calm && music ? STILL : music, now: calm ? 0 : now }),
   }));
   items.push({
     base: hero.y + TILE,

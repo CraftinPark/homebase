@@ -1,3 +1,4 @@
+import type { LightName } from '../pages';
 import { WORLD_W } from './world';
 
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -30,11 +31,25 @@ export function skyAt(date: Date): Sky {
   return { top: mix(a[1], b[1], t), bottom: mix(a[2], b[2], t), room: mix(a[3], b[3], t), dark: a[4] + (b[4] - a[4]) * t };
 }
 
+// How bright each light is, from 0 (off) to 1.
+export type Lights = Record<LightName, number>;
+
+// Lights go on by themselves when it gets dark, except for the ceiling light, until someone chooses.
+export function lightsAt({ dark }: Sky, chosen: Partial<Record<LightName, boolean>> = {}): Lights {
+  const evening = dark > 0.2 ? dark : 0;
+  const automatic: Lights = { ceiling: 0, string: Math.max(0.15, dark), lamp: evening, desklamp: evening };
+  const level = (name: LightName) => {
+    const on = chosen[name];
+    return on === undefined ? automatic[name] : on ? Math.max(0.7, dark) : 0;
+  };
+  return { ceiling: level('ceiling'), string: level('string'), lamp: level('lamp'), desklamp: level('desklamp') };
+}
+
 // A lamp's glow follows its light. `always` lamps shine a little in the daytime too.
-interface Lamp { x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
+interface Lamp { name?: LightName; x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
-  { x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
-  { x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
+  { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
+  { name: 'desklamp', x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
   { x: 150, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
   { x: 208, y: 27, radius: 40, color: '111,242,208', light: 0.45, glow: 0.2, always: 0.25 }, // calorie display
   { x: 160, y: 11, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
@@ -69,21 +84,23 @@ export interface Lighting {
   dust: Box[];
 }
 
-export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false): Lighting {
+export function lightingAt(
+  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky),
+): Lighting {
   const time = calm ? 0 : now;
   const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
-  const lamp = lamps.map((p, i) => Math.max(sky.dark, p.always ?? 0) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
+  const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(sky.dark, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
-    ambient: sky.room,
+    ambient: mix(sky.room, '#fff3e0', lights.ceiling * 0.8),
     pools: [
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
       { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * sky.dark },
-      ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * sky.dark })),
+      ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * lights.string })),
     ],
     solids: [
       { x: 0, y: 2, w: WORLD_W, h: 1, color: 'rgba(29,24,48,.6)' },
-      ...BULBS.map(b => ({ x: b.x, y: b.y, w: 2, h: 2, color: `rgb(${b.color})` })),
+      ...BULBS.map(b => ({ x: b.x, y: b.y, w: 2, h: 2, color: lights.string > 0 ? `rgb(${b.color})` : '#5f5674' })),
     ],
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
@@ -92,9 +109,10 @@ export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number
     })),
     glows: [
       ...lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
+      { x: WORLD_W / 2, y: 60, radius: 150, color: '255,225,170', alpha: 0.16 * lights.ceiling },
       ...BULBS.map((b, i) => ({
         x: b.x + 1, y: b.y + 1, radius: 9, color: b.color,
-        alpha: 0.5 * Math.max(0.15, sky.dark) * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),
+        alpha: 0.5 * lights.string * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),
       })),
     ],
     dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({

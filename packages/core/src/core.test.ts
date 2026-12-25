@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietDay, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -130,6 +130,12 @@ describe('diet', () => {
     expect(totalOf(foodsOn(d.foods, '2026-12-25')).kcal).toBe(442);
     expect(deleteFood(d, day[1].id).foods.map(f => f.name)).toEqual(['Rice', 'Cake']);
   });
+  it('gives the total and target of one day', () => {
+    let d = eat(eat(emptyData(), '2026-12-25', 'Rice', 300), '2026-12-24', 'Egg', 75);
+    expect(dietDay(d, '2026-12-25')).toMatchObject({ eaten: { kcal: 300 }, target: null });
+    d = setDietTarget(d, { kcal: 2000, protein: 150, carbs: 200, fat: 60 });
+    expect(dietDay(d, '2026-12-26')).toMatchObject({ eaten: { kcal: 0 }, target: { kcal: 2000 } });
+  });
   it('averages only the tracked days of the week', () => {
     let d = eat(emptyData(), '2026-12-21', 'A', 2000, 100);
     d = eat(d, '2026-12-23', 'B', 1000, 50);
@@ -243,7 +249,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        books: roomBooks([]), music: [1, 0.5, 0], now: 0, calm: false,
+        books: roomBooks([]), diet: dietDay(emptyData(), '2026-12-25'), music: [1, 0.5, 0], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {

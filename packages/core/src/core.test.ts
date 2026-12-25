@@ -296,8 +296,10 @@ describe('world', () => {
       const date = new Date(2026, 0, 1, hour), sky = skyAt(date);
       const rects: string[] = [];
       decor.window((color, x, y, w, h) => {
-        expect(color).not.toContain('NaN');
-        expect(w > 0 && h > 0 && x >= -2 && x + w <= 46 && y >= 0 && y + h <= 32).toBe(true);
+        // Not an expect for each of the many rectangles, which takes seconds.
+        if (color.includes('NaN') || !(w > 0 && h > 0 && x >= -2 && x + w <= 46 && y >= 0 && y + h <= 32)) {
+          throw new Error(`${hour}:00, ${now}: ${color} ${x},${y} ${w}x${h}`);
+        }
         rects.push([color, x, y, w, h].join());
       }, 0, 0, 'rural', sky, calm ? 0 : now);
       return rects.join(' ');

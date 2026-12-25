@@ -42,8 +42,10 @@ describe('shop', () => {
     for (const id of Object.keys(VIEW_PAINT) as (keyof typeof VIEW_PAINT)[]) for (const hour of [12, 18, 23]) {
       const date = new Date(2026, 11, 25, hour);
       for (let now = 0; now < 60_000; now += 1700) paintOutside((color, x, y, w, h) => {
-        expect(color).toMatch(/^(#[0-9a-f]{6}|rgba\(.*\))$/);
-        expect([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= VIEW_W && y + h <= VIEW_H).toBe(true);
+        if (!/^(#[0-9a-f]{6}|rgba\([\d,.]+\))$/.test(color)
+          || ![x, y, w, h].every(Number.isInteger) || x < 0 || y < 0 || w < 1 || h < 1 || x + w > VIEW_W || y + h > VIEW_H) {
+          throw new Error(`${id} ${hour}:00, ${now}: ${color} ${x},${y} ${w}x${h}`);
+        }
       }, id, skyAt(date), now);
     }
   });

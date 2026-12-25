@@ -1,6 +1,7 @@
 import { BAR_BEATS, BEAT_SECONDS, composeBar, levelsOf, type Levels, type Note } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 
+const KEY = 'homebase-music'; // there while the music is on, so that it goes on after a reload
 const VOLUME = 0.5;
 const AHEAD = 2.5; // seconds scheduled in advance, because timers are slow in a background tab
 
@@ -34,7 +35,7 @@ function prepareMusic() {
     room = makeBuffer(1.8, t => random() * (1 - t) ** 3);
   }
   clearTimeout(suspendTimer);
-  context.resume().catch(console.warn);
+  return context.resume().catch(console.warn);
 }
 
 function start() {
@@ -162,6 +163,7 @@ export const isPlaying = () => playing !== null;
 export const musicLevels = (): Levels => sounding?.levels() ?? [0, 0, 0];
 
 export function toggleMusic() {
+  stopWaiting();
   if (playing) {
     const old = playing;
     playing = null;
@@ -169,7 +171,28 @@ export function toggleMusic() {
   } else {
     playing = start();
   }
+  if (playing) localStorage.setItem(KEY, 'on');
+  else localStorage.removeItem(KEY);
   listeners.forEach(listener => listener());
+}
+
+// After a reload, the music goes on by itself if the browser allows it, else with the first click or key press.
+let waiting: AbortController | null = null;
+function stopWaiting() {
+  waiting?.abort();
+  waiting = null;
+}
+function goOn() {
+  if (waiting) toggleMusic();
+}
+if (localStorage.getItem(KEY)) {
+  waiting = new AbortController();
+  const { signal } = waiting;
+  let touched = false;
+  // A press can unblock the sound before its click arrives. Wait for the click, which may be on the record player itself.
+  window.addEventListener('pointerdown', () => { touched = true; }, { signal, capture: true });
+  for (const type of ['click', 'keydown']) window.addEventListener(type, () => { touched = true; prepareMusic().then(goOn); }, { signal });
+  prepareMusic().then(() => { if (!touched) goOn(); });
 }
 
 function subscribe(listener: () => void) {

@@ -17,6 +17,7 @@ from your time zone, until you turn on the local weather and sun under Outside i
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.
 
 The record player plays lofi music, which the app composes itself. Click it, or the label over it, from anywhere in the room.
+It goes on after a reload; if the browser blocks sound at first, it starts with your first click or key press.
 
 Click a lamp or the switch on the wall to turn a light on or off, from anywhere in the room. The room light makes the room bright at any
 hour; without it, the room is darker and the other lights glow. Until you choose, the room light is on by day and the

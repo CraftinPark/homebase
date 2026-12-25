@@ -34,6 +34,12 @@ export const STAR: Art = {
   colors: { x: 'currentColor' },
 };
 
+// On the spine of a book, before its rating.
+export const SMALL_STAR: Art = {
+  rows: ['...x...', '...x...', 'xxxxxxx', '.xxxxx.', '..xxx..', '.xx.xx.', '.x...x.'],
+  colors: { x: 'currentColor' },
+};
+
 // Marks a chapter that has notes.
 export const NOTE: Art = {
   rows: ['xxxxxx..', 'x....xx.', 'x.xx..xx', 'x......x', 'x.xxxx.x', 'x......x', 'x.xxx..x', 'xxxxxxxx'],

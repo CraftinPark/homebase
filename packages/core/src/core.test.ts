@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  isPartlyRead, armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, SPACE, WORLD_H, WORLD_W, distance, setWeightGoal, shelves, skyAt, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -47,6 +47,19 @@ describe('books', () => {
     expect(d.books[0].chapters.map(c => c.notes)).toEqual(['Spice', '', '']);
     expect(chapterProgress(d.books[0])).toMatchObject({ done: 1, total: 3 });
     expect(finishBook(d, id, '2026-12-25').books[0]).toMatchObject({ title: 'Dune II', status: 'read', finished: '2026-12-25', rating: 4 });
+  });
+  it('can be read without finishing all chapters', () => {
+    let d = saveBook(emptyData(), { ...book, status: 'reading' });
+    const { id } = d.books[0];
+    d = addChapters(d, id, '', 3);
+    expect(isPartlyRead(finishBook(d, id).books[0])).toBe(false); // nobody kept track
+    d = changeChapter(d, id, d.books[0].chapters[0].id, { done: true });
+    expect(isPartlyRead(d.books[0])).toBe(false); // still reading
+    d = finishBook(d, id, '2026-12-25');
+    expect(isPartlyRead(d.books[0])).toBe(true);
+    expect(d.books[0]).toMatchObject({ status: 'read', finished: '2026-12-25' });
+    for (const c of d.books[0].chapters) d = changeChapter(d, id, c.id, { done: true });
+    expect(isPartlyRead(d.books[0])).toBe(false);
   });
   it('reads books saved before there were chapters or notes', () => {
     const old = { books: [{ ...book, id: 'a' }] } as unknown as Parameters<typeof upgrade>[0];

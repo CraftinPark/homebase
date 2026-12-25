@@ -1,5 +1,5 @@
 import {
-  BOOK_ICONS, BOOK_ICON_IDS, BOOK_STATUS, NOTE, STAR, addChapters, changeChapter, chapterProgress, deleteBook, deleteChapter, finishBook, noteBook, pickIcon,
+  BOOK_ICONS, BOOK_ICON_IDS, BOOK_STATUS, NOTE, STAR, addChapters, changeChapter, chapterProgress, deleteBook, deleteChapter, finishBook, isPartlyRead, noteBook, pickIcon,
   rateBook, saveBook, today, type Book, type BookStatus, type Chapter,
 } from '@homebase/core';
 import { useState } from 'react';
@@ -139,9 +139,11 @@ function Chapters({ book }: { book: Book }) {
         ])}
         <li><button type="button" className="tile new" onClick={add}><b>+</b><span>Add chapter</span></button></li>
       </ul>
-      {total > 0 && done === total && book.status !== 'read' && (
-        <button type="button" className="primary finish" onClick={() => store.update(d => finishBook(d, book.id))}>
-          All chapters done! Move it to Read
+      {(book.status === 'reading' || (book.status === 'want' && total > 0 && done === total)) && (
+        <button type="button" className={total > 0 && done === total ? 'primary finish' : 'finish'}
+          onClick={() => store.update(d => finishBook(d, book.id))}>
+          {total > 0 && done === total ? 'All chapters done! Move it to Read'
+            : done > 0 ? `Stop at ${done} of ${total} chapters and move it to Read` : 'Move it to Read'}
         </button>
       )}
       <details>
@@ -160,13 +162,15 @@ export function NewBookDialog({ status, onClose }: { status: BookStatus; onClose
 }
 
 export function BookDialog({ book, onClose }: { book: Book; onClose: () => void }) {
+  const { done, total } = chapterProgress(book);
   return (
     <Dialog title={book.title} className="open-book" onClose={onClose}>
       <div className="about">
         <BookCover book={book} />
         <div>
           {book.author && <p>by {book.author}</p>}
-          <p className="muted">{BOOK_STATUS[book.status]}{book.finished && ` · finished ${book.finished}`}</p>
+          <p className="muted">{isPartlyRead(book) ? `Read ${done} of ${total} chapters` : BOOK_STATUS[book.status]}
+            {book.finished && ` · ${isPartlyRead(book) ? 'stopped' : 'finished'} ${book.finished}`}</p>
           {book.status === 'want' ? <p className="muted">You can rate it once you start reading.</p> : <Rating book={book} />}
         </div>
       </div>

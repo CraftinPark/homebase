@@ -64,6 +64,12 @@ export function chapterProgress({ chapters }: Book) {
   return { done, total: chapters.length, percent: chapters.length ? done / chapters.length * 100 : 0 };
 }
 
+// Read, but not to the end. Without any chapter ticked off, nobody kept track, so it counts as read whole.
+export function isPartlyRead(book: Book): boolean {
+  const { done, total } = chapterProgress(book);
+  return book.status === 'read' && done > 0 && done < total;
+}
+
 // All shelves, each with the latest finished first.
 export function shelves(books: Book[]): { status: BookStatus; books: Book[] }[] {
   return (Object.keys(BOOK_STATUS) as BookStatus[])

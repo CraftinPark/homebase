@@ -3,7 +3,7 @@
 A small app for personal growth. The home page is a cozy pixel-art room, and objects in it open the other pages.
 
 - **Books** (the bookshelf and the table next to it): books you have read, are reading or want to read. Rate them, tick off
-  their chapters, and take notes on both. The icon on a cover fits the title when a word in it is known (`packages/core/src/bookIcons.ts`,
+  their chapters, and take notes on both. A book can be read without finishing it; its spine then shows how far you got. The icon on a cover fits the title when a word in it is known (`packages/core/src/bookIcons.ts`,
   English and Korean), and is random otherwise; you can also pick one. In the room, the shelf holds the books you have read,
   and the table those you are reading, with those you want to read in stacks beside them.
 - **Health** (the fridge, which is open on its page): what you ate, each food with a picture picked by its name (`packages/core/src/pantry.ts`), with calories and macros against your daily targets; weigh in, your weekly average weight as a graph.

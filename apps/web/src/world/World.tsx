@@ -1,6 +1,6 @@
 import {
   OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, lightingAt, paintMarkers, paintWorld, roomBooks, skyAt, thingAt, usableThings,
-  weeklyAverages, type Data, type Dir, type Use,
+  type Data, type Dir, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
@@ -34,12 +34,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
 
-  // What the bookshelves and the wall chart show, worked out again only when the data changes.
-  let data: Data | null = null, shown = { books: roomBooks([]), weeks: [] as number[] };
+  // What the bookshelves show, worked out again only when the data changes.
+  let data: Data | null = null, shown = { books: roomBooks([]) };
   function fromData() {
     if (data !== store.get()) {
       data = store.get();
-      shown = { books: roomBooks(data.books), weeks: weeklyAverages(data.weights).map(w => w.kg) };
+      shown = { books: roomBooks(data.books) };
     }
     return shown;
   }
@@ -166,7 +166,7 @@ export function World() {
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf and a book table for Books, a wall chart for Health, a record player for music and a computer for Data. The links above open them too." />
+        aria-label="Your room, with a bookshelf and a book table for Books, a record player for music and a computer for Data. The links above open them too." />
       <p>
         {near ? (
           <button type="button" onClick={() => act(near)}>

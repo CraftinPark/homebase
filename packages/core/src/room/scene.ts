@@ -14,7 +14,6 @@ export interface Scene {
   date: Date;
   books: RoomBooks;
   music: Levels | null; // what the record player plays, or null when it is off
-  weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
 }
@@ -42,7 +41,7 @@ function paintShell({ rect }: Painter) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, books, music, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
@@ -52,7 +51,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, n
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
     base: (o.row + o.h) * TILE,
-    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music: calm && music ? STILL : music, now: calm ? 0 : now }),
+    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, music: calm && music ? STILL : music, now: calm ? 0 : now }),
   }));
   items.push({
     base: hero.y + TILE,

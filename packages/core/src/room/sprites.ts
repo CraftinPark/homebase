@@ -32,7 +32,6 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
   books: RoomBooks;
-  weeks: number[]; // average weight of each week
   music: Levels | null;
   now: number;
 }
@@ -156,26 +155,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#ffffff', x + 6, y + 3, 20, 9);
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
-  },
-  // The wall chart shows the real weekly averages.
-  chart(r, x, y, { weeks }) {
-    r('#3a4252', x, y - 28, 64, 38);
-    r('#141a26', x + 2, y - 26, 60, 34);
-    for (let i = 1; i < 4; i++) r('#263044', x + 4, y - 26 + i * 8, 56, 1);
-    r('#5b6a86', x + 4, y - 24, 1, 30);
-    r('#5b6a86', x + 4, y + 5, 56, 1);
-    const shown = weeks.slice(-12);
-    if (shown.length === 0) return;
-    const min = Math.min(...shown), range = Math.max(1, Math.max(...shown) - min);
-    const at = (i: number) => y + 2 - Math.round((shown[i] - min) / range * 23);
-    const step = shown.length > 1 ? 50 / (shown.length - 1) : 0;
-    for (let i = 0; i < shown.length - 1; i++) {
-      for (let px = Math.round(i * step); px < Math.round((i + 1) * step); px++) {
-        const t = px / step - i, ty = Math.round(at(i) + (at(i + 1) - at(i)) * t);
-        r('#58b0ff', x + 7 + px, ty, 1, 2);
-      }
-    }
-    shown.forEach((_, i) => r('#d5ecff', x + 6 + Math.round(i * step), at(i) - 1, 3, 3));
   },
   plant(r, x, y) {
     r('#4e8a4a', x + 2, y - 9, 12, 12);

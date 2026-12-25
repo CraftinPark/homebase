@@ -243,7 +243,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        books: roomBooks([]), music: [1, 0.5, 0], weeks: [], now: 0, calm: false,
+        books: roomBooks([]), music: [1, 0.5, 0], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -263,7 +263,7 @@ describe('world', () => {
     }
   });
   it('marks the nearest object for each page', () => {
-    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health', 'music']);
+    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'music']);
     expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
   });
   it('can reach every piece of furniture', () => {

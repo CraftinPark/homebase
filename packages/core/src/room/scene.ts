@@ -63,7 +63,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, player, l
 type Pixels = Map<string, [number, number]>;
 const pixelKey = (x: number, y: number) => `${x},${y}`;
 
-// The pixels of an object, without its shadows.
+// The pixels of an object, without its shadows and steam.
 function shapeOf(thing: Thing, { books, lights, player, now }: Scene): Pixels {
   const shape: Pixels = new Map();
   furniture[thing.name]((color, x, y, w, h) => {

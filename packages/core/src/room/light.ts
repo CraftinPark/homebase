@@ -64,7 +64,6 @@ const LAMPS: Lamp[] = [
   { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
   { name: 'bedlamp', x: 10, y: 85, radius: 52, color: '255,195,120', light: 0.7, glow: 0.3 },
   { name: 'desklamp', x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
-  { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
 ];
 
 // The middle of the clock on the wall.

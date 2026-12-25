@@ -114,7 +114,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#d8dce6', x + 18, y - 12, 2, 2);
     for (const [ax, ay] of armAt(power)) r('#d8dce6', x + ax, y + ay, 1, 1);
   },
-  desk(r, x, y) {
+  desk(r, x, y, { now }) {
     r('#5b3622', x + 1, y + 2, 4, 13);
     r('#5b3622', x + 31, y + 2, 16, 13);
     r('#7a4a2b', x + 32, y + 4, 14, 4);
@@ -123,15 +123,26 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#e8b04a', x + 38, y + 10, 2, 1);
     r('#94603a', x, y - 6, 48, 8);
     r('#b57a4c', x, y - 6, 48, 2);
-    r('#1d1830', x + 11, y - 23, 22, 15);
-    r('#2b5f8f', x + 12, y - 22, 20, 12);
-    r('#9fe6ff', x + 14, y - 20, 9, 1);
-    r('#f2c14e', x + 14, y - 18, 6, 1);
-    r('#9fe6ff', x + 16, y - 16, 11, 1);
-    r('#e89ac0', x + 16, y - 14, 7, 1);
-    r('#1d1830', x + 20, y - 8, 4, 3);
-    r('#d8d4e0', x + 14, y - 4, 15, 3);
-    r('#e03c48', x + 4, y - 7, 4, 4);
+    // An open book: the cover, two pages that rise beside the fold, and lines of text.
+    r('#8c3f4d', x + 12, y - 6, 22, 7);
+    r('#d9c9a3', x + 13, y - 6, 20, 6);
+    r('#f6ecd2', x + 13, y - 7, 9, 6);
+    r('#f6ecd2', x + 24, y - 7, 9, 6);
+    r('#e6d8b4', x + 22, y - 6, 2, 6);
+    r('#b9a47c', x + 23, y - 6, 1, 6);
+    [6, 7, 4].forEach((width, i) => r('#a3987f', x + 14, y - 6 + i * 2, width, 1));
+    [7, 5, 6].forEach((width, i) => r('#a3987f', x + 25, y - 6 + i * 2, width, 1));
+    // A cup of coffee, with steam.
+    r('#e9e4f0', x + 3, y - 9, 6, 6);
+    r('#4a2b1b', x + 4, y - 9, 4, 1);
+    r('#bdb5cc', x + 3, y - 4, 6, 1);
+    r('#e9e4f0', x + 9, y - 8, 2, 1);
+    r('#e9e4f0', x + 10, y - 7, 1, 1);
+    r('#e9e4f0', x + 9, y - 6, 2, 1);
+    for (let i = 0; i < 3; i++) {
+      const t = (now / 3600 + i / 3) % 1;
+      r(`rgba(255,255,255,${(0.5 * Math.sin(t * Math.PI)).toFixed(3)})`, x + 5 + Math.round(Math.sin(t * 5 + i * 2)), y - 11 - Math.round(t * 7), 1, 2);
+    }
   },
   desklamp(r, x, y, { lights }) {
     r('#2b2440', x + 6, y - 5, 6, 1);

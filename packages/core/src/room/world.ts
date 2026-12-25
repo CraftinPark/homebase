@@ -24,7 +24,7 @@ export interface Thing {
 
 export const THINGS: Thing[] = [
   { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 3, opens: 'books' },
-  { name: 'booktable', col: 3, row: 3, w: 3, h: 1, reach: 1, opens: 'books' },
+  { name: 'booktable', col: 3, row: 3, w: 2, h: 1, reach: 1, opens: 'books' },
 
   { name: 'desk', col: 8, row: 3, w: 2, h: 1, reach: 1, opens: 'data' }, // drawn a tile wider, under its lamp
   { name: 'desklamp', col: 10, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp' },

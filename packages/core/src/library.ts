@@ -89,7 +89,7 @@ export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {
 export interface TinyBook { x: number; w: number; h: number; base: string; dark: string; light: string; ink: string }
 export const ROW_BOOKS = 12; // books read in a full row, in the room and on the Books page
 export const TINY_ROW = 42; // pixels of space in a row
-export const TABLE_ROW = 44; // and on the table
+export const TABLE_ROW = 28; // and on the table
 export const STACKS = 3; // on top of the bookcase
 export const STACK_BOOKS = 3; // in each
 

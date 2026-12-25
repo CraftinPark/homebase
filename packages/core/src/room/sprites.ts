@@ -79,10 +79,10 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   // A low table with books that lean on the bookcase to its left, and a small block at their other end.
   booktable(r, x, y, { books }) {
     r('#5b3622', x + 2, y + 2, 4, 13);
-    r('#5b3622', x + 42, y + 2, 4, 13);
-    r('#7a4a2b', x + 6, y + 2, 36, 3);
-    r('#94603a', x, y - 5, 48, 7);
-    r('#b57a4c', x, y - 5, 48, 2);
+    r('#5b3622', x + 26, y + 2, 4, 13);
+    r('#7a4a2b', x + 6, y + 2, 20, 3);
+    r('#94603a', x, y - 5, 32, 7);
+    r('#b57a4c', x, y - 5, 32, 2);
     const last = books.table[books.table.length - 1];
     if (!last) return;
     const right = x + last.x + last.w, bottom = y - 4;

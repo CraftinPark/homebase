@@ -3,7 +3,7 @@ import {
   weeklyAverages, type Data, type Dir, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
-import { isPlaying, prepareMusic, toggleMusic, usePlaying } from '../music';
+import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
 import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -93,7 +93,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, ...fromData(), music: isPlaying(), now, calm });
+    paintWorld(painter, { hero, sky, date, ...fromData(), music: musicLevels(), now, calm });
     drawLight(g, lightingAt(sky, hero, now, calm, isPlaying()));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);

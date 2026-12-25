@@ -1,4 +1,4 @@
-import { BAR_BEATS, BEAT_SECONDS, composeBar, type Note } from '@homebase/core';
+import { BAR_BEATS, BEAT_SECONDS, composeBar, levelsOf, type Levels, type Note } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 
 const VOLUME = 0.5;
@@ -6,7 +6,7 @@ const AHEAD = 2.5; // seconds scheduled in advance, because timers are slow in a
 
 let context: AudioContext | null = null;
 let noise: AudioBuffer, crackle: AudioBuffer, room: AudioBuffer;
-let playing: { stop(): void } | null = null;
+let playing: { stop(): void; levels(): Levels } | null = null;
 let suspendTimer = 0;
 const listeners = new Set<() => void>();
 
@@ -46,6 +46,11 @@ function start() {
   soft.type = 'lowpass';
   soft.frequency.value = 3400;
   soft.connect(limit).connect(out).connect(c.destination);
+  const meter = c.createAnalyser();
+  meter.fftSize = 2048;
+  meter.smoothingTimeConstant = 0.6;
+  limit.connect(meter);
+  const spectrum = new Float32Array(meter.frequencyBinCount);
   const echo = c.createConvolver(), echoLevel = c.createGain();
   echo.buffer = room;
   echoLevel.gain.value = 0.35;
@@ -125,6 +130,10 @@ function start() {
   const timer = window.setInterval(schedule, 500);
 
   return {
+    levels() {
+      meter.getFloatFrequencyData(spectrum);
+      return levelsOf(spectrum, c.sampleRate / meter.fftSize);
+    },
     stop() {
       clearInterval(timer);
       out.gain.cancelScheduledValues(c.currentTime);
@@ -140,6 +149,9 @@ function start() {
 }
 
 export const isPlaying = () => playing !== null;
+
+// How loud the parts of the playing sound are right now, or null when the music is off.
+export const musicLevels = () => playing?.levels() ?? null;
 
 export function toggleMusic() {
   if (playing) {

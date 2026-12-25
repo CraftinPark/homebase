@@ -28,14 +28,15 @@ export const THINGS: Thing[] = [
   { name: 'armchair', col: 2, row: 7, w: 2, h: 1, reach: 1 },
   { name: 'sidetable', col: 4, row: 7, w: 1, h: 1, reach: 1 },
 
-  { name: 'music', col: 6, row: 3, w: 2, h: 1, reach: 1, opens: 'music', mark: 27 },
+  { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },
   { name: 'desk', col: 8, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 32 },
   { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1 },
   { name: 'bed', col: 13, row: 3, w: 2, h: 3, reach: 0 },
 
   { name: 'chart', col: 11, row: 2, w: 4, h: 1, reach: 2, opens: 'health', mark: 23 }, // on the wall
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
-  { name: 'plant', col: 14, row: 10, w: 1, h: 1, reach: 0 },
+  // Two tiles deep, because the hero would be hidden right behind it.
+  { name: 'music', col: 13, row: 9, w: 2, h: 2, reach: 0, opens: 'music', mark: 11 },
 ];
 
 export const thingAt = (c: number, r: number, tap = false) =>

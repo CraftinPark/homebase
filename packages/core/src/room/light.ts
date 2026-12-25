@@ -41,7 +41,7 @@ const LAMPS: Lamp[] = [
   { x: 208, y: 22, radius: 44, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 }, // wall chart
 ];
 
-const MUSIC_LAMP: Lamp = { x: 112, y: 36, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
+const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
 // The string of lights along the wall.
 const BULBS = Array.from({ length: WORLD_W / 16 }, (_, i) => ({

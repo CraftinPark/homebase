@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -175,6 +175,13 @@ describe('diet', () => {
 });
 
 describe('music', () => {
+  it('tells bass, mid and high apart', () => {
+    const tone = (hz: number) => levelsOf(Array.from({ length: 1024 }, (_, i) => (i === Math.round(hz / 20) ? 0 : -120)), 20);
+    expect(tone(80)).toEqual([1, 0, 0]);
+    expect(tone(600)).toEqual([0, 1, 0]);
+    expect(tone(5000)).toEqual([0, 0, 1]);
+    expect(levelsOf(new Array(1024).fill(-Infinity), 20)).toEqual([0, 0, 0]);
+  });
   it('keeps every note inside its bar', () => {
     for (let bar = 0; bar < 200; bar++) for (const n of composeBar(bar)) {
       expect(n.beat).toBeGreaterThanOrEqual(0);
@@ -235,7 +242,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        books: roomBooks([]), music: true, weeks: [], now: 0, calm: false,
+        books: roomBooks([]), music: [1, 0.5, 0], weeks: [], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {

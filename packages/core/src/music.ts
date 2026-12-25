@@ -48,3 +48,23 @@ export function composeBar(bar: number, random: () => number = Math.random): Not
   }
   return notes;
 }
+
+// How loud the bass, the middle and the high sounds are, each from 0 to 1.
+export type Levels = readonly [bass: number, mid: number, high: number];
+
+// Each band in Hz, with the loudness in decibels at which its bar is empty and full.
+export const BANDS = [
+  { from: 30, to: 180, empty: -65, full: -25 },
+  { from: 180, to: 1500, empty: -68, full: -32 },
+  { from: 1500, to: 9000, empty: -84, full: -60 },
+];
+
+// From a spectrum in decibels, whose entries are `step` Hz apart. The loudest entry of a band counts.
+export function levelsOf(spectrum: ArrayLike<number>, step: number): Levels {
+  const [bass, mid, high] = BANDS.map(({ from, to, empty, full }) => {
+    let loudest = -Infinity;
+    for (let i = Math.ceil(from / step); i * step < to && i < spectrum.length; i++) loudest = Math.max(loudest, spectrum[i]);
+    return Math.min(1, Math.max(0, (loudest - empty) / (full - empty)));
+  });
+  return [bass, mid, high];
+}

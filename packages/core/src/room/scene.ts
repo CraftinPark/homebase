@@ -1,5 +1,6 @@
 import { WINDOW_X, type Sky } from './light';
 import type { RoomBooks } from '../library';
+import type { Levels } from '../music';
 import { paintHero } from './hero';
 import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
@@ -12,13 +13,14 @@ export interface Scene {
   sky: Sky;
   date: Date;
   books: RoomBooks;
-  music: boolean; // whether the record player is on
+  music: Levels | null; // what the record player plays, or null when it is off
   weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
 }
 
 export const OUTSIDE = '#0d0b14';
+const STILL: Levels = [0.8, 0.6, 0.4]; // instead of moving bars
 const WALL_TOP = '#2a2436';
 const WALL = WALL_ROWS * TILE;
 
@@ -51,7 +53,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, n
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
     base: (o.row + o.h) * TILE,
-    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music, now: calm ? 0 : now }),
+    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music: calm && music ? STILL : music, now: calm ? 0 : now }),
   }));
   items.push({
     base: hero.y + TILE,

@@ -1,4 +1,5 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
+import type { Levels } from '../music';
 import { mix, type Sky } from './light';
 import type { ThingName } from './world';
 
@@ -32,7 +33,7 @@ function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
 interface Extra {
   books: RoomBooks;
   weeks: number[]; // average weight of each week
-  music: boolean;
+  music: Levels | null;
   now: number;
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
@@ -63,27 +64,28 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r('#77718f', bx, bottom - height, 1, 1);
     }
   },
-  // A record player on a cabinet with speakers. When it is on, the record turns, the speakers beat and notes rise.
+  // A record player on a cabinet with speakers. When it is on, the record turns, notes rise, and the
+  // speakers and the bars for bass, mid and high follow the sound.
   music(r, x, y, { music, now }) {
-    const beat = music && now % 811 < 200;
+    y += 16; // it stands on the front one of its two rows
+    const beat = music !== null && music[0] > 0.6;
     r('#5b3622', x, y - 6, 32, 19);
     r('#7a4a2b', x + 1, y - 4, 30, 16);
     r('#b57a4c', x, y - 7, 32, 2);
     r('#3a2218', x + 2, y + 13, 3, 2);
     r('#3a2218', x + 27, y + 13, 3, 2);
-    for (const sx of [x + 3, x + 20]) {
-      r('#231a26', sx, y - 3, 9, 14);
-      r('#5d5668', sx + 3, y - 1, 3, 3);
-      if (beat) r('#8a8299', sx + 1, y + 3, 7, 7);
-      else r('#5d5668', sx + 2, y + 4, 5, 5);
-      r('#231a26', sx + 4, y + 6, 1, 1);
+    for (const sx of [x + 2, x + 22]) {
+      r('#231a26', sx, y - 3, 8, 14);
+      r('#5d5668', sx + 3, y - 1, 2, 2);
+      if (beat) r('#8a8299', sx + 1, y + 3, 6, 6);
+      else r('#5d5668', sx + 2, y + 4, 4, 4);
+      r('#231a26', sx + 3, y + 5, 2, 2);
     }
-    r('#231a26', x + 13, y - 3, 6, 14);
-    for (let i = 0; i < 3; i++) {
-      const height = music ? 2 + Math.round(3 + 3 * Math.sin(now / (150 + i * 40) + i * 2)) : 1;
-      r(music ? '#6ff2d0' : '#3d4a4c', x + 14 + i * 2, y + 7 - height, 1, height);
-    }
-    r(music ? '#7dff8a' : '#6b2f35', x + 15, y + 8, 2, 1);
+    r('#120d18', x + 11, y - 3, 10, 14);
+    ['#ff7fae', '#ffd76a', '#6ff2d0'].forEach((color, i) => {
+      const height = music ? 1 + Math.round(music[i] * 11) : 1;
+      r(music ? color : '#3d4a4c', x + 12 + i * 3, y + 10 - height, 2, height);
+    });
 
     r('#94603a', x + 3, y - 18, 26, 8);
     r('#5b3622', x + 3, y - 10, 26, 3);

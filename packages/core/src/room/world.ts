@@ -26,8 +26,8 @@ export const THINGS: Thing[] = [
   { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 3, opens: 'books' },
   { name: 'booktable', col: 3, row: 3, w: 2, h: 1, reach: 1, opens: 'books' },
 
-  { name: 'desk', col: 8, row: 3, w: 2, h: 1, reach: 1, opens: 'data' }, // drawn a tile wider, under its lamp
-  { name: 'desklamp', col: 10, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp' },
+  { name: 'desk', col: 9, row: 3, w: 2, h: 1, reach: 1, opens: 'data' }, // drawn a tile wider, under its lamp
+  { name: 'desklamp', col: 11, row: 3, w: 1, h: 1, reach: 1, opens: 'desklamp' },
   { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1, opens: 'lamp' },
   { name: 'bed', col: 0, row: 6, w: 3, h: 2, reach: 0 },
   // On the wall beside the fridge.

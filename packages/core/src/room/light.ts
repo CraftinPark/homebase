@@ -60,9 +60,9 @@ export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> =
 interface Lamp { name?: LightName; x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
   { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
-  { name: 'desklamp', x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
-  { x: 150, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
-  { x: 160, y: 11, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
+  { name: 'desklamp', x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
+  { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
+  { x: 166, y: 11, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
 ];
 
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };

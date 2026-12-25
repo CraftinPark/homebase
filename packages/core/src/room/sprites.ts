@@ -311,6 +311,16 @@ export const decor = {
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);
   },
+  // A pressed leaf in a small wooden frame.
+  leaf(r: Rect, x: number, y: number) {
+    r('#7a4a2b', x, y, 14, 17);
+    r('#94603a', x, y, 14, 1);
+    r('#efe6d2', x + 1, y + 1, 12, 15);
+    ['......l.', '.....ll.', '...lldl.', '..lldll.', '..ldlll.', '.lldll..', '.ldlll..', '.dlll...', '.d......', 'd.......'].forEach((row, dy) =>
+      [...row].forEach((letter, dx) => {
+        if (letter !== '.') r(letter === 'l' ? '#7f9c68' : '#55734a', x + 3 + dx, y + 3 + dy, 1, 1);
+      }));
+  },
   clock(r: Rect, x: number, y: number, date: Date) {
     r('#1d1830', x, y, 25, 11);
     r('#0c0a16', x + 1, y + 1, 23, 9);

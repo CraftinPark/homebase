@@ -37,7 +37,8 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
   const { rect } = p;
   paintShell(p, room);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, date, calm ? 0 : now);
-  decor.clock(rect, 148, 6, date);
+  decor.clock(rect, 154, 6, date);
+  decor.leaf(rect, 57, 11);
   decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);
 
   // Farther things first, so that nearer ones cover them.

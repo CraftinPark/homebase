@@ -32,7 +32,7 @@ export const THINGS: Thing[] = [
   { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1, opens: 'lamp' },
   { name: 'bed', col: 0, row: 6, w: 2, h: 3, reach: 0 },
   // On the wall beside the fridge.
-  { name: 'switch', col: 11, row: 2, w: 1, h: 1, reach: 0, opens: 'ceiling' },
+  { name: 'switch', col: 14, row: 2, w: 1, h: 1, reach: 0, opens: 'ceiling' },
   { name: 'fridge', col: 12, row: 3, w: 2, h: 1, reach: 2, opens: 'health' },
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
   // Two tiles deep, because the hero would be hidden right behind it.

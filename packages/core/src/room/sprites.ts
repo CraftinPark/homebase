@@ -163,7 +163,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   },
   // The switch for the ceiling light: up is on.
   switch(r, x, y, { lights }) {
-    paintSwitch(r, x + 1, y, lights.ceiling > 0);
+    paintSwitch(r, x + 6, y - 4, lights.ceiling > 0);
   },
   lamp(r, x, y, { lights }) {
     r('#2b2440', x + 4, y + 12, 8, 2);

@@ -44,7 +44,7 @@ describe('shop', () => {
       for (let now = 0; now < 60_000; now += 1700) paintOutside((color, x, y, w, h) => {
         expect(color).toMatch(/^(#[0-9a-f]{6}|rgba\(.*\))$/);
         expect([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= VIEW_W && y + h <= VIEW_H).toBe(true);
-      }, id, skyAt(date), date, now);
+      }, id, skyAt(date), now);
     }
   });
   it('keeps every mat inside its area', () => {

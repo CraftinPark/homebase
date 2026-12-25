@@ -1,3 +1,4 @@
+import { guessPlace, moonAt, sunAt, type Body } from '../astronomy';
 import type { LightName } from '../pages';
 import { clockGlow, type ClockId } from './clocks';
 import { FAIR, coverOf, type Weather } from '../weather';
@@ -10,34 +11,43 @@ export function mix(a: string, b: string, t: number): string {
 
 export const fade = (color: string, alpha: number) => `rgba(${parse(color).join()},${alpha.toFixed(3)})`;
 
-// hour, sky top, sky bottom, light in the room, how dark it is (0 to 1: how far the lamps are on)
-const DAY: [number, string, string, string, number][] = [
-  [0, '#0b1030', '#1c2350', '#4c5190', 1],
-  [5, '#0b1030', '#1c2350', '#4c5190', 1],
-  [6.5, '#5a5a9a', '#f0a080', '#b39cba', 0.6],
-  [8, '#7fc4ee', '#cfeaf5', '#fff4e4', 0],
-  [12, '#6dbcf0', '#bfe6fa', '#ffffff', 0],
-  [16.5, '#7ab8e8', '#f5dcb0', '#fff0d8', 0],
-  [18.5, '#6a4f9a', '#f58a58', '#d49c98', 0.7],
-  [20, '#1c2050', '#4a3a70', '#6a6298', 1],
-  [21.5, '#0b1030', '#1c2350', '#4c5190', 1],
-  [24, '#0b1030', '#1c2350', '#4c5190', 1],
-];
+// By how high the sun is, in degrees: sky top, sky bottom, light in the room, how dark it is (0 to 1: how far the lamps are on)
+type Shade = [number, string, string, string, number];
+const NIGHT: Shade = [-14, '#0b1030', '#1c2350', '#4c5190', 1];
+const NOON: Shade = [20, '#6dbcf0', '#bfe6fa', '#ffffff', 0];
+const MORNING: Shade[] = [NIGHT, [-7, '#2a2f66', '#6a5080', '#6f6a9c', 0.95], [0, '#5a5a9a', '#f0a080', '#b39cba', 0.55], [8, '#7fc4ee', '#cfeaf5', '#fff4e4', 0], NOON];
+const EVENING: Shade[] = [NIGHT, [-7, '#1c2050', '#4a3a70', '#6a6298', 0.97], [0, '#6a4f9a', '#f58a58', '#d49c98', 0.6], [8, '#7ab8e8', '#f5dcb0', '#fff0d8', 0], NOON];
 
-export interface Sky { top: string; bottom: string; room: string; dark: number; weather: Weather }
+function blend(a: Shade, b: Shade, t: number): Shade {
+  return [a[0] + (b[0] - a[0]) * t, mix(a[1], b[1], t), mix(a[2], b[2], t), mix(a[3], b[3], t), a[4] + (b[4] - a[4]) * t];
+}
 
-export function skyAt(date: Date, weather = FAIR): Sky {
-  const hour = date.getHours() + date.getMinutes() / 60;
-  const i = DAY.findIndex(k => k[0] > hour);
-  const a = DAY[i - 1], b = DAY[i];
-  const t = (hour - a[0]) / (b[0] - a[0]);
-  const dark = a[4] + (b[4] - a[4]) * t;
+function shadeAt(shades: Shade[], altitude: number): Shade {
+  const i = shades.findIndex(s => s[0] > altitude);
+  if (i === 0) return shades[0];
+  if (i < 0) return shades[shades.length - 1];
+  const a = shades[i - 1], b = shades[i];
+  return blend(a, b, (altitude - a[0]) / (b[0] - a[0]));
+}
+
+export interface Sky {
+  top: string; bottom: string; room: string; dark: number; weather: Weather;
+  sun: Body; moon: Body & { phase: number };
+  south: boolean; // south of the equator, where the sun moves from right to left
+}
+
+// The sky over a place. Without one, the place is guessed from the time zone.
+export function skyAt(date: Date, weather = FAIR, place = guessPlace(date)): Sky {
+  const sun = sunAt(date, place);
+  // Morning turns into evening around noon, and back around midnight, softly where the sun is low then.
+  const evening = Math.min(1, Math.max(0, 0.5 + 1.5 * Math.sin(sun.turn)));
+  const [, top, bottom, room, dark] = blend(shadeAt(MORNING, sun.altitude), shadeAt(EVENING, sun.altitude), evening);
   // Clouds make the sky grey, and more so when it rains or snows.
   const grey = coverOf(weather) * (weather.falling === 'rain' ? 0.9 : 0.75);
   return {
-    top: mix(mix(a[1], b[1], t), mix('#8793a6', '#12162a', dark), grey),
-    bottom: mix(mix(a[2], b[2], t), mix('#bcc4ce', '#262b42', dark), grey),
-    room: mix(a[3], b[3], t), dark, weather,
+    top: mix(top, mix('#8793a6', '#12162a', dark), grey),
+    bottom: mix(bottom, mix('#bcc4ce', '#262b42', dark), grey),
+    room, dark, weather, sun, moon: moonAt(date, place), south: place.latitude < 0,
   };
 }
 

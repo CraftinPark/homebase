@@ -1,5 +1,5 @@
 import {
-  FLOOR_PAINT, MAT_H, MAT_PAINT, MAT_W, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintClock, paintOutside, placeItem, skyAt, TEST_COINS, VIEW_H, VIEW_W, type ShopItem,
+  FLOOR_PAINT, MAT_H, MAT_PAINT, MAT_W, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, nextSunEvent, owns, paintClock, paintOutside, placeItem, skyAt, TEST_COINS, VIEW_H, VIEW_W, type ShopItem,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
@@ -29,7 +29,7 @@ function Preview({ item }: { item: ShopItem }) {
   const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : [64, 48];
   useEffect(() => {
     const { rect } = canvasPainter(canvas.current!.getContext('2d')!);
-    if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), NOON, 0);
+    if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), 0);
     else if (item.kind === 'clock') {
       WALL_PAINT[wall](rect, width, height);
       paintClock(rect, item.id, width / 2, height / 2 - 1, TEN_TEN, 0);
@@ -65,15 +65,17 @@ function Item({ item }: { item: ShopItem }) {
 function WeatherSwitch() {
   const { saved, busy, problem } = useWeather();
   const weather = localWeather();
+  const event = saved && nextSunEvent(new Date(), saved.place);
+  const sun = event && `${event.kind === 'sunset' ? 'Sunset' : 'Sunrise'} ${event.at.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })}`;
   return (
     <div className="weather">
       <button type="button" aria-pressed={saved !== null} disabled={busy && !saved} onClick={saved ? turnWeatherOff : turnWeatherOn}>
-        {saved ? 'Local weather: on' : busy ? 'Looking outside…' : 'Local weather: off'}
+        {saved ? 'Local weather and sun: on' : busy ? 'Looking outside…' : 'Local weather and sun: off'}
       </button>
       <span className="muted" role="status">
-        {problem || (!saved ? 'Shows the weather where you are. Your rough location (about 10 km) goes to Open-Meteo.'
-          : weather ? <>{weather.label}{weather.celsius !== null && `, ${Math.round(weather.celsius)} °C`} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a></>
-          : 'The weather is not known right now.')}
+        {problem || (!saved ? 'Shows the weather and the sun where you are, instead of a guess from your time zone. Your rough location (about 10 km) goes to Open-Meteo.'
+          : weather ? <>{weather.label}{weather.celsius !== null && `, ${Math.round(weather.celsius)} °C`}{sun && ` · ${sun}`} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a></>
+          : `The weather is not known right now.${sun ? ` ${sun}.` : ''}`)}
       </span>
     </div>
   );

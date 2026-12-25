@@ -1,13 +1,13 @@
 import {
   DIRS, LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
-  skyAt, stepPlayer, thingAt, topOf,
+  stepPlayer, thingAt, topOf,
   type Data, type Dir, type Thing, type Use,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { store } from '../store';
-import { localWeather } from '../weather';
+import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
 import { comeBack, enter } from './doorway';
 import { Shop } from './Shop';
@@ -134,7 +134,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     hero.y = Math.round(hero.y * scale) / scale;
 
     const date = new Date();
-    const sky = skyAt(date, localWeather());
+    const sky = localSky(date);
     const lights = lightsAt(sky, chosenLights());
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;

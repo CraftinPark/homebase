@@ -39,7 +39,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 export function paintWorld(p: Painter, { hero, sky, date, books, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
-  decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, date, calm ? 0 : now);
+  decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
 

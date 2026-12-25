@@ -12,7 +12,8 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
 Coins buy new walls, floors, mats, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no
 way to earn them yet, but `npm run dev` shows a button that adds 1,000. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`, `room/mats.ts`, `room/scenery.ts` and `room/clocks.ts`.
 
-The view from the window can show the weather where you are; turn it on under Outside in the shop. It comes from
+The sun and the moon rise and set as they really do on that day, so winter evenings are dark early. The place is a guess
+from your time zone, until you turn on the local weather and sun under Outside in the shop. The weather comes from
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.
 
 The record player plays lofi music, which the app composes itself. Click it, or the label over it, from anywhere in the room.

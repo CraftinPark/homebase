@@ -23,7 +23,7 @@ describe('weather', () => {
           || ![x, y, w, h].every(Number.isInteger) || x < 0 || y < 0 || w < 1 || h < 1 || x + w > VIEW_W || y + h > VIEW_H) {
           throw new Error(`${code} ${id} ${hour} ${now}: ${color} ${x},${y} ${w}x${h}`);
         }
-      }, id, sky, date, now);
+      }, id, sky, now);
     }
   });
   it('weakens the sunlight on the floor under clouds', () => {

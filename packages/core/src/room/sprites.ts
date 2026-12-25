@@ -1,4 +1,5 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
+import type { Body } from '../astronomy';
 import { coverOf } from '../weather';
 import { fade, mix, type Lights, type Sky } from './light';
 import { armAt, type RecordPlayer } from './player';
@@ -236,7 +237,7 @@ const CLOUDS = [
   { y: 7, w: 13, seconds: 210, start: 0.7 }, { y: 1, w: 12, seconds: 280, start: 0.55 },
 ];
 
-export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, now: number) {
+export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, now: number) {
   const r: Rect = (color, px, py, w, h) => {
     // Only what is inside the window.
     const left = Math.max(0, px), top = Math.max(0, py), right = Math.min(VIEW_W, px + w), bottom = Math.min(VIEW_H, py + h);
@@ -255,21 +256,32 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, 
     for (let i = 0; i < 5; i++) r(`rgba(255,255,255,${(1 - i / 5) * (1 - shot)})`, Math.round(34 - shot * 24) + i, Math.round(2 + shot * 10) - Math.floor(i / 2), 1, 1);
   }
 
-  // The sun crosses the sky from 6 to 20 o'clock, and the moon during the night.
-  const hour = date.getHours() + date.getMinutes() / 60;
-  const day = hour >= 6 && hour < 20;
-  const way = day ? (hour - 6) / 14 : (hour + 4) % 24 / 10;
-  const cx = Math.round(way * 40) - 3, cy = Math.round(19 - 17 * Math.sin(way * Math.PI));
-  if (day) {
-    r('rgba(255,242,176,.3)', cx - 1, cy, 8, 6);
-    r('rgba(255,242,176,.3)', cx, cy - 1, 6, 8);
-    r('#fff2b0', cx + 1, cy, 4, 6);
-    r('#fff2b0', cx, cy + 1, 6, 4);
-  } else {
-    r('#f4efd0', cx + 1, cy, 4, 6);
-    r('#f4efd0', cx, cy + 1, 6, 4);
-    r('#d5cfae', cx + 2, cy + 2, 1, 1);
-    r('#d5cfae', cx + 3, cy + 4, 1, 1);
+  // The sun and the moon cross the sky as they do where you are: low in winter, and the moon in its phase.
+  const { sun, moon, south } = sky;
+  const placeOf = ({ altitude, way }: Body) => ({
+    x: Math.round((south ? 1 - way : way) * 40) - 3,
+    y: Math.round(19 - 17 * Math.sqrt(Math.max(0, Math.sin(altitude * Math.PI / 180)))),
+  });
+  if (moon.altitude > -1) {
+    const { x, y } = placeOf(moon);
+    const edge = Math.cos(moon.phase * Math.PI * 2), waxing = moon.phase < 0.5;
+    const light = 0.35 + 0.65 * sky.dark; // pale by day
+    for (let py = 0; py < 6; py++) for (let px = 0; px < 6; px++) {
+      if ((py === 0 || py === 5) && (px === 0 || px === 5)) continue;
+      const across = (south ? 5 - px : px) - 2.5, half = Math.sqrt(9 - (py - 2.5) ** 2);
+      const lit = waxing ? across > edge * half : across < -edge * half;
+      const crater = (px === 2 && py === 2) || (px === 3 && py === 4);
+      if (lit) r(fade(crater ? '#d5cfae' : '#f4efd0', light), x + px, y + py, 1, 1);
+      else if (sky.dark > 0.97) r(fade('#2a3158', 0.8), x + px, y + py, 1, 1); // its dark side, only against the night
+    }
+  }
+  if (sun.altitude > -1) {
+    const { x, y } = placeOf(sun);
+    const color = mix('#ffb36b', '#fff2b0', Math.min(1, Math.max(0, sun.altitude / 12)));
+    r(fade(color, 0.3), x - 1, y, 8, 6);
+    r(fade(color, 0.3), x, y - 1, 6, 8);
+    r(color, x + 1, y, 4, 6);
+    r(color, x, y + 1, 6, 4);
   }
 
   // A closed layer of clouds hides the sun, the moon and the stars.
@@ -307,9 +319,9 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, 
 }
 
 export const decor = {
-  window(r: Rect, x: number, y: number, outside: ViewId, sky: Sky, date: Date, now: number) {
+  window(r: Rect, x: number, y: number, outside: ViewId, sky: Sky, now: number) {
     r('#7a4a2b', x, y, 44, 30);
-    paintOutside((color, px, py, w, h) => r(color, x + 2 + px, y + 2 + py, w, h), outside, sky, date, now);
+    paintOutside((color, px, py, w, h) => r(color, x + 2 + px, y + 2 + py, w, h), outside, sky, now);
     r('#7a4a2b', x + 21, y + 2, 2, 26);
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);

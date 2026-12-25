@@ -1,4 +1,4 @@
-import { parseWeather, roughPlace, weatherUrl, type Place, type Weather } from '@homebase/core';
+import { parseWeather, roughPlace, skyAt, weatherUrl, type Place, type Weather } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 
 // Kept apart from the other data, so that backups don't contain where you are.
@@ -53,7 +53,8 @@ export async function turnWeatherOn() {
   set({ busy: true, problem: '' });
   try {
     const place = await locate();
-    const saved = await loadWeather(place).catch(() => { throw new Error('The weather could not be loaded. Try again later.'); });
+    // The place alone is enough for the sun; the weather is tried again later.
+    const saved = await loadWeather(place).catch((): Saved => ({ place, weather: null, at: 0 }));
     set({ saved, busy: false });
   } catch (e) {
     set({ busy: false, problem: (e as Error).message });
@@ -84,6 +85,9 @@ document.addEventListener('visibilitychange', refresh);
 // The weather where you are, or undefined if it is off or not known.
 export const localWeather = () =>
   (state.saved?.weather && Date.now() - state.saved.at < TOO_OLD ? state.saved.weather : undefined);
+
+// The sky where you are, as far as it is known.
+export const localSky = (date = new Date()) => skyAt(date, localWeather(), state.saved?.place);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

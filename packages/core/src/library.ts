@@ -87,6 +87,7 @@ export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {
 
 // A book on the small shelves in the room; x is from the left end of its row.
 export interface TinyBook { x: number; w: number; h: number; base: string; dark: string; light: string; ink: string }
+export const ROW_BOOKS = 12; // books read in a full row, in the room and on the Books page
 export const TINY_ROW = 42; // pixels of space in a row
 export const TABLE_ROW = 44; // and on the table
 
@@ -104,14 +105,18 @@ export function roomBooks(books: Book[]): RoomBooks {
     const onTable = status === 'reading';
     const rows = onTable ? [room.table] : room.shelf;
     const space = onTable ? TABLE_ROW : TINY_ROW, larger = onTable ? 1 : 0;
-    let row = 0, x = 0;
+    let row = 0, x = 0, wide = 0;
     for (const book of shelved) {
       const { base, dark, light, ink, width, height } = bookLook(book);
-      const w = (width > 44 ? 4 : 3) + larger;
-      if (x + w > space) {
+      if (!onTable && rows[row].length === ROW_BOOKS) {
         if (++row === rows.length) break;
-        x = 0;
+        x = wide = 0;
       }
+      // Only as many wide books as leave space for a full row.
+      const isWide = width > 44 && (onTable || wide < TINY_ROW - ROW_BOOKS * 3);
+      const w = (isWide ? 4 : 3) + larger;
+      if (x + w > space) break;
+      if (isWide) wide++;
       rows[row].push({ x, w, h: 7 + Math.round((height - 136) / 16) + larger * 3, base, dark, light, ink });
       x += w;
     }
@@ -143,20 +148,21 @@ const CANDLE: Art = {
   rows: ['.y.', '.o.', '.w.', 'wwW', 'wwW', 'wwW', 'ggg'],
   colors: { y: '#fff0a8', o: '#ff9d3c', w: '#f6ead0', W: '#d3c09a', g: '#d9a441' },
 };
-const SLEEPING_CAT: Art = {
-  rows: ['.c.c.........', '.ccc..cccc...', 'ccccccccCccc.', 'cococcCccCccc', 'ccmcccccccccc', '.cccccCCCCCc.'],
-  colors: { c: '#e59a4b', C: '#b96d2c', o: '#24161a', m: '#f2b6a0' },
+const SHIP: Art = {
+  rows: ['.....m.....', '...wwmw....', '..wwwmww...', '.wwwwmwww..', '.WWWWmWWWW.', '.....m.....', 'hhhhhhhhhhh', '.HHHHHHHHH.', '..HHHHHHH..'],
+  colors: { m: '#d9a441', w: '#f6ead0', W: '#d3c09a', h: '#c9694a', H: '#8f4030' },
 };
 
 // What stands on each row of the room's bookcase where there are no books. Every thing keeps its place, x from the
 // left end of the row, until the books reach it.
 export const SHELF_THINGS: { x: number; art: Art }[][] = [
   [{ x: 4, art: CANDLE }, { x: 11, art: PHOTO }, { x: 24, art: CACTUS }, { x: 34, art: FERN }],
-  [{ x: 3, art: FERN }, { x: 14, art: FLOWERS }, { x: 27, art: SLEEPING_CAT }],
+  [{ x: 3, art: FERN }, { x: 14, art: FLOWERS }, { x: 27, art: SHIP }],
   [{ x: 3, art: GLOBE }, { x: 14, art: FERN }, { x: 25, art: PHOTO }, { x: 37, art: FLOWERS }],
 ];
 
 export function shelfThings(row: number, books: TinyBook[]) {
+  if (books.length === ROW_BOOKS) return [];
   const last = books[books.length - 1];
   return SHELF_THINGS[row].filter(t => !last || t.x > last.x + last.w);
 }

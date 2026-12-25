@@ -1,8 +1,8 @@
 import {
-  BOOK_STATUS, OPEN_BOOK, SHELF_DECOR, chapterProgress, countRead, countReadThisYear, shelves, stars, today,
+  BOOK_STATUS, OPEN_BOOK, ROW_BOOKS, SHELF_DECOR, chapterProgress, countRead, countReadThisYear, shelves, stars, today,
   type Book, type BookStatus,
 } from '@homebase/core';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pixels } from '../Pixels';
 import { useData } from '../store';
 import { BookCover, BookSpine } from './BookCover';
@@ -43,15 +43,19 @@ export function BooksPage() {
           <section key={status}>
             <h2>{BOOK_STATUS[status]}<small>{shelved.length}</small></h2>
             <ul className="shelf">
-              {shelved.map(book => (
-                <li key={book.id}>
-                  {/* The button stays put while the book in it floats, so that the pointer doesn't lose it. */}
-                  <button type="button" className="book" title={describe(book)} aria-label={describe(book)}
-                    onClick={() => setOpenId(book.id)}>
-                    {/* Books you are reading face you; the others show their spine. */}
-                    {status === 'reading' ? <BookCover book={book} /> : <BookSpine book={book} />}
-                  </button>
-                </li>
+              {shelved.map((book, i) => (
+                <Fragment key={book.id}>
+                  <li>
+                    {/* The button stays put while the book in it floats, so that the pointer doesn't lose it. */}
+                    <button type="button" className="book" title={describe(book)} aria-label={describe(book)}
+                      onClick={() => setOpenId(book.id)}>
+                      {/* Books you are reading face you; the others show their spine. */}
+                      {status === 'reading' ? <BookCover book={book} /> : <BookSpine book={book} />}
+                    </button>
+                  </li>
+                  {/* Books read go to a next row after as many as in the room. */}
+                  {status === 'read' && (i + 1) % ROW_BOOKS === 0 && <li className="row-end" aria-hidden />}
+                </Fragment>
               ))}
               <li>
                 <button type="button" className={status === 'reading' ? 'slot wide-slot' : 'slot'}

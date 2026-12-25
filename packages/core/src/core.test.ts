@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, SHELF_THINGS, shelfThings, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, TABLE_ROW, TINY_ROW, ROW_BOOKS, SHELF_THINGS, shelfThings, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -60,6 +60,7 @@ describe('books', () => {
     expect(shelf.map(r => r.map(b => b.base))).toEqual([[bookLook(d.books[2]).base], [], []]);
     for (let i = 0; i < 100; i++) for (const status of ['reading', 'want', 'read'] as const) d = saveBook(d, { ...book, status });
     const full = roomBooks(d.books);
+    expect(full.shelf.map(r => r.length)).toEqual([ROW_BOOKS, ROW_BOOKS, ROW_BOOKS]);
     for (const [row, space] of [[full.table, TABLE_ROW], ...full.shelf.map(r => [r, TINY_ROW] as const)] as const) {
       expect(row.length).toBeGreaterThan(3);
       for (const b of row) expect(b.x + b.w).toBeLessThanOrEqual(space);

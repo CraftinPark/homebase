@@ -468,6 +468,12 @@ describe('world', () => {
       }
     }
   });
+  it('lets light in through the window in beams that stay apart', () => {
+    const [left, right] = lightingAt(skyAt(new Date(2026, 11, 25, 12)), { x: 0, y: 0 }, 0, true).beams.map(b => b.points);
+    // Corners: top left, top right, bottom right, bottom left.
+    expect(right[0][0]).toBeGreaterThan(left[1][0]);
+    expect(right[3][0]).toBeGreaterThan(left[2][0]);
+  });
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
     const brightness = (hour: number, ceiling: boolean) => {
       const sky = skyAt(new Date(2026, 0, 1, hour));

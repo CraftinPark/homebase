@@ -1,6 +1,6 @@
-import { PAGES, type View } from '@homebase/core';
+import { VIEWS, type View } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
-import { currentPage, currentView, onPageChange, pageHref } from './navigation';
+import { currentView, onViewChange, openView, viewHref } from './navigation';
 import { ChartView } from './views/ChartView';
 import { ComputerView } from './views/ComputerView';
 import { GoalsView } from './views/GoalsView';
@@ -12,16 +12,20 @@ const VIEW_COMPONENTS: Record<View, () => React.JSX.Element> = {
   computer: ComputerView, shelf: ShelfView, scale: ScaleView, chart: ChartView, goals: GoalsView,
 };
 
+const LINKS: View[] = ['shelf', 'chart', 'goals'];
+
 export function App() {
-  const page = useSyncExternalStore(onPageChange, currentPage);
-  const view = useSyncExternalStore(onPageChange, currentView);
+  const view = useSyncExternalStore(onViewChange, currentView);
   const ViewComponent = view && VIEW_COMPONENTS[view];
 
   return (
     <>
-      <nav aria-label="Rooms">
-        {PAGES.map(({ id, label }) => (
-          <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
+      <nav aria-label="Shortcuts">
+        {LINKS.map(id => (
+          <a key={id} href={viewHref(id)} onClick={e => {
+            e.preventDefault();
+            openView(id);
+          }}>{VIEWS[id].link}</a>
         ))}
       </nav>
       <main><World /></main>

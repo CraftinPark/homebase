@@ -1,3 +1,5 @@
+import { WORLD_W } from './world';
+
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export function mix(a: string, b: string, t: number): string {
   const p = parse(a), q = parse(b);
@@ -28,39 +30,23 @@ export function skyAt(date: Date): Sky {
   return { top: mix(a[1], b[1], t), bottom: mix(a[2], b[2], t), room: mix(a[3], b[3], t), dark: a[4] + (b[4] - a[4]) * t };
 }
 
-// A lamp's glow follows its light. `always` lamps shine a little in the daytime too, and `fire` flickers.
-interface Lamp {
-  x: number; y: number; radius: number; color: string; // color as 'r,g,b'
-  light: number; glow: number; always?: number; fire?: boolean;
-}
+// A lamp's glow follows its light. `always` lamps shine a little in the daytime too.
+interface Lamp { x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
-  // library: fireplace and reading lamp
-  { x: 120, y: 54, radius: 100, color: '255,140,60', light: 0.95, glow: 0.4, always: 0.45, fire: true },
-  { x: 72, y: 104, radius: 58, color: '255,200,120', light: 0.75, glow: 0.32 },
-  // home: floor lamp, desk lamp, screen and clock
-  { x: 344, y: 31, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 },
-  { x: 312, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 },
-  { x: 294, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 },
-  { x: 296, y: 13, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 },
-  // gym: two ceiling lights and the treadmill's screen
-  { x: 488, y: 4, radius: 96, color: '190,215,255', light: 0.75, glow: 0.22 },
-  { x: 594, y: 4, radius: 96, color: '190,215,255', light: 0.75, glow: 0.22 },
-  { x: 544, y: 34, radius: 26, color: '110,230,240', light: 0.4, glow: 0.25, always: 0.3 },
-  // the wall chart
-  { x: 496, y: 22, radius: 40, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 },
-  // light in the doorways, to show the way
-  { x: 200, y: 108, radius: 34, color: '255,205,140', light: 0.5, glow: 0.1 },
-  { x: 440, y: 108, radius: 34, color: '255,205,140', light: 0.5, glow: 0.1 },
+  { x: 72, y: 104, radius: 60, color: '255,200,120', light: 0.8, glow: 0.32 }, // reading lamp
+  { x: 200, y: 31, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
+  { x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
+  { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
+  { x: 191, y: 12, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
+  { x: 240, y: 22, radius: 44, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 }, // wall chart
 ];
-const TUBES = [476, 582].map(x => ({ x, y: 1, w: 24, h: 2, color: '#eaf3ff' }));
 
-// The string of lights at home.
-const HOME_X = 208, HOME_W = 224;
-const BULBS = Array.from({ length: 14 }, (_, i) => ({
-  x: HOME_X + 8 + i * 16, y: 3 + (i % 2) * 2, color: ['255,196,110', '255,150,120', '255,226,150'][i % 3],
+// The string of lights along the wall.
+const BULBS = Array.from({ length: WORLD_W / 16 }, (_, i) => ({
+  x: 8 + i * 16, y: 3 + (i % 2) * 2, color: ['255,196,110', '255,150,120', '255,226,150'][i % 3],
 }));
 
-const WINDOWS = [226, 572]; // left edges, as painted in scene.ts
+export const WINDOW_X = 100; // the window's left edge
 
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
 export interface Box { x: number; y: number; w: number; h: number; color: string }
@@ -84,28 +70,24 @@ export interface Lighting {
 
 export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean): Lighting {
   const time = calm ? 0 : now;
-  const flicker = (fire: boolean | undefined, i: number) => (fire
-    ? 1 + 0.07 * Math.sin(time / 140) + 0.05 * Math.sin(time / 57)
-    : 1 + 0.03 * Math.sin(time / 700 + i * 2));
-  const lamp = LAMPS.map((p, i) => Math.max(sky.dark, p.always ?? 0) * flicker(p.fire, i));
+  const lamp = LAMPS.map((p, i) => Math.max(sky.dark, p.always ?? 0) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
     ambient: sky.room,
     pools: [
       ...LAMPS.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
-      { x: hero.x + 8, y: hero.y + 2, radius: 48, color: '255,220,185', alpha: 0.7 * sky.dark },
+      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * sky.dark },
       ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * sky.dark })),
     ],
     solids: [
-      { x: HOME_X, y: 2, w: HOME_W, h: 1, color: 'rgba(29,24,48,.6)' },
+      { x: 0, y: 2, w: WORLD_W, h: 1, color: 'rgba(29,24,48,.6)' },
       ...BULBS.map(b => ({ x: b.x, y: b.y, w: 2, h: 2, color: `rgb(${b.color})` })),
-      ...TUBES,
     ],
-    // Sun or moonlight falling through the windows onto the floor.
-    beams: WINDOWS.flatMap(left => [left + 2, left + 23].map(x => ({
+    // Sun or moonlight falling through the window onto the floor.
+    beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
       color: sky.dark > 0.5 ? 'rgba(120,150,255,.09)' : `rgba(255,226,150,${0.17 * (1 - sky.dark)})`,
       points: [[x, 50], [x + 19, 50], [x + 1, 128], [x - 26, 128]] as [number, number][],
-    }))),
+    })),
     glows: [
       ...LAMPS.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
       ...BULBS.map((b, i) => ({
@@ -113,11 +95,11 @@ export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number
         alpha: 0.5 * Math.max(0.15, sky.dark) * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),
       })),
     ],
-    dust: calm ? [] : WINDOWS.flatMap(left => Array.from({ length: 10 }, (_, i) => ({
-      x: Math.round(left - 22 + (i * 37 + now / (260 + i * 23)) % 90),
+    dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({
+      x: Math.round(WINDOW_X - 22 + (i * 37 + now / (260 + i * 23)) % 90),
       y: Math.round(50 + (i * 29 + now / (420 + i * 31)) % 80),
       w: 1, h: 1,
       color: `rgba(255,236,190,${0.22 + 0.18 * Math.sin(now / 1100 + i)})`,
-    }))),
+    })),
   };
 }

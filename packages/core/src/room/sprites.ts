@@ -24,7 +24,6 @@ export const SHELF_BOOKS = 39;
 interface Extra {
   books: number; // left for this shelf and those after it
   weeks: number[]; // average weight of each week
-  now: number;
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
   shelf(r, x, y, { books }) {
@@ -85,24 +84,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#2b2440', x + 5, y + 4, 6, 3);
     r('#7fe08a', x + 6, y + 5, 4, 1);
   },
-  fireplace(r, x, y, { now }) {
-    r('#6b5a58', x + 4, y - 48, 40, 34);
-    r('#7d6a66', x + 6, y - 48, 36, 32);
-    r('#94603a', x + 1, y - 18, 46, 4);
-    r('#b57a4c', x + 1, y - 18, 46, 1);
-    r('#6b5a58', x + 3, y - 14, 42, 27);
-    for (let i = 0; i < 6; i++) r('#84716c', x + 4 + (i % 2) * 35, y - 12 + i * 4, 5, 3);
-    r('#17101a', x + 11, y - 9, 26, 22);
-    r('#5b3622', x + 14, y + 9, 20, 3);
-    for (let i = 0; i < 8; i++) {
-      const height = 7 + Math.round(4 * Math.sin(now / 130 + i * 2.1) + 3 * Math.sin(i * 0.9));
-      r('#e8622c', x + 15 + i * 2, y + 9 - height, 2, height);
-      r('#ffc14e', x + 15 + i * 2, y + 9 - Math.floor(height / 2), 2, Math.floor(height / 2));
-    }
-    r('#e6dcc8', x + 8, y - 23, 3, 5);
-    r('#ffc14e', x + 9, y - 25, 1, 2);
-    r('#5a9fd4', x + 34, y - 24, 5, 6);
-  },
   armchair(r, x, y) {
     r('#5c2f2a', x + 1, y - 13, 30, 28);
     r('#9c4f42', x + 3, y - 12, 26, 15);
@@ -154,29 +135,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
         r('#4b5160', dx, y + row + 1 - Math.floor(size / 2), 1, size);
       }
     }
-  },
-  treadmill(r, x, y, { now }) {
-    r('#1b1d25', x + 3, y + 2, 26, 28);
-    r('#343843', x + 6, y + 2, 20, 26);
-    for (let i = 0; i < 4; i++) r('#424754', x + 6, y + 3 + (i * 6 + Math.floor(now / 160)) % 24, 20, 1);
-    r('#a9afbd', x + 3, y - 12, 2, 22);
-    r('#a9afbd', x + 27, y - 12, 2, 22);
-    r('#1b1d25', x + 3, y - 18, 26, 9);
-    r('#2f8f9c', x + 8, y - 16, 16, 5);
-    r('#a8f5ff', x + 10, y - 14, 5, 1);
-    r('#e2574f', x + 19, y - 14, 3, 1);
-  },
-  bench(r, x, y) {
-    r('#a9afbd', x + 3, y - 10, 2, 24);
-    r('#a9afbd', x + 27, y - 10, 2, 24);
-    r('#1b1d25', x + 11, y + 26, 10, 4);
-    r('#8c2f35', x + 10, y - 2, 12, 28);
-    r('#b8434a', x + 11, y - 2, 10, 26);
-    r('#d8dce6', x - 3, y - 8, 38, 2);
-    r('#16181f', x - 2, y - 14, 4, 14);
-    r('#16181f', x + 30, y - 14, 4, 14);
-    r('#e2574f', x - 2, y - 9, 4, 4);
-    r('#e2574f', x + 30, y - 9, 4, 4);
   },
   kettlebells(r, x, y) {
     for (const [dx, color] of [[0, '#d9694f'], [8, '#3f9c8f']] as const) {

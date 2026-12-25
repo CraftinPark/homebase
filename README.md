@@ -1,16 +1,15 @@
 # Homebase
 
-A small app for personal growth, as a pixel-art home. Rooms are the topics, and the objects in them are the interface.
+A small app for personal growth, as a cozy pixel-art room. The objects in the room are the interface.
 
-- **Home**, in the middle: the computer on the desk saves and restores backups. Light, windows and the clock follow
-  the time of day.
-- **Books**, the library on the left: the shelves open your bookshelf. They fill up as you finish books.
-- **Health**, the gym on the right: the scale is for weighing in, the wall chart shows your weekly average weight and
-  opens the full graph, and the dumbbell rack holds your fitness goals.
+- **Bookshelves**: the books you have read, are reading or want to read. They fill up as you finish books.
+- **Scale**: weigh in. **Wall chart**: your weekly average weight, and the full graph.
+- **Dumbbell rack**: your fitness goals.
+- **Computer**: save and restore backups.
 
-Walk with the arrow keys or WASD, click a spot to go there, or hold the mouse button or a finger to keep walking that
-way. Click an object with an arrow over it, or press Space in front of it, to use it; Escape or Back closes it. The
-links at the top walk you to a room.
+The light, the window and the clock follow the time of day. Walk with the arrow keys or WASD, click a spot to go there,
+or hold the mouse button or a finger to keep walking that way. Click an object with an arrow over it, or press Space in
+front of it, to use it; Escape or Back closes it. The links at the top open things without walking.
 
 ## Run it
 
@@ -29,7 +28,7 @@ Then open http://localhost:8000. Your data stays in that browser; use the comput
 ## How it is organized
 
 ```
-packages/core    what every app shares: data, rules, world map, walking, pixel art, light
+packages/core    what every app shares: data, rules, room map, walking, pixel art, light
 apps/web         the web app (React, Vite): layouts, mouse and keyboard, drawing on a canvas
 apps/mobile      later: the iPhone app (React Native, Expo), with its own layouts and gestures
 ```

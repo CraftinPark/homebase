@@ -1,5 +1,5 @@
 // Network first, so updates show up at once; the cache is only for offline use.
-const CACHE = 'homebase-v5';
+const CACHE = 'homebase-v6';
 
 // The built files have hashes in their names, so find them in the page itself.
 async function saveAll() {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COLORS, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
-  ROOMS, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
+  START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
 
@@ -85,37 +85,18 @@ describe('health', () => {
 });
 
 describe('world', () => {
-  // Runs the walker for this long and lists the pages it showed on the way.
   let now = 0;
   function walk(w: Walker, ms = 10_000) {
-    const pages = [w.page];
-    for (const end = now + ms; now < end; now += 16) {
-      w.update(now);
-      if (w.page !== pages[pages.length - 1]) pages.push(w.page);
-    }
-    return pages;
+    for (const end = now + ms; now < end; now += 16) w.update(now);
   }
-  it('walks through the doors into other rooms', () => {
+  it('stops at walls and furniture', () => {
     const w = new Walker();
-    w.press('left');
-    expect(walk(w)).toEqual(['home', 'books']);
-    expect(w.col).toBe(5); // stopped by the side table
-    w.release('left');
-    w.press('right');
-    expect(walk(w, 15_000)).toEqual(['books', 'home', 'health']);
-  });
-  it('shows the room it is sent to at once, not those on the way', () => {
-    const w = new Walker('books');
-    w.goTo('health');
-    expect(walk(w)).toEqual(['health']);
-    expect([w.col, w.row]).toEqual(ROOMS.find(r => r.page === 'health')!.spot);
-  });
-  it('shows the room it is in when the walk is interrupted', () => {
-    const w = new Walker('books');
-    w.goTo('health');
-    walk(w, 300);
-    w.press('down');
-    expect(w.page).toBe('books');
+    for (const dir of ['left', 'up', 'right', 'down', 'left'] as const) {
+      w.press(dir);
+      walk(w, 6000);
+      w.release(dir);
+      expect(walkable(w.col, w.row)).toBe(true);
+    }
   });
   it('walks up to tapped furniture', () => {
     const w = new Walker();
@@ -124,10 +105,11 @@ describe('world', () => {
     walk(w);
     expect(dirTo(w.col, w.row, bed)).toBeDefined();
   });
-  it('steers around a corner and stops when let go', () => {
-    const w = new Walker('health');
-    w.steer(-200, 40);
-    expect(walk(w)).toContain('home');
+  it('steers towards a point and stops when let go', () => {
+    const w = new Walker();
+    w.steer(200, 60);
+    walk(w);
+    expect(w.col).toBeGreaterThan(12);
     w.letGo();
     const { col, row } = w;
     walk(w, 1000);
@@ -137,18 +119,18 @@ describe('world', () => {
     const w = new Walker();
     const frames: number[] = [];
     w.press('down');
-    for (let t = 0; t < 450; t += 5) {
+    for (let t = 0; t < 430; t += 5) {
       w.update(t);
       const { frame } = w.view(t);
       if (frame !== frames[frames.length - 1]) frames.push(frame);
     }
-    expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 8 }, (_, i) => i + 1));
     w.release('down');
     w.update(1000);
     expect(w.view(1000)).toMatchObject({ frame: 0, moving: false });
   });
   it('has a complete picture for every frame and direction', () => {
-    for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 12; frame++) {
+    for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
@@ -156,7 +138,7 @@ describe('world', () => {
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
-        expect(row).toHaveLength(20);
+        expect(row).toHaveLength(16);
         for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
       }
     }
@@ -171,17 +153,12 @@ describe('world', () => {
       expect(w.facing()).toBe(thing.opens);
     }
   });
-  it('marks one object per view in the room', () => {
-    expect(usableThings('books', 10, 5).map(t => [t.opens, t.col])).toEqual([['shelf', 9]]);
-    expect(usableThings('health', 31, 7).map(t => t.opens).sort()).toEqual(['chart', 'goals', 'scale']);
+  it('marks the nearest object for each view', () => {
+    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['chart', 'computer', 'goals', 'scale', 'shelf']);
+    expect(usableThings(5, 5).find(t => t.opens === 'shelf')!.col).toBe(3);
   });
-  it('can reach every room and piece of furniture', () => {
-    const [c, r] = ROOMS[1].spot;
-    for (const { spot } of ROOMS) {
-      expect(walkable(...spot)).toBe(true);
-      expect(findPath(c, r, (pc, pr) => pc === spot[0] && pr === spot[1])).not.toBeNull();
-    }
-    for (const t of THINGS) expect(findPath(c, r, (pc, pr) => dirTo(pc, pr, t) !== undefined)).not.toBeNull();
+  it('can reach every piece of furniture', () => {
+    for (const t of THINGS) expect(findPath(...START, (c, r) => dirTo(c, r, t) !== undefined)).not.toBeNull();
   });
   it('has a sky for every minute of the day', () => {
     for (let m = 0; m < 1440; m++) {

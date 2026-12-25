@@ -1,13 +1,14 @@
 import {
-  OUTSIDE, TILE, VIEWS, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings, weeklyAverages,
-  type Data, type Dir, type View,
+  OUTSIDE, TILE, VIEWS, WORLD_H, WORLD_W, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings,
+  weeklyAverages, type Data, type Dir, type View,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
-import { currentPage, currentView, onPageChange, openView, replacePage } from '../navigation';
+import { currentView, openView } from '../navigation';
 import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
 
-const VIEW = 180; // about how many art pixels fit across the smaller side of the window
+const EDGE = 6; // the wall around the room, in art pixels
+const MIN_VIEW = 170; // a narrow window shows at least this much of the room's width, and follows the hero
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
@@ -21,8 +22,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const walker = new Walker(currentPage());
-  let shown = walker.page;
+  const walker = new Walker();
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
   let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
   let frameId = 0;
@@ -48,7 +48,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     // Whole device pixels per art pixel keep the art sharp.
-    scale = Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight) / VIEW * dpr));
+    scale = Math.max(1, Math.floor(Math.min(width / MIN_VIEW, height / (WORLD_H + EDGE * 2))));
+  }
+
+  // Where the canvas starts in one direction: the room is centered if it fits, and otherwise follows the hero.
+  function corner(hero: number, room: number, size: number) {
+    const start = -EDGE * scale, end = (room + EDGE) * scale - size;
+    return Math.round(end <= start ? (start + end) / 2 : Math.min(end, Math.max(start, hero * scale - size / 2)));
   }
 
   function toWorld(x: number, y: number) {
@@ -68,21 +74,16 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
     }
     const arrived = walker.update(now);
-    // Only when the hero changes rooms: after a click on a link, the address is ahead of the hero for a moment.
-    if (walker.page !== shown) {
-      shown = walker.page;
-      if (shown !== currentPage()) replacePage(shown);
-    }
     if (arrived) open(arrived);
     onNear(walker.facing());
 
     const hero = walker.view(now);
     if (hero.moving) onWalk();
-    // The hero stays in the middle, on whole device pixels, and the world moves around them.
+    // On whole device pixels, so that the hero moves smoothly.
     hero.x = Math.round(hero.x * scale) / scale;
     hero.y = Math.round(hero.y * scale) / scale;
-    left = Math.round((hero.x + TILE / 2) * scale) - Math.floor(canvas.width / 2);
-    top = Math.round(hero.y * scale) - Math.floor(canvas.height / 2);
+    left = corner(hero.x + TILE / 2, WORLD_W, canvas.width);
+    top = corner(hero.y, WORLD_H, canvas.height);
 
     const date = new Date();
     const sky = skyAt(date);
@@ -93,7 +94,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.imageSmoothingEnabled = false;
     paintWorld(painter, { hero, sky, date, booksRead: countRead(store.get().books), weeks: currentWeeks(), now, calm });
     drawLight(g, lightingAt(sky, hero, now, calm));
-    paintMarkers(painter, usableThings(walker.page, walker.col, walker.row), now, calm);
+    paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }
 
@@ -143,19 +144,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (dir) walker.release(dir);
   }, { signal });
 
-  // A link or the Back button: walk to that room.
-  const stopListening = onPageChange(() => {
-    const page = currentPage();
-    if (page === walker.page) return;
-    if (calm) walker.place(page);
-    else walker.goTo(page);
-  });
-
   frameId = requestAnimationFrame(loop);
   return () => {
     cancelAnimationFrame(frameId);
     listeners.abort();
-    stopListening();
   };
 }
 
@@ -169,9 +161,9 @@ export function World() {
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your home. The library with your books is on the left, and the gym with your weight and goals is on the right." />
+        aria-label="Your room, with a bookshelf, a computer, a weight chart, a scale and a dumbbell rack. The links above open them too." />
       {near && <p><button type="button" onClick={() => openView(near)}>{VIEWS[near].label} <kbd>Space</kbd></button></p>}
-      {!walked && !near && <p>← Library · Gym →<br />Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over things you can use.</p>}
+      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over things you can use.</p>}
     </div>
   );
 }

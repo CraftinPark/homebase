@@ -1,19 +1,9 @@
-import { PAGES, VIEWS, type Page, type View } from '@homebase/core';
+import { VIEW_NAMES, type View } from '@homebase/core';
 
-// The address says which room you are in and what is open there, such as #/health/chart.
-export const pageHref = (page: Page) => (page === 'home' ? '#/' : `#/${page}`);
-const viewHref = (view: View) => `#/${VIEWS[view].page}/${view}`;
-
-export const currentView = (): View | null =>
-  (Object.keys(VIEWS) as View[]).find(v => viewHref(v) === location.hash) ?? null;
-
-export function currentPage(): Page {
-  const view = currentView();
-  return view ? VIEWS[view].page : PAGES.find(p => pageHref(p.id) === location.hash)?.id ?? 'home';
-}
-
-// Walking around replaces the address, so that Back doesn't retrace every step.
-export const replacePage = (page: Page) => location.replace(pageHref(page));
+// The address says what is open, such as #/chart; #/ is the room.
+const ROOM = '#/';
+export const viewHref = (view: View) => `#/${view}`;
+export const currentView = (): View | null => VIEW_NAMES.find(v => viewHref(v) === location.hash) ?? null;
 
 // Opening a view adds to the history, so that Back closes it.
 let openedHere = false;
@@ -36,10 +26,10 @@ export function closeView() {
   if (!currentView() || closing) return;
   closing = true;
   if (openedHere) history.back();
-  else replacePage(currentPage());
+  else location.replace(ROOM);
 }
 
-export function onPageChange(listener: () => void) {
+export function onViewChange(listener: () => void) {
   window.addEventListener('hashchange', listener);
   return () => window.removeEventListener('hashchange', listener);
 }

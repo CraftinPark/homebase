@@ -1,18 +1,12 @@
-export type Page = 'home' | 'books' | 'health';
+// What opens when you use an object in the room.
+export type View = 'shelf' | 'chart' | 'scale' | 'goals' | 'computer';
 
-export const PAGES: { id: Page; label: string }[] = [
-  { id: 'home', label: 'Home' },
-  { id: 'books', label: 'Books' },
-  { id: 'health', label: 'Health' },
-];
-
-// What opens when you use an object in a room.
-export type View = 'computer' | 'shelf' | 'scale' | 'chart' | 'goals';
-
-export const VIEWS: Record<View, { page: Page; label: string }> = {
-  computer: { page: 'home', label: 'Your data' },
-  shelf: { page: 'books', label: 'Browse your books' },
-  scale: { page: 'health', label: 'Weigh in' },
-  chart: { page: 'health', label: 'Weight graph' },
-  goals: { page: 'health', label: 'Fitness goals' },
+// `label` says what using the object does, and `link` is its name in menus.
+export const VIEWS: Record<View, { label: string; link: string }> = {
+  shelf: { label: 'Browse your books', link: 'Books' },
+  chart: { label: 'Weight graph', link: 'Weight' },
+  scale: { label: 'Weigh in', link: 'Weigh in' },
+  goals: { label: 'Fitness goals', link: 'Goals' },
+  computer: { label: 'Your data', link: 'Data' },
 };
+export const VIEW_NAMES = Object.keys(VIEWS) as View[];

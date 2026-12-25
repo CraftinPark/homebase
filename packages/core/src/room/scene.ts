@@ -1,11 +1,8 @@
-import type { Page } from '../pages';
-import type { Sky } from './light';
+import { WINDOW_X, type Sky } from './light';
 import { paintHero } from './hero';
 import { SHELF_BOOKS, decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
-import {
-  DOOR_COLS, DOOR_ROWS, ROOMS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing,
-} from './world';
+import { COLS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
 
 export type { Painter } from './sprites';
 
@@ -23,60 +20,33 @@ export const OUTSIDE = '#0d0b14';
 const WALL_TOP = '#2a2436';
 const WALL = WALL_ROWS * TILE;
 
-interface Look { wall: string; stripe: string; skirting: string; floor: string; gap: string; planks: boolean }
-const LOOKS: Record<Page, Look> = {
-  books: { wall: '#3f5f55', stripe: '#466a5f', skirting: '#4a2d1e', floor: '#96623f', gap: '#7c4e31', planks: true },
-  home: { wall: '#8f7fb0', stripe: '#9a8bbb', skirting: '#5b3622', floor: '#c08a5a', gap: '#a87446', planks: true },
-  health: { wall: '#8a9bb0', stripe: '#93a5ba', skirting: '#3a4252', floor: '#5b6270', gap: '#515866', planks: false },
-};
-
-function paintFloor({ rect }: Painter, look: Look, col: number, w: number, fromRow: number, toRow: number) {
-  for (let r = fromRow; r < toRow; r++) {
-    const x = col * TILE, y = r * TILE;
-    rect(look.floor, x, y, w * TILE, TILE);
-    if (look.planks) {
-      rect(look.gap, x, y + 7, w * TILE, 1);
-      rect(look.gap, x, y + 15, w * TILE, 1);
-      for (let c = col; c < col + w; c++) if ((c + r) % 2 === 0) {
-        rect(look.gap, c * TILE + 3, y, 1, 7);
-        rect(look.gap, c * TILE + 13, y + 8, 1, 7);
-      }
-    } else {
-      rect(look.gap, x, y + 15, w * TILE, 1);
-      for (let c = col; c < col + w; c++) rect(look.gap, c * TILE + 15, y, 1, TILE);
+function paintShell({ rect }: Painter) {
+  rect(WALL_TOP, -6, -6, WORLD_W + 12, WORLD_H + 12);
+  rect('#8f7fb0', 0, 0, WORLD_W, WALL);
+  for (let x = 4; x < WORLD_W; x += 16) rect('#9a8bbb', x, 0, 8, WALL);
+  rect('#5b3622', 0, WALL - 3, WORLD_W, 3);
+  for (let r = WALL_ROWS; r < ROWS; r++) {
+    const y = r * TILE;
+    rect('#c08a5a', 0, y, WORLD_W, TILE);
+    rect('#a87446', 0, y + 7, WORLD_W, 1);
+    rect('#a87446', 0, y + 15, WORLD_W, 1);
+    for (let c = r % 2; c < COLS; c += 2) {
+      rect('#a87446', c * TILE + 3, y, 1, 7);
+      rect('#a87446', c * TILE + 13, y + 8, 1, 7);
     }
   }
 }
 
-function paintBuilding(p: Painter) {
-  const { rect } = p;
-  rect(WALL_TOP, -6, -6, WORLD_W + 12, WORLD_H + 12);
-  for (const { page, col, w } of ROOMS) {
-    const look = LOOKS[page], x = col * TILE;
-    rect(look.wall, x, 0, w * TILE, WALL);
-    for (let sx = 4; sx < w * TILE; sx += 16) rect(look.stripe, x + sx, 0, 8, WALL);
-    rect(look.skirting, x, WALL - 3, w * TILE, 3);
-    paintFloor(p, look, col, w, WALL_ROWS, ROWS);
-  }
-  for (const col of DOOR_COLS) {
-    const x = col * TILE, top = DOOR_ROWS[0] * TILE;
-    paintFloor(p, LOOKS.home, col, 1, DOOR_ROWS[0], DOOR_ROWS[0] + DOOR_ROWS.length);
-    rect('#6d5f8c', x, top - TILE, TILE, TILE);
-    rect('#5b3622', x, top - 3, TILE, 3);
-  }
-}
-
-// Paints the whole world without its light, which is in light.ts.
+// Paints the whole room without its light, which is in light.ts.
 export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now, calm }: Scene) {
   const { rect } = p;
-  paintBuilding(p);
+  paintShell(p);
+  decor.window(rect, WINDOW_X, 8, sky);
+  decor.clock(rect, 179, 7, date);
+  decor.picture(rect, 290, 10);
   decor.rug(rect, 1 * TILE, 6 * TILE, '#7a3b46', '#d9a55a', 80);
-  decor.window(rect, 226, 8, sky);
-  decor.clock(rect, 284, 8, date);
-  decor.picture(rect, 354, 10);
-  decor.rug(rect, 17 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
-  decor.window(rect, 572, 8, sky);
-  decor.mat(rect, 32 * TILE, 8 * TILE);
+  decor.rug(rect, 7 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
+  decor.mat(rect, 14 * TILE, 8 * TILE);
 
   // Farther things first, so that nearer ones cover them.
   let shelved = 0;
@@ -85,7 +55,7 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now,
     if (o.name === 'shelf') shelved += SHELF_BOOKS;
     return {
       base: (o.row + o.h) * TILE,
-      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, now: calm ? 0 : now }),
+      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks }),
     };
   });
   items.push({

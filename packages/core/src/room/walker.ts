@@ -1,51 +1,23 @@
-import type { Page, View } from '../pages';
+import type { View } from '../pages';
 import { WALK_FRAMES } from './hero';
-import { DIRS, ROOMS, TILE, dirTo, findPath, roomAt, thingAt, walkable, type Dir, type Thing } from './world';
+import { DIRS, START, TILE, dirTo, findPath, thingAt, walkable, type Dir, type Thing } from './world';
 
-const STEP_MS = 230;
+const STEP_MS = 220;
 
 // The hero at one moment: x and y are the top left of their tile, in art pixels but not rounded.
 export interface HeroView { x: number; y: number; dir: Dir; frame: number; moving: boolean }
 
 // Moves the hero. Each app turns its own input (keys, taps, gestures) into these calls.
 export class Walker {
-  col = 0;
-  row = 0;
+  col = START[0];
+  row = START[1];
   dir: Dir = 'down';
-  private room: Page = 'home';
-  private heading: Page | null = null; // the room goTo is walking to
   private path: Dir[] = [];
   private target: Thing | null = null;
   private held: Dir[] = [];
   private steering: Dir[] = [];
   private stepStart: number | null = null;
   private steps = 0;
-
-  constructor(page: Page = 'home') {
-    this.place(page);
-  }
-
-  // The page to show: the room the hero is in, or is being sent to.
-  get page(): Page {
-    return this.heading ?? this.room;
-  }
-
-  // Put the hero in a room at once.
-  place(page: Page) {
-    this.forget();
-    [this.col, this.row] = ROOMS.find(r => r.page === page)!.spot;
-    this.room = page;
-    this.dir = 'down';
-    this.stepStart = null;
-  }
-
-  // Walk to a room.
-  goTo(page: Page) {
-    const [c, r] = ROOMS.find(room => room.page === page)!.spot;
-    this.forget();
-    this.path = findPath(this.col, this.row, (pc, pr) => pc === c && pr === r) ?? [];
-    this.heading = page;
-  }
 
   // Walk to a tile, or up to the furniture on it.
   tapTile(c: number, r: number) {
@@ -107,7 +79,6 @@ export class Walker {
     } else {
       const thing = this.target;
       this.target = null;
-      this.heading = null;
       if (thing) {
         this.dir = dirTo(this.col, this.row, thing) ?? this.dir;
         return thing.opens ?? null;
@@ -134,7 +105,6 @@ export class Walker {
     this.steering = [];
     this.path = [];
     this.target = null;
-    this.heading = null;
   }
 
   private isFree(dir: Dir) {
@@ -146,7 +116,6 @@ export class Walker {
     if (!this.isFree(dir)) return;
     this.col += DIRS[dir][0];
     this.row += DIRS[dir][1];
-    this.room = roomAt(this.col)?.page ?? this.room; // a doorway still belongs to the room you left
     this.stepStart = now;
     this.steps++;
   }

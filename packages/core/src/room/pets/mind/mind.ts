@@ -16,6 +16,7 @@ export interface MindState {
   needs: Record<Need, number>;
   feelings: Record<Feeling, number>;
   trust: number;
+  pestered: number;
   whim: number;
   novelty: number;
   aloneFor: number; // minutes
@@ -45,7 +46,7 @@ export function newMind(random: () => number): MindState {
     seed: Math.floor(random() * 2 ** 31), traits: bornWith(random),
     needs: { hunger: some(0.1, 0.6), thirst: some(0.1, 0.6), fatigue: some(0.1, 0.6), itch: some(0, 0.6), chill: some(0, 0.5), energy: some(0.2, 0.8) },
     feelings: Object.fromEntries(FEELING_NAMES.map(name => [name, some(0.1, 0.4)])) as Record<Feeling, number>,
-    trust: some(0.2, 0.5), whim: random(), novelty: 1, aloneFor: 0, age: 0, room: '', places: {}, habits: {},
+    trust: some(0.2, 0.5), pestered: 0, whim: random(), novelty: 1, aloneFor: 0, age: 0, room: '', places: {}, habits: {},
   };
 }
 
@@ -85,10 +86,11 @@ export class Mind {
   };
 
   private inner(variable: Inner): number {
-    const { trust, whim, novelty, aloneFor, age, seed } = this.state;
+    const { trust, pestered, whim, novelty, aloneFor, age, seed } = this.state;
     const wave = (name: string, from: number, to: number) => Math.sin(Math.PI * 2 * (age / (from + (to - from) * hash(seed, name)) + hash(seed, name + 'at')));
     switch (variable) {
       case 'trust': return trust;
+      case 'pestered': return pestered;
       case 'alone': return 1 - Math.exp(-aloneFor / 60);
       case 'still': return 1 - Math.exp(-this.stillFor / 45);
       case 'homely': return this.bondWith(this.place);
@@ -126,6 +128,12 @@ export class Mind {
       if (name === 'trust') this.state.trust = clamp(this.state.trust + by);
       else this.state.feelings[name] = clamp(this.state.feelings[name] + by);
     }
+  }
+
+  // The hero made it move. Once is nothing much, but it adds up.
+  disturb() {
+    this.feel('steppedOn');
+    this.state.pestered += 0.2 * (1 - this.state.pestered);
   }
 
   relieve(need: Need, by: number) { this.state.needs[need] = clamp(this.state.needs[need] - by); }
@@ -225,6 +233,7 @@ export class Mind {
       state.feelings[name] += (feelings[i] - state.feelings[name]) * (1 - Math.exp(-minutes / FEELINGS[name].minutes / SLOW));
     });
     state.whim = clamp(state.whim + (0.5 - state.whim) * minutes / 25 + (this.random() - 0.5) * Math.sqrt(minutes) * 0.27);
+    state.pestered *= Math.exp(-minutes / 120);
     state.novelty *= Math.exp(-minutes / 400);
     state.aloneFor = this.senses.near > 0.8 ? 0 : state.aloneFor + minutes;
     state.age += minutes;

@@ -69,7 +69,7 @@ const JUMP_MS = 420;
 const AWAY_MS = 60_000; // without a frame for longer than this, nobody was watching
 const STRIDE = 32; // art pixels
 const LOOK_AGAIN = 200; // how often a walking pet checks that the way is still free
-const TOUCH: Body = { wide: 10, deep: 5 }; // closer than this to the hero is too close
+const TOUCH: Body = { wide: 5, deep: 3 }; // it only makes room when the hero is about to stand on it
 
 export class Pet<Pose extends string> {
   at: Point; // where it is on the floor, or from where it jumped up
@@ -127,7 +127,7 @@ export class Pet<Pose extends string> {
     // Only when the hero comes to it. It doesn't mind being close where it went by itself, such as to its bowl.
     if (around.hero.moving && !this.perch && this.name !== 'aside' && this.action && 'pose' in this.action
       && Math.abs(around.hero.x - this.at.x) < TOUCH.wide && Math.abs(around.hero.y - this.at.y) < TOUCH.deep) {
-      this.mind.feel('steppedOn');
+      this.mind.disturb();
       this.begin('aside', this.stepAside(), now);
     }
     if (!this.behavior) this.beginNext(now);

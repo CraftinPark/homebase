@@ -20,6 +20,7 @@ export interface Senses {
 // What comes from the mind's own memory and rhythms.
 export type Inner =
   | 'trust' // in the hero; it takes days to change
+  | 'pestered' // how often the hero has made it move lately; it takes hours to forget
   | 'alone' // for how long the hero has been away
   | 'still' // for how long it has been at one place
   | 'homely' // how attached it is to this place

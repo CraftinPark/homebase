@@ -183,6 +183,39 @@ describe('cat', () => {
     for (const end = now + 1000; now < end; now += 16) cat.update(now, around, false);
     expect(distance(cat.at, around.hero)).toBeGreaterThan(9);
   });
+  it('lets you walk close by', () => {
+    const cat = new Pet(CAT, numbers(5));
+    cat.update(0, AROUND, false);
+    const { x, y } = cat.at;
+    for (let now = 16; now < 1000; now += 16) cat.update(now, { ...AROUND, hero: { ...AROUND.hero, x: x + 7, y, moving: true } }, false);
+    expect(cat.at).toEqual({ x, y });
+    expect(cat.mind.read('pestered')).toBe(0);
+  });
+  it('minds being made to move again and again, keeps away from you, and forgets it', () => {
+    const after = (times: number) => {
+      let near = 0, trust = 0, annoyed = 0, later = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const cat = new Pet(CAT, numbers(seed * 101)), hero = { ...AROUND.hero, x: 140, y: 115 }, around = { ...AROUND, hero };
+        for (let i = 0; i < times; i++) cat.mind.disturb();
+        for (let now = 0, step = 100; now < 3_600_000; now += step) {
+          cat.update(now, around, false);
+          step = ['walk', 'jump'].includes(cat.view(now).pose) ? 100 : 1000;
+          if (cat.heroDistance() < 50 && !cat.perch) near += step;
+        }
+        trust += cat.mind.read('trust');
+        annoyed += cat.mind.read('irritation');
+        cat.mind.away(60 * 12, 0.5);
+        later = Math.max(later, cat.mind.read('pestered'));
+      }
+      return { near, trust, annoyed, later };
+    };
+    const calm = after(0), once = after(1), often = after(8);
+    expect(often.near).toBeLessThan(calm.near * 0.7);
+    expect(often.trust).toBeLessThan(calm.trust * 0.95);
+    expect(often.annoyed).toBeGreaterThan(calm.annoyed);
+    expect(once.trust).toBeGreaterThan(calm.trust * 0.95);
+    expect(often.later).toBeLessThan(0.02);
+  }, 30_000);
   it('sleeps still on the bed for calm', () => {
     const cat = new Pet(CAT, numbers(1)), pixels: unknown[] = [];
     for (const now of [0, 5000, 60_000]) {

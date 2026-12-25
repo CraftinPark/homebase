@@ -19,7 +19,7 @@ const pick = <T>(cat: Cat, list: readonly T[]) => list[Math.floor(cat.random() *
 const side = (cat: Cat): Dir => pick(cat, ['left', 'right'] as const);
 
 // How fast it walks, in art pixels a second, and how long it stays at things.
-const pace = ({ mind: { read } }: Cat) => 16_000 / (520 - 130 * read('excitement') - 90 * read('impatience') + 110 * read('fatigue') + 60 * read('daydream') - 50 * read('anxiety'));
+const pace = ({ mind: { read } }: Cat) => 16_000 / (860 - 130 * read('excitement') - 90 * read('impatience') + 110 * read('fatigue') + 60 * read('daydream') - 50 * read('anxiety'));
 const patience = ({ mind: { read } }: Cat) => Math.max(0.35, 0.6 + 0.7 * read('patient') + 0.4 * read('daydream') + 0.3 * read('contentment') - 0.5 * read('boredom') - 0.3 * read('impatience'));
 
 // Somewhere to stroll to. Some cats keep near what they know, and others go far.
@@ -204,7 +204,7 @@ interface Activity {
 // cats have in common. How much each of the terms matters, and what else does, is different for every cat.
 const ACTIVITIES = {
   // Nothing in particular, right here. Everything else has to be worth getting up for.
-  stay: { do: settleAt('stay', 14), still: true, idle: true, wish: [[0.75], [0.3, 'lazy'], [0.3, 'coziness'], [0.2, 'patient'], [0.2, 'daydream'], [0.2, 'contentment'], [-0.4, 'boredom'], [-0.2, 'restless']] },
+  stay: { do: settleAt('stay', 14), still: true, idle: true, wish: [[0.75], [0.3, 'lazy'], [0.3, 'coziness'], [0.2, 'patient'], [0.2, 'daydream'], [0.2, 'contentment'], [-0.4, 'boredom'], [-0.2, 'restless'], [-0.8, 'pestered', 'near']] },
   explore: { do: explore, then: 'explored', wish: [[0], [0.4, 'restless'], [0.6, 'boredom'], [0.4, 'wonder'], [0.4, 'novelty', 'curious'], [-0.4, 'fatigue'], [-0.2, 'lazy'], [0.2, 'impatience'], [-0.2, 'coziness']] },
   wash: { do: wash, then: 'washed', still: true, wish: [[-0.1], [1.5, 'itch', 'itch'], [0.2, 'tidy'], [0.2, 'irritation'], [0.2, 'anxiety', '!storm'], [-0.2, 'excitement']] },
   rest: {
@@ -220,13 +220,13 @@ const ACTIVITIES = {
     at: place => (place.view ? 0 : null),
   },
   climb: {
-    do: settleAt('climb', 18), then: 'climbed', wish: [[-0.5], [0.7, 'climber'], [0.3, 'mischief'], [0.3, 'smugness'], [0.25, 'suspicion'], [0.2, 'irritation', 'near'], [-0.4, 'fatigue'], [0.2, 'wonder']],
+    do: settleAt('climb', 18), then: 'climbed', wish: [[-0.5], [0.7, 'climber'], [0.3, 'mischief'], [0.3, 'smugness'], [0.25, 'suspicion'], [0.2, 'irritation', 'near'], [0.6, 'pestered'], [-0.4, 'fatigue'], [0.2, 'wonder']],
     at: place => (place.high && !place.view ? 0 : null),
   },
-  visit: { do: visit, wish: [[-0.15], [0.7, 'loneliness'], [0.6, 'affection'], [0.3, 'sociable', 'trust'], [0.3, 'hunger', 'trust'], [-0.4, 'irritation'], [-0.3, 'anxiety', '!trust'], [-0.6, 'heroMoves'], [0.2, 'mischief'], [-0.3, 'independent'], [0.2, 'curious', '!trust'], [-0.5, 'near']] },
+  visit: { do: visit, wish: [[-0.15], [0.7, 'loneliness'], [0.6, 'affection'], [0.3, 'sociable', 'trust'], [0.3, 'hunger', 'trust'], [-0.4, 'irritation'], [-0.3, 'anxiety', '!trust'], [-0.6, 'heroMoves'], [0.2, 'mischief'], [-0.3, 'independent'], [0.2, 'curious', '!trust'], [-0.5, 'near'], [-1, 'pestered']] },
   zoom: { do: zoom, then: 'ran', wish: [[-1], [1.3, 'energy', 'energy'], [0.5, 'excitement'], [0.4, 'mischief'], [0.3, 'dark', 'nocturnal'], [-0.8, 'fatigue'], [-0.3, 'melancholy'], [0.2, 'whim'], [0.2, 'relief']] },
   hide: {
-    do: settleAt('hide', 15), then: 'hid', wish: [[-0.6], [1.6, 'anxiety'], [0.5, 'storm', 'sensitive'], [0.3, 'suspicion'], [0.2, 'irritation', 'independent'], [-0.3, 'bold']],
+    do: settleAt('hide', 15), then: 'hid', wish: [[-0.6], [1.6, 'anxiety'], [0.5, 'storm', 'sensitive'], [0.3, 'suspicion'], [0.2, 'irritation', 'independent'], [0.7, 'pestered'], [-0.3, 'bold']],
     at: place => (place.hidden ? 0 : null),
   },
   eat: { do: eatOrDrink('hunger'), then: 'ate', vital: true, wish: [[-0.9], [3.6, 'hunger', 'hunger'], [8, 'hunger', 'hunger', 'hunger', 'hunger', 'hunger', 'hunger', 'hunger', 'hunger'], [0.3, 'greedy', 'hunger'], [-0.2, 'anxiety']] },
@@ -261,7 +261,7 @@ function interests(cat: Cat): Interest[] {
   // Something small that only a cat sees: it moves over the floor or up the wall.
   const x = 20 + cat.random() * (WORLD_W - 40), y = WALL_H + cat.random() * (WORLD_H - WALL_H), high = cat.random() < 0.3 ? 40 * cat.random() : 0;
   const others: Interest[] = [
-    { name: 'hero', at: cat.heroSpot, weight: near * (0.4 + 1.2 * read('affection') + 1.2 * read('suspicion') + 0.6 * read('loneliness') + 0.5 * read('curious') - 0.5 * read('independent')), ms: dwell * (1 + read('affection') + read('suspicion')) },
+    { name: 'hero', at: cat.heroSpot, weight: near * (0.4 + 1.2 * read('affection') + 1.2 * read('suspicion') + 0.6 * read('loneliness') + 0.5 * read('curious') + 0.8 * read('pestered') - 0.5 * read('independent')), ms: dwell * (1 + read('affection') + read('suspicion')) },
     { name: 'window', at: outside(cat), weight: (cat.perch === PLACES.sill.perch ? 4 : 0.4) * (0.3 + read('wonder') + read('longing') + 0.5 * read('storm')), ms: dwell },
     { name: 'player', at: PLAYER, weight: read('music') * (0.2 + 0.6 * read('curious')), ms: dwell },
     { name: 'nothing', at: { x, y: high ? WALL_H : y, z: high }, weight: 0.3 + 0.5 * read('daydream') + 0.6 * read('sensitive') * read('whim') + 0.4 * read('boredom'), ms: dwell },
@@ -302,13 +302,15 @@ function* consider(cat: Cat, option: CatOption): Doing {
 interface CatOption { activity: string; wish: Terms; place?: PlaceName; suits: number; vital?: boolean; idle?: boolean }
 function options(cat: Cat, found: boolean): CatOption[] {
   const { read } = cat.mind, here = cat.placeName;
-  const effort = Math.max(0.1, 0.45 + 0.35 * read('lazy') + 0.25 * read('coziness') + 0.2 * read('fatigue') - 0.25 * read('restless') - 0.25 * read('boredom'));
+  const effort = Math.max(0.1, 0.45 + 0.35 * read('lazy') + 0.25 * read('coziness') + 0.2 * read('fatigue') - 0.25 * read('restless') - 0.25 * read('boredom') - 0.3 * read('pestered') * read('near'));
+  // After being made to move again and again, it would rather be where you aren't.
+  const avoids = (place: PlaceName) => read('pestered') * Math.max(0, 1 - distance(middleOf(placeOf(place)), cat.around.hero) / 90);
   const all = (Object.entries(ACTIVITIES) as [string, Activity][]).flatMap(([activity, { wish, at, still, vital, idle }]): CatOption[] => {
     const right = still ? [{ activity, wish, vital, idle, suits: 0 }] : [];
     if (!at) return still ? right : [{ activity, wish, vital, suits: -effort }];
     return [...right, ...PLACE_NAMES.flatMap(place => {
       const suits = at(placeOf(place), placeOf(place).warm?.(cat.around) ?? 0, cat);
-      return suits === null ? [] : [{ activity, wish, place, vital, suits: suits - (place === here ? 0 : effort) }];
+      return suits === null ? [] : [{ activity, wish, place, vital, suits: suits - (place === here ? 0 : effort) - avoids(place) }];
     })];
   });
   return found ? all.filter(({ activity, place }) => (activity === 'stay' || activity === 'sleep') && !place) : all;
@@ -318,7 +320,7 @@ export const CAT: PetKind<CatPose> = {
   start: { x: 152, y: 109 },
   body: { wide: 6, deep: 2 },
   asleep: { perch: PLACES.bed.perch, pose: 'sleep' },
-  asideSpeed: 90,
+  asideSpeed: 45,
   watches: ['sit', 'loaf', 'watch'],
   eyes: 8,
   interests(cat, now) {

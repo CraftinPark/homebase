@@ -1,6 +1,6 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, THINGS, TILE, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
-  stepPlayer, thingAt, topOf,
+  LIGHTS, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -45,11 +45,11 @@ const walker = new Walker();
 
 // The bookshelf and the table share one name, over the table and beside the shelf.
 function tipFor(use: Use, scene: Scene): Tip {
-  const shelf = use === 'books' ? THINGS.find(t => t.name === 'shelf') : undefined;
+  const shelf = use === 'books' ? thingNamed('shelf') : undefined;
   const top = topOf(THINGS.find(t => t.opens === use && t !== shelf)!, scene);
   return {
     use, x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100,
-    side: shelf && ((shelf.col + shelf.w) * TILE + EDGE) / VIEW_W * 100,
+    side: shelf && (shelf.hit.x + shelf.hit.w + EDGE) / VIEW_W * 100,
   };
 }
 
@@ -112,11 +112,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return { x: (x - b.left) / b.width * VIEW_W - EDGE, y: (y - b.top) / b.height * VIEW_H - EDGE };
   }
 
-  function tileUnder(x: number, y: number): [number, number] {
-    const p = toWorld(x, y);
-    return [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
-  }
-  const thingUnder = (x: number, y: number) => thingAt(...tileUnder(x, y), true);
+  const thingUnder = (x: number, y: number) => thingAt(toWorld(x, y));
   function directUnder(x: number, y: number) {
     const use = thingUnder(x, y)?.opens;
     return use && isDirect(use) ? use : undefined;
@@ -126,17 +122,16 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const passed = lastFrame && Math.max(0, now - lastFrame); // the first frame's time can be a little later than the second's
     lastFrame = now;
     fit();
-    const before = walker.view(now);
     if (pointer && !pointer.direct && now - pointer.since > HOLD_MS) {
       pointer.steering = true;
       const p = toWorld(pointer.x, pointer.y);
-      walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
+      walker.steer(p.x - walker.at.x, p.y - walker.at.y);
     }
     const arrived = walker.update(now);
     if (arrived) open(arrived);
     onNear(walker.facing());
 
-    const hero = walker.view(now);
+    const hero = walker.view();
     if (hero.moving) onWalk();
     // On whole device pixels, so that the hero moves smoothly.
     const snap = (at: number) => Math.round(at * scale) / scale;
@@ -153,7 +148,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.imageSmoothingEnabled = false;
     player = stepPlayer(player, isPlaying(), musicLevels(), passed, calm);
     const around = {
-      hero: { col: walker.col, row: walker.row, dir: walker.dir, moving: hero.moving },
+      hero: { ...walker.at, dir: walker.dir, moving: hero.moving },
       sunny: sky.dark < 0.4 && coverOf(sky.weather) < 0.5, dark: sky.dark, music: isPlaying(), lamp: lights.lamp > 0,
       gloomy: coverOf(sky.weather), storm: sky.weather.thunder ? 1 : sky.weather.amount * 0.5, room: Object.values(store.get().room).join(),
     };
@@ -210,7 +205,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     } else if (pointer.steering) {
       walker.letGo();
     } else {
-      walker.tapTile(...tileUnder(e.clientX, e.clientY));
+      walker.tap(toWorld(e.clientX, e.clientY));
     }
     pointer = null;
   }, { signal });

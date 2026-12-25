@@ -1,10 +1,11 @@
-import { COLS, DIRS, DIR_NAMES, ROWS, WALL_ROWS, type Dir } from '../world';
+import { distance, type Dir, type Point } from '../space';
+import { WALL_H, WORLD_H, WORLD_W } from '../world';
 import { catShadow, paintCat } from './catArt';
 import type { Event } from './mind/feelings';
 import type { Term } from './mind/terms';
 import type { Variable } from './mind/variables';
-import type { Action, Behavior, Pet, PetKind, Tile } from './pet';
-import { BOWLS, PLACES, PLACE_NAMES, placeOf, type Place, type PlaceName } from './places';
+import type { Action, Behavior, Pet, PetKind } from './pet';
+import { BOWLS, PLACES, PLACE_NAMES, middleOf, placeOf, type Place, type PlaceName } from './places';
 
 // `watch` is seen from behind, with the tail hanging down.
 export type CatPose = 'sit' | 'wash' | 'sleep' | 'loaf' | 'watch' | 'stretch' | 'crouch' | 'eat';
@@ -16,26 +17,21 @@ const between = (cat: Cat, from: number, to: number) => from + cat.random() * (t
 const pick = <T>(cat: Cat, list: readonly T[]) => list[Math.floor(cat.random() * list.length)];
 const side = (cat: Cat): Dir => pick(cat, ['left', 'right'] as const);
 
-// How fast it walks, in milliseconds for each tile, and how long it stays at things.
-const pace = ({ mind: { read } }: Cat) => 430 - 130 * read('excitement') - 90 * read('impatience') + 110 * read('fatigue') + 60 * read('daydream') - 50 * read('anxiety');
+// How fast it walks, in art pixels a second, and how long it stays at things.
+const pace = ({ mind: { read } }: Cat) => 16_000 / (430 - 130 * read('excitement') - 90 * read('impatience') + 110 * read('fatigue') + 60 * read('daydream') - 50 * read('anxiety'));
 const patience = ({ mind: { read } }: Cat) => Math.max(0.35, 0.6 + 0.7 * read('patient') + 0.4 * read('daydream') + 0.3 * read('contentment') - 0.5 * read('boredom') - 0.3 * read('impatience'));
 
-// A tile to stroll to. Some cats keep near what they know, and others go far.
-function somewhere(cat: Cat, far: number): Tile {
+// Somewhere to stroll to. Some cats keep near what they know, and others go far.
+function somewhere(cat: Cat, far: number): Point {
   const { read, bondWith } = cat.mind;
-  let best = cat.tile, most = -Infinity;
+  let best = cat.at, most = -Infinity;
   for (let i = 0; i < 12; i++) {
-    const col = Math.floor(cat.random() * COLS), row = WALL_ROWS + Math.floor(cat.random() * (ROWS - WALL_ROWS));
-    const away = Math.abs(col - cat.tile[0]) + Math.abs(row - cat.tile[1]);
-    if (!cat.isFree(col, row) || away < 2 || away > far) continue;
-    const known = PLACE_NAMES.reduce((sum, name) => {
-      const place = placeOf(name), [c, r] = (place.perch?.from ?? place.tiles)[0];
-      return sum + bondWith(name) / (1 + Math.abs(c - col) + Math.abs(r - row));
-    }, 0);
-    const { hero } = cat.around, toHero = 1 / (1 + Math.hypot(hero.col - col, hero.row - row));
-    const score = known * (2 * read('habitual') + read('anxiety') - read('restless')) + away * 0.06 * (read('restless') - read('lazy'))
-      + toHero * (read('affection') - read('irritation') - read('suspicion')) + cat.random() * 0.6;
-    if (score > most) [best, most] = [[col, row], score];
+    const to = { x: cat.random() * WORLD_W, y: WALL_H + cat.random() * (WORLD_H - WALL_H) }, away = distance(to, cat.at);
+    if (!cat.isFree(to) || away < 24 || away > far) continue;
+    const known = PLACE_NAMES.reduce((sum, name) => sum + bondWith(name) / (1 + distance(middleOf(placeOf(name)), to) / 16), 0);
+    const score = known * (2 * read('habitual') + read('anxiety') - read('restless')) + away * 0.004 * (read('restless') - read('lazy'))
+      + (read('affection') - read('irritation') - read('suspicion')) / (1 + distance(cat.around.hero, to) / 16) + cat.random() * 0.6;
+    if (score > most) [best, most] = [to, score];
   }
   return best;
 }
@@ -44,7 +40,7 @@ function somewhere(cat: Cat, far: number): Tile {
 function* sit(cat: Cat, looks: number): Doing {
   const cares = 0.15 + 0.5 * cat.mind.read('affection') + 0.3 * cat.mind.read('suspicion') + 0.2 * cat.mind.read('hunger');
   for (let i = 0; i < looks; i++) {
-    const look = cat.heroDistance() < 5 && cat.random() < cares ? 'hero' : pick(cat, ['down', 'left', 'right', 'down'] as const);
+    const look = cat.heroDistance() < 75 && cat.random() < cares ? 'hero' : pick(cat, ['down', 'left', 'right', 'down'] as const);
     yield { pose: 'sit', dir: 'down', look, ms: between(cat, 1200, 3500) * patience(cat) };
   }
 }
@@ -57,8 +53,8 @@ function* down(cat: Cat): Doing {
 function* goTo(cat: Cat, place: Place): Part {
   if (place.perch && cat.perch === place.perch) return true;
   yield* down(cat);
-  const spots = (place.perch?.from ?? place.tiles).filter(([c, r]) => cat.isFree(c, r));
-  if (!spots.length || !(yield { walk: place.perch ? spots[0] : pick(cat, spots), stepMs: pace(cat) })) return false;
+  const to = place.perch ? place.perch.from.find(cat.isFree) : cat.freeIn(place.area!);
+  if (!to || !(yield { walk: to, speed: pace(cat) })) return false;
   if (!place.perch) return true;
   yield { pose: 'crouch', ms: 450, dir: place === PLACES.bed ? 'left' : 'up' };
   yield { jump: place.perch };
@@ -69,7 +65,7 @@ function* wander(cat: Cat): Part {
   yield* down(cat);
   const { read } = cat.mind;
   for (let i = 1 + Math.floor(cat.random() * (1 + 3 * read('restless'))); i > 0; i--) {
-    if (!(yield { walk: somewhere(cat, 5 + 9 * read('restless')), stepMs: pace(cat) })) return false;
+    if (!(yield { walk: somewhere(cat, 80 + 140 * read('restless')), speed: pace(cat) })) return false;
     yield* sit(cat, cat.random() < 0.7 ? 1 : 2);
   }
   return true;
@@ -126,7 +122,7 @@ function* lookOutside(cat: Cat, place: Place): Part {
 function* eatOrDrink(cat: Cat, need: 'hunger' | 'thirst'): Part {
   yield* down(cat);
   const { read } = cat.mind;
-  if (!(yield { walk: need === 'hunger' ? BOWLS.food : BOWLS.water, stepMs: pace(cat) })) return false;
+  if (!(yield { walk: need === 'hunger' ? BOWLS.food : BOWLS.water, speed: pace(cat) })) return false;
   // It stops now and then, and a careful cat looks up more.
   for (const enough = 0.3 * cat.random() * (1 - read('greedy')); read(need) > enough;) {
     const ms = between(cat, 2500, 6000);
@@ -144,13 +140,14 @@ function* visit(cat: Cat): Part {
   // A shy cat keeps some distance.
   const shy = read('trust') + 0.4 * read('bold') < 0.45 + 0.2 * read('suspicion');
   for (let i = 0; i < 1 + 3 * read('affection'); i++) {
-    const { col, row } = cat.around.hero, far = shy ? 2 : 1;
-    const next = DIR_NAMES.map((d): Tile => [col + DIRS[d][0] * far, row + DIRS[d][1] * far]).filter(([c, r]) => cat.isFree(c, r));
-    if (!next.length) return false;
-    const away = ([c, r]: Tile) => Math.abs(c - cat.tile[0]) + Math.abs(r - cat.tile[1]);
-    if (!(yield { walk: next.reduce((a, b) => (away(b) < away(a) ? b : a)), stepMs: pace(cat) * 0.65 })) return false;
-    yield { pose: 'sit', dir: 'down', look: 'hero', ms: between(cat, 4000, 14_000) * patience(cat), until: () => cat.heroDistance() > 2 };
-    if (cat.heroDistance() <= 2) {
+    const { x, y } = cat.around.hero, turns = Array.from({ length: 16 }, (_, k) => k / 16 * Math.PI * 2);
+    // To a side rather than in front of or behind you, where one would hide the other.
+    const spots = turns.map(turn => ({ x: x + Math.cos(turn) * (shy ? 34 : 17), y: y + Math.sin(turn) * (shy ? 24 : 9) }))
+      .filter(cat.isFree).map(spot => ({ spot, cost: distance(spot, cat.at) - 0.8 * Math.abs(spot.x - x) + between(cat, 0, 8) }));
+    if (!spots.length) return false;
+    if (!(yield { walk: spots.reduce((a, b) => (b.cost < a.cost ? b : a)).spot, speed: pace(cat) * 1.5 })) return false;
+    yield { pose: 'sit', dir: 'down', look: 'hero', ms: between(cat, 4000, 14_000) * patience(cat), until: () => cat.heroDistance() > 44 };
+    if (cat.heroDistance() <= 44) {
       mind.feel('kept');
       return true;
     }
@@ -162,7 +159,7 @@ function* visit(cat: Cat): Part {
 function* zoom(cat: Cat): Part {
   yield* down(cat);
   yield { pose: 'crouch', dir: side(cat), ms: between(cat, 700, 1900) };
-  for (let i = 2 + Math.floor(cat.random() * 4 * cat.mind.read('energy')); i > 0; i--) yield { walk: somewhere(cat, 14), stepMs: 105 };
+  for (let i = 2 + Math.floor(cat.random() * 4 * cat.mind.read('energy')); i > 0; i--) yield { walk: somewhere(cat, 230), speed: 150 };
   cat.mind.relieve('energy', 0.6);
   yield* sit(cat, 2);
   return true;
@@ -223,9 +220,10 @@ const options = (cat: Cat) => (Object.entries(ACTIVITIES) as [string, Activity][
 });
 
 export const CAT: PetKind<CatPose> = {
-  start: [9, 6],
+  start: { x: 152, y: 109 },
+  body: { wide: 6, deep: 2 },
   asleep: { perch: PLACES.bed.perch, pose: 'sleep' },
-  asideMs: 130,
+  asideSpeed: 120,
   paint: paintCat,
   shadow: catShadow,
   next(cat) {

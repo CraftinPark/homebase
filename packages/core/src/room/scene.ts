@@ -10,7 +10,7 @@ import { paintPerched, paintShadows, paintStanding, shadowSources } from './shad
 import { decor, furniture, type Painter } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
-import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
+import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type Thing } from './world';
 
 export type { Painter } from './sprites';
 
@@ -29,8 +29,8 @@ export interface Scene {
 
 export const OUTSIDE = '#0d0b14';
 const STILL: Levels = [0.8, 0.6, 0.4]; // instead of moving bars
+const MAT_Y = 96;
 const WALL_TOP = '#2a2436';
-const WALL = WALL_ROWS * TILE;
 
 function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
   rect(WALL_TOP, -6, -6, WORLD_W + 12, WORLD_H + 12);
@@ -42,11 +42,11 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
-  MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, 6 * TILE + y, w, h));
+  MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
   const sources = shadowSources(sky, lights);
   paintShadows(rect, room.clock, sources);
   // Also on the floor, so before all furniture.
-  const standing = [{ x: hero.x + TILE / 2, y: hero.y + 13, wide: 11, high: 21 }];
+  const standing = [{ x: hero.x, y: hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
@@ -54,13 +54,13 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
-    base: (o.row + o.h) * TILE,
-    paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, {
+    base: o.front,
+    paint: () => furniture[o.name](rect, o.x, o.y, {
       books, lights, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
   items.push({
-    base: hero.y + TILE,
+    base: hero.y,
     paint: () => paintHero(p, { ...hero, now, calm }),
   });
   for (const { base, paint, perched, shadow: below } of pets) items.push({
@@ -82,7 +82,7 @@ function shapeOf(thing: Thing, { books, lights, player, now }: Scene): Pixels {
   furniture[thing.name]((color, x, y, w, h) => {
     if (color.startsWith('rgba')) return;
     for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(pixelKey(px, py), [px, py]);
-  }, thing.col * TILE, thing.row * TILE, { books, lights, player, now });
+  }, thing.x, thing.y, { books, lights, player, now });
   return shape;
 }
 
@@ -105,8 +105,7 @@ export function paintTint({ rect }: Painter, thing: Thing, scene: Scene, alpha: 
       });
     },
   };
-  const base = (thing.row + thing.h) * TILE;
-  if (hero.y + TILE > base) paintHero(cutOut, { ...hero, now, calm });
-  for (const pet of pets) if (pet.base > base) pet.paint(cutOut);
+  if (hero.y > thing.front) paintHero(cutOut, { ...hero, now, calm });
+  for (const pet of pets) if (pet.base > thing.front) pet.paint(cutOut);
   for (const [x, y] of shape.values()) rect(`rgba(255,214,120,${alpha})`, x, y, 1, 1);
 }

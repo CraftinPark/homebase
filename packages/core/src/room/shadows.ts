@@ -2,18 +2,17 @@ import { coverOf } from '../weather';
 import { paintClock, type ClockId } from './clocks';
 import type { LightName } from '../pages';
 import { CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
+import type { Box } from './space';
 import type { Rect } from './sprites';
-import { THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type ThingName } from './world';
+import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type ThingName } from './world';
 
 // Shadows that things cast, away from each light that is on: the window by day or in moonlight, the room light above, and
 // the lamps around themselves. They have a clear edge and are longer for higher things. Where they meet, the darkest counts.
-const WALL = WALL_ROWS * TILE;
 
-interface Box { x: number; y: number; w: number; h: number }
 // Something from `from` to `to` pixels over the floor, above the area `on`.
 interface Caster { on: Box; from?: number; to: number }
 
-// From the top left pixel of an object's tiles.
+// From where an object's picture starts.
 const CASTERS: Partial<Record<ThingName, Caster[]>> = {
   shelf: [{ on: { x: 0, y: 0, w: 48, h: 15 }, to: 34 }],
   booktable: [{ on: { x: 0, y: 0, w: 32, h: 14 }, to: 13 }],
@@ -81,10 +80,10 @@ function fill(mask: Mask, { x, y, w, h }: Box, top: number, bottom: number) {
 function maskFor(name: SourceName, clock: ClockId): Mask {
   const mask = new Uint8Array(WORLD_W * WORLD_H);
   const near = NEAR[name as LightName];
-  for (const { name: thing, col, row } of THINGS) {
+  for (const { name: thing, x, y } of THINGS) {
     if (thing === name) continue; // a lamp doesn't stand in its own light
     for (const { on, from = 0, to } of CASTERS[thing] ?? []) for (let height = from; height <= to; height++) {
-      const box = { ...on, x: col * TILE + on.x, y: row * TILE + on.y };
+      const box = { ...on, x: x + on.x, y: y + on.y };
       if (near) {
         if (height >= near.height) break; // the shadow already goes on beyond the light
         const grow = near.height / (near.height - height);

@@ -46,7 +46,7 @@ function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
   r(on ? '#e8a33a' : '#8a8299', x + 1, on ? y + 1 : y + 3, 2, 2);
 }
 
-// Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
+// Each painter draws at (x, y), where the furniture is in world.ts.
 interface Extra {
   books: RoomBooks;
   player: RecordPlayer;
@@ -97,7 +97,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   // the sound.
   music(r, x, y, { player: { on, power, angle, levels } }) {
     x += 9; // against the wall on the right
-    y += 16; // it stands on the front one of its two rows
+    y += 16;
     r('#2c2b3d', x, y - 1, 22, 14);
     r('#45445c', x + 1, y + 1, 20, 11);
     r('#7d7b99', x, y - 2, 22, 2);

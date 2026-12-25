@@ -1,19 +1,18 @@
 import type { Standing } from '../shadows';
 import type { Painter } from '../sprites';
 import { Mind, newMind } from './mind/mind';
-import { PLACE_NAMES, isPlace, placeAt, placeOf } from './places';
-import { DIRS, DIR_NAMES, TILE, findPath, walkable, type Dir } from '../world';
+import { PLACE_NAMES, isPlace, middleOf, placeAt, placeOf } from './places';
+import { DIRS, dirOf, distance, follow, type Body, type Box, type Dir, type Point } from '../space';
+import { SPACE } from '../world';
 
 // What every pet has in common: it lives in the room by itself, one behavior after another. What it can do, and how
 // often, is up to its kind, such as in cat.ts, and to its mind, in mind/.
 
-export type Tile = readonly [col: number, row: number];
-
-// Places above the floor. A pet's feet are at (x, y), and it covers what ends above `base`. It jumps there from a tile.
-export interface Perch { x: number; y: number; base: number; from: Tile[] }
+// Places above the floor. A pet's feet are at (x, y), and it covers what ends above `base`. It jumps there from a point on the floor.
+export interface Perch { x: number; y: number; base: number; from: Point[] }
 // What a pet notices.
 export interface Around {
-  hero: { col: number; row: number; dir: Dir; moving: boolean };
+  hero: Point & { dir: Dir; moving: boolean };
   sunny: boolean; // the sun falls on the floor
   dark: number; // from 0, day, to 1, night
   music: boolean;
@@ -25,7 +24,7 @@ export interface Around {
 
 // One thing to do. A behavior yields them in turn, and gets back whether it worked out: a walk can fail.
 export type Action<Pose> =
-  | { walk: Tile; stepMs: number }
+  | { walk: Point; speed: number } // in art pixels a second
   | { jump: Perch | 'down' }
   | { pose: Pose; ms: number; look?: Dir | 'hero'; dir?: Dir; until?: () => boolean };
 export type Behavior<Pose> = Generator<Action<Pose>, void, boolean>;
@@ -37,7 +36,7 @@ export interface PetView<Pose> {
   dir: Dir; // of its body
   look: Dir; // of its head
   time: number; // milliseconds in this pose
-  stride: number; // how far through a walk of two tiles, from 0 to 1
+  stride: number; // how far through two steps of each leg, from 0 to 1
 }
 
 // A pet at one moment, ready to be painted with the furniture.
@@ -49,9 +48,10 @@ export interface Figure {
 }
 
 export interface PetKind<Pose extends string> {
-  start: Tile;
+  start: Point;
+  body: Body;
   asleep: { perch: Perch; pose: Pose }; // where it is for people who prefer less motion
-  asideMs: number; // for each tile when it makes room for the hero
+  asideSpeed: number; // when it makes room for the hero
   paint(p: Painter, view: PetView<Pose>): void;
   shadow(view: PetView<Pose>): Standing | null;
   next(pet: Pet<Pose>): { name: string; behavior: Behavior<Pose> };
@@ -59,35 +59,46 @@ export interface PetKind<Pose extends string> {
 
 const JUMP_MS = 420;
 const AWAY_MS = 60_000; // without a frame for longer than this, nobody was watching
-const feetOn = ([col, row]: Tile) => ({ x: col * TILE + TILE / 2, y: row * TILE + 13, base: (row + 1) * TILE });
+const STRIDE = 32; // art pixels
+const LOOK_AGAIN = 200; // how often a walking pet checks that the way is still free
+const TOUCH: Body = { wide: 10, deep: 5 }; // closer than this to the hero is too close
 
 export class Pet<Pose extends string> {
-  tile: Tile; // where it is, or from where it jumped up
+  at: Point; // where it is on the floor, or from where it jumped up
   perch: Perch | null = null;
-  around: Around = { hero: { col: -1, row: -1, dir: 'down', moving: false }, sunny: false, dark: 0, music: false, lamp: false, gloomy: 0, storm: 0, room: '' };
+  around: Around = { hero: { x: -99, y: -99, dir: 'down', moving: false }, sunny: false, dark: 0, music: false, lamp: false, gloomy: 0, storm: 0, room: '' };
   readonly mind: Mind;
   private name = '';
   private lived = -1; // when the mind was last updated
   private behavior: Behavior<Pose> | null = null;
   private action: Action<Pose> | null = null;
   private since = 0; // when the action, or the step of a walk, started
-  private path: Dir[] | null = null;
-  private stepping = false;
-  private steps = 0;
+  private path: Point[] | null = null;
+  private lookedAt = 0;
+  private walked = 0;
   private dir: Dir = 'down';
   private jumpFrom = { x: 0, y: 0, base: 0 };
 
   constructor(readonly kind: PetKind<Pose>, readonly random: () => number = Math.random, mind = newMind(random)) {
-    this.tile = kind.start;
+    this.at = kind.start;
     this.mind = new Mind(mind, random);
     this.startSomewhere();
   }
 
   get doing() { return this.name; }
-  get placeName() { return placeAt(this.tile, this.perch); }
+  get placeName() { return placeAt(this.at, this.perch); }
 
-  // Whether it could stand on a tile, which the hero doesn't.
-  isFree = (col: number, row: number) => walkable(col, row) && !(col === this.around.hero.col && row === this.around.hero.row);
+  // Whether it could stand somewhere, not on top of the hero.
+  isFree = (at: Point) => SPACE.isFree(at, this.kind.body, [this.heroBox()]);
+
+  // A free point in an area, at random, or null.
+  freeIn({ x, y, w, h }: Box): Point | null {
+    for (let i = 0; i < 20; i++) {
+      const at = { x: x + this.random() * w, y: y + this.random() * h };
+      if (this.isFree(at)) return at;
+    }
+    return null;
+  }
 
   // Call once per frame.
   update(now: number, around: Around, calm: boolean) {
@@ -99,10 +110,10 @@ export class Pet<Pose extends string> {
       this.since = now;
       return;
     }
+    const passedNow = this.lived < 0 ? 0 : Math.min(100, Math.max(0, now - this.lived));
     this.live(now);
-    const { hero } = around;
-    if (!this.perch && !this.stepping && this.name !== 'aside' && !(this.action && 'jump' in this.action)
-      && hero.col === this.tile[0] && hero.row === this.tile[1]) {
+    if (!this.perch && this.name !== 'aside' && this.action && 'pose' in this.action
+      && Math.abs(around.hero.x - this.at.x) < TOUCH.wide && Math.abs(around.hero.y - this.at.y) < TOUCH.deep) {
       this.mind.feel('steppedOn');
       this.begin('aside', this.stepAside(), now);
     }
@@ -110,7 +121,7 @@ export class Pet<Pose extends string> {
     if (!this.behavior) return; // it couldn't do that, and tries something else in the next frame
     const action = this.action!;
     const passed = now - this.since;
-    if ('walk' in action) this.walk(action, now);
+    if ('walk' in action) this.walk(action, now, passedNow);
     else if ('jump' in action) {
       if (passed >= JUMP_MS) this.advance(true, now);
     } else if (passed >= action.ms || action.until?.()) this.advance(true, now);
@@ -118,12 +129,9 @@ export class Pet<Pose extends string> {
 
   view(now: number): PetView<Pose> {
     const action = this.action!, passed = Math.max(0, now - this.since);
-    const at = this.perch ?? feetOn(this.tile);
+    const at = this.place();
     const still = { x: at.x, y: at.y, base: at.base, dir: this.dir, look: this.dir, time: passed, stride: 0 };
-    if ('walk' in action) {
-      const t = this.stepping ? Math.min(1, passed / action.stepMs) : 1, [dx, dy] = DIRS[this.dir];
-      return { ...still, x: at.x - dx * (1 - t) * TILE, y: at.y - dy * (1 - t) * TILE, pose: 'walk', stride: (this.steps % 2 + t) / 2 % 1 };
-    }
+    if ('walk' in action) return { ...still, pose: 'walk', stride: this.walked / STRIDE % 1 };
     if ('jump' in action) {
       const t = Math.min(1, passed / JUMP_MS), from = this.jumpFrom;
       return {
@@ -140,17 +148,19 @@ export class Pet<Pose extends string> {
     return { base: view.base, shadow: this.kind.shadow(at), perched: this.perch !== null, paint: p => this.kind.paint(p, at) };
   }
 
-  // How many tiles away the hero is.
-  heroDistance() {
-    const { hero } = this.around;
-    return Math.max(Math.abs(hero.col - this.tile[0]), Math.abs(hero.row - this.tile[1]));
-  }
+  // How far away the hero is, in art pixels.
+  heroDistance = () => distance(this.at, this.around.hero);
+
+  private heroBox = (): Box => {
+    const { x, y } = this.around.hero;
+    return { x: x - 6, y: y - 2, w: 12, h: 4 };
+  };
+
+  private place = () => this.perch ?? { ...this.at, base: this.at.y };
 
   private towardsHero(): Dir {
-    const { x, y } = this.perch ?? feetOn(this.tile), hero = feetOn([this.around.hero.col, this.around.hero.row]);
-    const dx = hero.x - x, dy = hero.y - y;
-    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'left' : 'right';
-    return dy < 0 ? 'up' : 'down';
+    const { x, y } = this.place(), { hero } = this.around;
+    return dirOf(hero.x - x, hero.y - y, this.dir);
   }
 
   private startSomewhere() {
@@ -158,9 +168,9 @@ export class Pet<Pose extends string> {
     if (!isPlace(favorite)) return;
     const usual = this.random() < 0.25 + 0.65 * this.mind.read('habitual');
     const name = usual ? favorite : PLACE_NAMES[Math.floor(this.random() * PLACE_NAMES.length)];
-    const { perch, tiles } = placeOf(name);
-    this.perch = perch ?? null;
-    this.tile = perch?.from[0] ?? tiles[0];
+    const place = placeOf(name);
+    this.perch = place.perch ?? null;
+    this.at = (place.area && this.freeIn(place.area)) ?? SPACE.nearestFree(middleOf(place), this.kind.body);
   }
 
   private live(now: number) {
@@ -170,7 +180,7 @@ export class Pet<Pose extends string> {
     if (passed > AWAY_MS) this.mind.away(passed / 60_000, dark);
     const name = this.placeName, place = name && placeOf(name);
     this.mind.live(passed > AWAY_MS ? 0 : passed / 60_000, {
-      near: Math.max(0, 1 - Math.max(0, this.heroDistance() - 1) / 6), heroMoves: hero.moving ? 1 : 0, dark, sunny: sunny ? 1 : 0, gloomy, storm,
+      near: Math.max(0, 1 - Math.max(0, this.heroDistance() - 18) / 96), heroMoves: hero.moving ? 1 : 0, dark, sunny: sunny ? 1 : 0, gloomy, storm,
       music: music ? 1 : 0, warm: place?.warm?.(this.around) ?? 0, high: place?.high ? 1 : 0,
       asleep: this.action && 'pose' in this.action && this.action.pose === this.kind.asleep.pose ? 1 : 0,
     }, name ?? '', room);
@@ -193,63 +203,59 @@ export class Pet<Pose extends string> {
     if (next.done) {
       this.behavior = null;
       // Stands for a moment, until the next frame.
-      this.action ??= { walk: this.tile, stepMs: 1 };
+      this.action ??= { walk: this.at, speed: 1 };
       return;
     }
     const action = next.value;
     this.action = action;
     this.since = now;
     this.path = null;
-    this.stepping = false;
     if ('jump' in action) {
-      this.jumpFrom = this.perch ?? feetOn(this.tile);
+      this.jumpFrom = this.place();
       if (action.jump === 'down') {
-        const from = this.perch?.from ?? [this.tile];
-        this.tile = from.find(([c, r]) => this.isFree(c, r)) ?? from[0];
+        const from = this.perch?.from ?? [this.at];
+        this.at = from.find(this.isFree) ?? from[0];
         this.perch = null;
       } else {
         this.perch = action.jump;
       }
-      const dx = (this.perch ?? feetOn(this.tile)).x - this.jumpFrom.x;
+      const dx = this.place().x - this.jumpFrom.x;
       this.dir = Math.abs(dx) > 4 ? (dx < 0 ? 'left' : 'right') : this.perch ? 'up' : 'down';
     } else if ('pose' in action && action.dir) {
       this.dir = action.dir;
     }
   }
 
-  private walk({ walk: [col, row], stepMs }: { walk: Tile; stepMs: number }, now: number) {
-    if (this.stepping) {
-      if (now - this.since < stepMs) return;
-      now = Math.max(this.since + stepMs, now - 34); // the leftover time goes into the next step
-      this.stepping = false;
+  private walk({ walk: to, speed }: { walk: Point; speed: number }, now: number, passed: number) {
+    const { body } = this.kind;
+    // Around the hero, who may have moved into the way.
+    if (!this.path || now - this.lookedAt > LOOK_AGAIN) {
+      const others = [this.heroBox()];
+      this.lookedAt = now;
+      if (!this.path || (this.path.length && !SPACE.isOpen(this.at, this.path[0], body, others))) this.path = SPACE.findPath(this.at, to, body, others);
     }
-    if (this.tile[0] === col && this.tile[1] === row) {
-      this.advance(true, now);
-      return;
-    }
-    // Around the hero, who may have moved since the last step.
-    const next = this.path?.[0];
-    if (!next || !this.isFree(this.tile[0] + DIRS[next][0], this.tile[1] + DIRS[next][1])) {
-      this.path = findPath(...this.tile, (c, r) => c === col && r === row, this.isFree);
-    }
-    const dir = this.path?.shift();
-    if (!dir) {
+    if (!this.path) {
       this.advance(false, now);
       return;
     }
-    this.dir = dir;
-    this.tile = [this.tile[0] + DIRS[dir][0], this.tile[1] + DIRS[dir][1]];
-    this.since = now;
-    this.stepping = true;
-    this.steps++;
+    const from = this.at, next = this.path[0];
+    if (next && distance(from, next) > 0.01) this.dir = dirOf(next.x - from.x, next.y - from.y, this.dir);
+    this.at = follow(from, this.path, speed * passed / 1000);
+    this.walked += distance(from, this.at);
+    if (!this.path.length) this.advance(true, now);
   }
 
   // Out of the way of the hero, to a side if possible.
   private *stepAside(): Behavior<Pose> {
-    const ahead = this.around.hero.dir;
-    const free = DIR_NAMES.filter(d => this.isFree(this.tile[0] + DIRS[d][0], this.tile[1] + DIRS[d][1]));
-    const back = { up: 'down', down: 'up', left: 'right', right: 'left' }[ahead];
-    const dir = free.find(d => d !== ahead && d !== back) ?? free.find(d => d === ahead) ?? free[0];
-    if (dir) yield { walk: [this.tile[0] + DIRS[dir][0], this.tile[1] + DIRS[dir][1]], stepMs: this.kind.asideMs };
+    const { hero } = this.around, [hx, hy] = DIRS[hero.dir];
+    let best: Point | null = null, most = -Infinity;
+    for (let i = 0; i < 12; i++) {
+      const turn = i / 12 * Math.PI * 2, x = Math.cos(turn), y = Math.sin(turn);
+      const to = { x: this.at.x + x * 18, y: this.at.y + y * 14 };
+      if (!this.isFree(to) || !SPACE.isOpen(this.at, to, this.kind.body)) continue;
+      const score = distance(to, hero) / 18 - Math.abs(x * hx + y * hy) + this.random() * 0.3;
+      if (score > most) [best, most] = [to, score];
+    }
+    if (best) yield { walk: best, speed: this.kind.asideSpeed };
   }
 }

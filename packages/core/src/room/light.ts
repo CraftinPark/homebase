@@ -130,7 +130,7 @@ export function lightingAt(
     pools: [
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
-      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: lights.ceiling ? 0 : 0.7 * sky.dark },
+      { x: hero.x, y: hero.y - 11, radius: 42, color: '255,220,185', alpha: lights.ceiling ? 0 : 0.7 * sky.dark },
       // Daylight from the window, which matters when the room light is off.
       { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) * (0.6 + 0.4 * sun) },
     ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAT, CAT_ACTIVITIES, COLORS, Pet, WORLD_H, WORLD_W, newMind, recallMind, walkable, type Around } from './index';
+import { CAT, CAT_ACTIVITIES, COLORS, Pet, WORLD_H, WORLD_W, SPACE, distance, newMind, recallMind, type Around } from './index';
 import { FEELING_NAMES } from './room/pets/mind/feelings';
 import { NEED_NAMES } from './room/pets/mind/needs';
 import { TRAITS, bornWith } from './room/pets/mind/traits';
@@ -12,7 +12,7 @@ function numbers(seed: number) {
   };
 }
 const AROUND: Around = {
-  hero: { col: 7, row: 7, dir: 'down', moving: false }, sunny: true, dark: 0, music: false, lamp: false, gloomy: 0.2, storm: 0, room: 'a',
+  hero: { x: 120, y: 125, dir: 'down', moving: false }, sunny: true, dark: 0, music: false, lamp: false, gloomy: 0.2, storm: 0, room: 'a',
 };
 
 // Lives through some hours of days and nights, music, storms and someone who walks around, and checks every frame.
@@ -24,12 +24,12 @@ function live(seed: number, hours: number) {
     const hour = now / 3_600_000, dark = hour % 2 > 1 ? 1 : 0;
     hero.moving = false;
     if (random() < 0.005) {
-      const col = hero.col + Math.floor(random() * 3) - 1, row = hero.row + Math.floor(random() * 3) - 1;
-      if (walkable(col, row)) Object.assign(hero, { col, row, moving: true });
+      const to = { x: hero.x + random() * 40 - 20, y: hero.y + random() * 40 - 20 };
+      if (SPACE.isFree(to, CAT.body)) Object.assign(hero, to, { moving: true });
     }
     cat.update(now, { ...AROUND, hero, dark, sunny: !dark, lamp: dark > 0, music: hour % 0.7 > 0.4, storm: hour % 1.9 > 1.7 ? 1 : 0 }, false);
     const v = cat.view(now), far = now ? Math.hypot(v.x - last.x, v.y - last.y) : 0;
-    if (far > 14 || !(v.x > 5 && v.x < WORLD_W - 5 && v.y > 10 && v.y < WORLD_H) || !walkable(...cat.tile)) {
+    if (far > 14 || !(v.x > 5 && v.x < WORLD_W - 5 && v.y > 10 && v.y < WORLD_H) || !SPACE.isFree(cat.at, CAT.body)) {
       expect.fail(`${cat.doing} at ${now}: ${JSON.stringify(v)}, ${far} from the last place`);
     }
     const doing = `${cat.doing} ${v.pose} ${v.x} ${v.y}`;
@@ -100,9 +100,9 @@ describe('cat', () => {
     const onFloor = () => !cat.perch && cat.view(now).pose !== 'walk' && cat.view(now).pose !== 'jump';
     do cat.update(now += 16, AROUND, false); while (!onFloor() && now < 3_600_000);
     expect(onFloor()).toBe(true);
-    const around = { ...AROUND, hero: { ...AROUND.hero, col: cat.tile[0], row: cat.tile[1], moving: true } };
+    const around = { ...AROUND, hero: { ...AROUND.hero, x: cat.at.x + 2, y: cat.at.y - 1, moving: true } };
     for (const end = now + 1000; now < end; now += 16) cat.update(now, around, false);
-    expect(cat.tile).not.toEqual([around.hero.col, around.hero.row]);
+    expect(distance(cat.at, around.hero)).toBeGreaterThan(9);
   });
   it('sleeps still on the bed for calm', () => {
     const cat = new Pet(CAT, numbers(1)), pixels: unknown[] = [];

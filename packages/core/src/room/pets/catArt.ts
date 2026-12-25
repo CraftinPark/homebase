@@ -1,7 +1,7 @@
 import type { Standing } from '../shadows';
 import { drawing, mirror } from '../drawing';
 import type { Painter, Sprite } from '../sprites';
-import type { Dir } from '../world';
+import type { Dir } from '../space';
 import type { CatPose } from './cat';
 import type { PetView } from './pet';
 

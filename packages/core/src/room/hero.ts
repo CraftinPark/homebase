@@ -1,6 +1,6 @@
 import { drawing, mirror } from './drawing';
 import type { Painter, Sprite } from './sprites';
-import type { Dir } from './world';
+import type { Dir } from './space';
 
 // The hero, small and cute: a big head with medium long, tousled hair on a tiny body in a dark grey sweater, black
 // trousers and white sneakers. One letter is one pixel; the outline is added around the drawing.
@@ -28,7 +28,6 @@ const HEADS = {
 
 const W = 16, H = 21;
 const HEAD = 2, BODY = HEAD + 10, FEET = H - 2; // top rows of the head and body, and the row the shoes stand on
-const HERO_ABOVE_TILE = H - 16;
 
 interface Pose { walk: number | null; sink: number; blink: boolean } // walk: from 0 to 1, or null to stand
 
@@ -97,9 +96,9 @@ export function heroSprite(dir: Dir, frame: number, now: number, calm: boolean):
   return STAND[dir][breath][blink];
 }
 
-// Draws the hero standing on the tile with its top left pixel at (x, y).
+// Draws the hero with the middle of the feet at (x, y).
 export function paintHero(p: Painter, { dir, x, y, frame, now, calm }: {
   dir: Dir; x: number; y: number; frame: number; now: number; calm: boolean;
 }) {
-  p.sprite(heroSprite(dir, frame, now, calm), x, y - HERO_ABOVE_TILE, 0, H);
+  p.sprite(heroSprite(dir, frame, now, calm), x - W / 2, y - FEET + 1, 0, H);
 }

@@ -1,69 +1,53 @@
 import type { Use } from '../pages';
+import { Space, isIn, type Box, type Point } from './space';
 
-export const TILE = 16;
-export const WALL_ROWS = 3; // rows 0 to 2 are the back wall, the rest is floor
-export const ROWS = 11;
-export const COLS = 15;
-export const WORLD_W = COLS * TILE;
-export const WORLD_H = ROWS * TILE;
+export const WORLD_W = 240;
+export const WORLD_H = 176;
+export const WALL_H = 48; // the back wall is above this, and the floor below
 
-export type Dir = 'up' | 'down' | 'left' | 'right';
-export const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-export const DIR_NAMES = Object.keys(DIRS) as Dir[];
-
-export const START: [number, number] = [7, 7]; // where the hero is at first
+export const START: Point = { x: 120, y: 125 }; // where the hero is at first
 
 export type ThingName =
   | 'shelf' | 'booktable' | 'desk' | 'desklamp' | 'bedlamp' | 'lamp' | 'switch' | 'bed' | 'fridge' | 'music' | 'bowls';
 
-// Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
-// `opens` is what using it opens.
-export interface Thing {
-  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: Use;
+// Furniture. It can be anywhere: its picture in sprites.ts starts from (x, y), and the boxes are from there too.
+interface Placed {
+  name: ThingName; x: number; y: number;
+  solid?: Box[]; // where it stands on the floor
+  hit: Box; // where the mouse or a finger is on it
+  use?: Box; // what to stand next to for using it, when that is not where it stands
+  opens?: Use; // what using it opens
 }
+export interface Thing { name: ThingName; x: number; y: number; solid: Box[]; hit: Box; use: Box; front: number; opens?: Use }
 
-export const THINGS: Thing[] = [
-  { name: 'shelf', col: 0, row: 3, w: 3, h: 1, reach: 3, opens: 'books' },
-  { name: 'booktable', col: 3, row: 3, w: 2, h: 1, reach: 1, opens: 'books' },
-
-  { name: 'desk', col: 9, row: 3, w: 2, h: 1, reach: 1 }, // drawn a tile wider, under its lamp
-  { name: 'desklamp', col: 11, row: 3, w: 1, h: 1, reach: 2, opens: 'desklamp' },
-  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 2, opens: 'lamp' },
-  { name: 'bedlamp', col: 0, row: 5, w: 1, h: 1, reach: 1, opens: 'bedlamp' }, // on a nightstand
-  { name: 'bed', col: 0, row: 6, w: 3, h: 2, reach: 0 },
+const PLACED: Placed[] = [
+  { name: 'shelf', x: 0, y: 48, solid: [{ x: 0, y: 0, w: 48, h: 15 }], hit: { x: 0, y: -32, w: 48, h: 48 }, opens: 'books' },
+  { name: 'booktable', x: 48, y: 48, solid: [{ x: 0, y: 0, w: 32, h: 15 }], hit: { x: 0, y: -16, w: 32, h: 32 }, opens: 'books' },
+  { name: 'desk', x: 144, y: 48, solid: [{ x: 0, y: 0, w: 48, h: 15 }], hit: { x: 0, y: -14, w: 48, h: 30 } },
+  { name: 'desklamp', x: 176, y: 48, hit: { x: 1, y: -24, w: 15, h: 24 }, use: { x: 2, y: 0, w: 14, h: 15 }, opens: 'desklamp' },
+  { name: 'lamp', x: 224, y: 112, solid: [{ x: 4, y: 12, w: 8, h: 2 }], hit: { x: 0, y: -28, w: 16, h: 44 }, opens: 'lamp' },
+  { name: 'bedlamp', x: 0, y: 80, solid: [{ x: 4, y: 6, w: 13, h: 10 }], hit: { x: 2, y: -6, w: 17, h: 20 }, opens: 'bedlamp' }, // on a nightstand
+  { name: 'bed', x: 0, y: 96, solid: [{ x: 0, y: 0, w: 47, h: 30 }], hit: { x: 0, y: -10, w: 48, h: 41 } },
   // On the wall beside the fridge.
-  { name: 'switch', col: 14, row: 2, w: 1, h: 1, reach: 1, opens: 'ceiling' },
-  { name: 'fridge', col: 12, row: 3, w: 2, h: 1, reach: 2, opens: 'health' },
-  // Two tiles deep, because the hero would be hidden right behind it.
-  { name: 'music', col: 13, row: 9, w: 2, h: 2, reach: 0, opens: 'music' },
-  { name: 'bowls', col: 0, row: 9, w: 1, h: 2, reach: 0 }, // for the pets; where they stand is in pets/places.ts
+  { name: 'switch', x: 224, y: 32, hit: { x: 0, y: -14, w: 16, h: 26 }, use: { x: 3, y: 0, w: 10, h: 16 }, opens: 'ceiling' },
+  { name: 'fridge', x: 192, y: 48, solid: [{ x: 3, y: 0, w: 26, h: 15 }], hit: { x: 2, y: -28, w: 28, h: 44 }, opens: 'health' },
+  // Deeper than it looks, because it would hide a cat right behind it.
+  { name: 'music', x: 208, y: 144, solid: [{ x: 9, y: 6, w: 22, h: 25 }], hit: { x: 8, y: 2, w: 24, h: 30 }, opens: 'music' },
+  // For the pets; where they stand is in pets/places.ts.
+  { name: 'bowls', x: 0, y: 144, solid: [{ x: 3, y: 7, w: 11, h: 21 }], hit: { x: 2, y: 5, w: 13, h: 25 } },
 ];
 
-export const thingAt = (c: number, r: number, tap = false) =>
-  THINGS.find(o => c >= o.col && c < o.col + o.w && r >= o.row - (tap ? o.reach : 0) && r < o.row + o.h);
+export const THINGS: Thing[] = PLACED.map(({ solid = [], hit, use, ...thing }) => {
+  const at = (box: Box): Box => ({ ...box, x: thing.x + box.x, y: thing.y + box.y });
+  const used = at(use ?? solid[0]);
+  // What stands before its front is painted over it.
+  const front = solid.length ? Math.max(...solid.map(box => thing.y + box.y + box.h)) : used.y + used.h;
+  return { ...thing, solid: solid.map(at), hit: at(hit), use: used, front };
+});
+export const thingNamed = (name: ThingName) => THINGS.find(t => t.name === name)!;
 
-export const walkable = (c: number, r: number) =>
-  c >= 0 && c < COLS && r >= WALL_ROWS && r < ROWS && !thingAt(c, r);
+export const SPACE = new Space({ x: 0, y: WALL_H, w: WORLD_W, h: WORLD_H - WALL_H }, THINGS.flatMap(t => t.solid));
 
-// The direction from a tile to a thing right next to it.
-export const dirTo = (c: number, r: number, thing: Thing) =>
-  DIR_NAMES.find(d => thingAt(c + DIRS[d][0], r + DIRS[d][1]) === thing);
-
-// The shortest way to a tile for which isGoal is true, or null.
-export function findPath(
-  col: number, row: number, isGoal: (c: number, r: number) => boolean, isFree: (c: number, r: number) => boolean = walkable,
-): Dir[] | null {
-  const seen = new Set([`${col},${row}`]);
-  const queue: { c: number; r: number; path: Dir[] }[] = [{ c: col, r: row, path: [] }];
-  for (const { c, r, path } of queue) {
-    if (isGoal(c, r)) return path;
-    for (const dir of DIR_NAMES) {
-      const nc = c + DIRS[dir][0], nr = r + DIRS[dir][1];
-      const key = `${nc},${nr}`;
-      if (seen.has(key) || !isFree(nc, nr)) continue;
-      seen.add(key);
-      queue.push({ c: nc, r: nr, path: [...path, dir] });
-    }
-  }
-  return null;
-}
+// The thing under the mouse. A small one is on top of a big one.
+export const thingAt = (at: Point): Thing | undefined => THINGS.filter(t => isIn(at, t.hit))
+  .reduce<Thing | undefined>((best, t) => (best && best.hit.w * best.hit.h <= t.hit.w * t.hit.h ? best : t), undefined);

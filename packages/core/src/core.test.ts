@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
-  START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
+  START, THINGS, SPACE, WORLD_H, WORLD_W, distance, setWeightGoal, shelves, skyAt, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
 import { paintShadows, paintStanding, shadowSources } from './room/shadows';
@@ -234,49 +234,100 @@ describe('record player', () => {
 });
 
 describe('world', () => {
+  const HERO = { wide: 6, deep: 2 };
   let now = 0;
   function walk(w: Walker, ms = 10_000) {
-    for (const end = now + ms; now < end; now += 16) w.update(now);
+    for (const end = now + ms; now < end; now += 16) {
+      const before = w.at;
+      w.update(now);
+      if (!SPACE.isFree(w.at, HERO) || distance(before, w.at) > 8) expect.fail(`from ${JSON.stringify(before)} to ${JSON.stringify(w.at)}`);
+    }
   }
-  it('stops at walls and furniture', () => {
-    const w = new Walker();
-    for (const dir of ['left', 'up', 'right', 'down', 'left'] as const) {
-      w.press(dir);
-      walk(w, 6000);
-      w.release(dir);
-      expect(walkable(w.col, w.row)).toBe(true);
+  it('walks any way, but not through walls and furniture', () => {
+    const w = new Walker(), dirs = ['left', 'up', 'right', 'down'] as const;
+    let seed = 7;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    for (let i = 0; i < 400; i++) {
+      const dir = dirs[Math.floor(random() * 4)];
+      if (random() < 0.5) w.press(dir);
+      else if (random() < 0.5) w.release(dir);
+      else if (random() < 0.5) w.tap({ x: random() * WORLD_W, y: random() * WORLD_H });
+      else w.steer(random() * 200 - 100, random() * 200 - 100);
+      walk(w, random() * 1500);
     }
   });
-  it('walks up to tapped furniture', () => {
+  it('walks diagonally with two keys, as fast as straight', () => {
+    const far = (...keys: ('up' | 'down' | 'left' | 'right')[]) => {
+      const w = new Walker();
+      keys.forEach(key => w.press(key));
+      walk(w, 400);
+      return { x: w.at.x - START.x, y: w.at.y - START.y };
+    };
+    const straight = far('right'), diagonal = far('right', 'up');
+    expect(diagonal.x).toBeCloseTo(-diagonal.y, 5);
+    expect(diagonal.x).toBeGreaterThan(10);
+    expect(Math.hypot(diagonal.x, diagonal.y)).toBeCloseTo(straight.x, 5);
+    expect(far('left', 'right').x).toBeCloseTo(straight.x, 5); // the last key counts
+  });
+  it('walks straight to exactly where you tap', () => {
+    for (const to of [{ x: 93.5, y: 141.25 }, { x: 171, y: 87 }]) {
+      const w = new Walker(), long = distance(START, to);
+      let walked = 0;
+      w.tap(to);
+      for (const end = now + 5000; now < end; now += 16) {
+        const before = w.at;
+        w.update(now);
+        walked += distance(before, w.at);
+      }
+      expect(distance(w.at, to)).toBeLessThan(0.01);
+      expect(walked).toBeCloseTo(long, 3);
+    }
+  });
+  it('goes around corners that it only just touches', () => {
     const w = new Walker();
-    const bed = THINGS.find(t => t.name === 'bed')!;
-    w.tapTile(bed.col, bed.row);
-    walk(w);
-    expect(dirTo(w.col, w.row, bed)).toBeDefined();
+    w.at = { x: 51, y: 140 }; // the end of the bed is at 47
+    w.press('up');
+    walk(w, 2500);
+    expect(w.at.y).toBeLessThan(90);
   });
   it('steers towards a point and stops when let go', () => {
     const w = new Walker();
     w.steer(200, 60);
     walk(w);
-    expect(w.col).toBeGreaterThan(12);
+    expect(w.at.x).toBeGreaterThan(200);
     w.letGo();
-    const { col, row } = w;
+    const { at } = w;
     walk(w, 1000);
-    expect([w.col, w.row]).toEqual([col, row]);
+    expect(w.at).toEqual(at);
+    expect(w.view().moving).toBe(false);
   });
   it('walks through all frames in order, then stands', () => {
     const w = new Walker();
     const frames: number[] = [];
-    w.press('down');
-    for (let t = 0; t < 430; t += 5) {
+    w.press('left');
+    for (let t = 0; t < 435; t += 5) {
       w.update(t);
-      const { frame } = w.view(t);
-      if (frame !== frames[frames.length - 1]) frames.push(frame);
+      const { frame } = w.view();
+      if (frame && frame !== frames[frames.length - 1]) frames.push(frame);
     }
-    expect([...frames].sort((a, b) => a - b)).toEqual(Array.from({ length: 8 }, (_, i) => i + 1));
-    w.release('down');
+    expect(frames).toEqual(Array.from({ length: 8 }, (_, i) => i + 1));
+    w.release('left');
     w.update(1000);
-    expect(w.view(1000)).toMatchObject({ frame: 0, moving: false });
+    expect(w.view()).toMatchObject({ frame: 0, moving: false });
+  });
+  it('finds a way between any two free points', () => {
+    const points = [];
+    for (let x = 8; x < WORLD_W; x += 29) for (let y = 52; y < WORLD_H; y += 19) if (SPACE.isFree({ x, y }, HERO)) points.push({ x, y });
+    expect(points.length).toBeGreaterThan(30);
+    for (const from of points) for (const to of points) {
+      const path = SPACE.findPath(from, to, HERO);
+      if (!path) expect.fail(`no way from ${JSON.stringify(from)} to ${JSON.stringify(to)}`);
+      path.reduce((a, b) => {
+        for (let t = 0; t <= 1; t += 0.05) if (!SPACE.isFree({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, HERO)) expect.fail(`through something near ${JSON.stringify(b)}`);
+        return b;
+      }, from);
+      expect(path[path.length - 1]).toEqual(to);
+    }
   });
   it('has a complete picture for every frame and direction', () => {
     for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
@@ -356,10 +407,20 @@ describe('world', () => {
     };
     for (const part of [0.25, 1 / 3, 0.5]) expect(areaAt(120 + part, 130 + part)).toBeCloseTo(areaAt(120, 130), 5);
   });
+  it('can reach every piece of furniture, from anywhere', () => {
+    for (const thing of THINGS) for (const from of [START, { x: 8, y: 135 }, { x: 230, y: 60 }, { x: 60, y: 172 }]) {
+      const w = new Walker(), { hit, use } = thing;
+      w.at = from;
+      w.tap({ x: hit.x + hit.w / 2, y: hit.y + hit.h / 2 });
+      walk(w, 8000);
+      const x = Math.max(use.x - w.at.x, 0, w.at.x - use.x - use.w), y = Math.max(use.y - w.at.y, 0, w.at.y - use.y - use.h);
+      expect(Math.hypot(x, y), `${thing.name} from ${JSON.stringify(from)}`).toBeLessThan(16);
+    }
+  });
   it('opens a tapped object on arrival, once', () => {
     for (const thing of THINGS.filter(t => t.opens)) {
       const w = new Walker();
-      w.tapTile(thing.col + Math.floor(thing.w / 2), thing.row);
+      w.tap({ x: thing.hit.x + thing.hit.w / 2, y: thing.hit.y + thing.hit.h / 2 });
       const opened = [];
       for (let t = 0; t < 10_000; t += 16) opened.push(w.update(t));
       expect(opened.filter(Boolean)).toEqual([thing.opens]);
@@ -374,7 +435,7 @@ describe('world', () => {
     });
     const tintWith = (x: number, y: number) => {
       const tint: string[] = [];
-      paintTint({ rect: (_, px, py) => { tint.push(`${px},${py}`); }, sprite: () => {} }, lamp, sceneWith(x, y), 0.2);
+      paintTint({ rect: (_, px, py) => { tint.push(`${px},${py}`); }, sprite: () => {} }, lamp, sceneWith(x + 8, y + 13), 0.2);
       return tint;
     };
     const tint = tintWith(0, 128);
@@ -413,9 +474,6 @@ describe('world', () => {
     // By day there is still daylight.
     expect(brightness(12, false)).toBeGreaterThan(0.7);
     expect(brightness(0, false)).toBeLessThan(0.5);
-  });
-  it('can reach every piece of furniture', () => {
-    for (const t of THINGS) expect(findPath(...START, (c, r) => dirTo(c, r, t) !== undefined)).not.toBeNull();
   });
   it('has a sky for every minute of the day', () => {
     for (let m = 0; m < 1440; m++) {

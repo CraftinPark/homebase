@@ -22,7 +22,7 @@ Click a lamp or the switch on the wall to turn a light on or off, from anywhere 
 hour; without it, the room is darker and the other lights glow. Until you choose, the room light is on by day and the
 lamps in the evening.
 
-The light, the window and the clock follow the time of day, and life goes on outside. Walk with the arrow keys or WASD, click a spot to go there,
+The light, the window and the clock follow the time of day, and life goes on outside. Walk in any direction with the arrow keys or WASD, two at once for diagonals, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Point at an object to see what it
 opens (lights get a soft tint instead), and click it, or press Space in
 front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.

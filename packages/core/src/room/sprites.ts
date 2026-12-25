@@ -220,13 +220,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#b9a98f', x + 15, y - 1, 4, 1);
     r('#ffd76a', x + 23, y - 4, 2, 2);
   },
-  plant(r, x, y) {
-    r('#4e8a4a', x + 2, y - 9, 12, 12);
-    r('#7fb069', x + 4, y - 11, 4, 9);
-    r('#7fb069', x + 9, y - 6, 4, 6);
-    r('#b5623f', x + 4, y + 3, 8, 11);
-    r('#d9805a', x + 3, y + 3, 10, 3);
-  },
 };
 
 // The sky in the window, in pixels from the view's top left. What is below it is in scenery.ts.

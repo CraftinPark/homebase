@@ -1,10 +1,10 @@
 import {
   LIGHTS, OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, isLight, lightingAt, lightsAt, paintTint, paintWorld, roomBooks, skyAt, thingAt, topOf,
-  type Data, type Dir, type LightName, type Thing, type Use,
+  type Data, type Dir, type Thing, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
-import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
+import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
 import { store } from '../store';
 import { localWeather } from '../weather';
@@ -23,9 +23,11 @@ const KEYS: Record<string, Dir> = {
 };
 
 // The name over an object under the mouse; x and y are in percent of the room.
-interface Tip { label: string; x: number; y: number }
+interface Tip { use: Use; x: number; y: number }
+const TIP_STAYS_MS = 300; // time to move the mouse from the record player to its label, which is a button
 
-const nameOf = (use: Use) => (use === 'music' ? 'Music' : PAGES.find(p => p.id === use)?.label ?? '');
+// Lights and music are used from anywhere, without walking to them.
+const isDirect = (use: Use) => use === 'music' || isLight(use);
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
@@ -43,10 +45,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; light?: LightName } | null = null;
+  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; direct?: Use } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
   let named: Thing | null = null; // the object whose name shows
+  let onLabel = false, lastNamed = 0; // whether the mouse is on the label, and when it was last on it or its object
   let lastFrame = 0;
   let scale = 1; // device pixels per art pixel
   let frameId = 0;
@@ -94,15 +97,15 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return [Math.floor(p.x / TILE), Math.floor(p.y / TILE)];
   }
   const thingUnder = (x: number, y: number) => thingAt(...tileUnder(x, y), true);
-  function lightUnder(x: number, y: number) {
+  function directUnder(x: number, y: number) {
     const use = thingUnder(x, y)?.opens;
-    return use && isLight(use) ? use : undefined;
+    return use && isDirect(use) ? use : undefined;
   }
 
   function loop(now: number) {
     fit();
     const before = walker.view(now);
-    if (pointer && !pointer.light && now - pointer.since > HOLD_MS) {
+    if (pointer && !pointer.direct && now - pointer.since > HOLD_MS) {
       pointer.steering = true;
       const p = toWorld(pointer.x, pointer.y);
       walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
@@ -132,12 +135,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
     if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
-    const toName = hovered && use && !isLight(use) ? hovered : null;
+    let toName = hovered && use && !isLight(use) ? hovered : null;
+    if (named?.opens === 'music' && (onLabel || toName === named)) lastNamed = now;
+    if (!toName && named?.opens === 'music' && now - lastNamed < TIP_STAYS_MS) toName = named;
     if (toName !== named) {
       named = toName;
-      if (toName && use) {
+      if (toName?.opens) {
         const top = topOf(toName, scene);
-        onTip({ label: nameOf(use), x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100 });
+        onTip({ use: toName.opens, x: (top.x + EDGE) / VIEW_W * 100, y: (top.y + EDGE) / VIEW_H * 100 });
       } else onTip(null);
     }
     const passed = now - lastFrame;
@@ -159,12 +164,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   canvas.addEventListener('pointerdown', e => {
     if (pointer || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, light: lightUnder(e.clientX, e.clientY) };
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, direct: directUnder(e.clientX, e.clientY) };
   }, { signal });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; // a finger can't hover
   }, { signal });
   canvas.addEventListener('pointerleave', () => { mouse = null; }, { signal });
+  box.addEventListener('pointerover', e => { onLabel = (e.target as Element).closest('.thing-name') !== null; }, { signal });
+  box.addEventListener('pointerleave', () => { onLabel = false; }, { signal });
   window.addEventListener('pointermove', e => {
     if (pointer?.id !== e.pointerId) return;
     pointer.x = e.clientX;
@@ -172,13 +179,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }, { signal });
   window.addEventListener('pointerup', e => {
     if (pointer?.id !== e.pointerId) return;
-    if (pointer.light) {
-      // Lights are used from anywhere, without walking to them.
-      if (lightUnder(e.clientX, e.clientY) === pointer.light) toggleLight(pointer.light);
+    if (pointer.direct) {
+      if (directUnder(e.clientX, e.clientY) === pointer.direct) act(pointer.direct);
     } else if (pointer.steering) {
       walker.letGo();
     } else {
-      if (thingUnder(e.clientX, e.clientY)?.opens === 'music') prepareMusic();
       walker.tapTile(...tileUnder(e.clientX, e.clientY));
     }
     pointer = null;
@@ -234,7 +239,16 @@ export function World() {
       <div className="room">
         <canvas ref={canvas} role="img"
           aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and a switch for the lights. The links above open them too." />
-        {tip && <span className={tipShown ? 'thing-name shown' : 'thing-name'} aria-hidden style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>{tip.label}</span>}
+        {tip && (
+          <div className={tipShown ? 'thing-name shown' : 'thing-name'} style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>
+            {tip.use === 'music'
+              // It doesn't take the focus, so that Space and the arrow keys keep working in the room.
+              ? <button type="button" tabIndex={-1} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={toggleMusic}>
+                  {playing ? '■ Stop music' : '▶ Play music'}
+                </button>
+              : <span aria-hidden>{PAGES.find(p => p.id === tip.use)?.label}</span>}
+          </div>
+        )}
       </div>
       <p>
         {near ? (

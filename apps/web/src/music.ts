@@ -18,7 +18,7 @@ function makeBuffer(seconds: number, sample: (t: number) => number) {
 }
 
 // Call this in a click or key press: browsers only allow sound that starts from one.
-export function prepareMusic() {
+function prepareMusic() {
   if (!context) {
     context = new AudioContext();
     const random = () => Math.random() * 2 - 1;

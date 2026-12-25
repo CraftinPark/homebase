@@ -15,7 +15,7 @@ way to earn them yet, but `npm run dev` shows a button that adds 1,000. New item
 The view from the window can show the weather where you are; turn it on under Outside in the shop. It comes from
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.
 
-The record player plays lofi music, which the app composes itself.
+The record player plays lofi music, which the app composes itself. Click it, or the label over it, from anywhere in the room.
 
 Click a lamp or the switch on the wall to turn a light on or off, from anywhere in the room. The room light makes the room bright at any
 hour; without it, the room is darker and the other lights glow. Until you choose, the room light is on by day and the

@@ -1,11 +1,12 @@
 import {
-  FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, placeItem, type ShopItem,
+  FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, paintOutside, placeItem, skyAt, VIEW_H, VIEW_W, type ShopItem,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
 import { canvasPainter } from './canvas';
 
-const PREVIEW_W = 64, PREVIEW_H = 48;
+const NOON = new Date(2026, 5, 1, 12); // previews show the view by day
+
 
 function Coins({ amount }: { amount: number }) {
   return (
@@ -23,11 +24,13 @@ function Coins({ amount }: { amount: number }) {
 
 function Preview({ item }: { item: ShopItem }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : [64, 48];
   useEffect(() => {
-    const paint = item.kind === 'wall' ? WALL_PAINT[item.id] : FLOOR_PAINT[item.id];
-    paint(canvasPainter(canvas.current!.getContext('2d')!).rect, PREVIEW_W, PREVIEW_H);
-  }, [item]);
-  return <canvas ref={canvas} width={PREVIEW_W} height={PREVIEW_H} aria-hidden="true" />;
+    const { rect } = canvasPainter(canvas.current!.getContext('2d')!);
+    if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), NOON, 0);
+    else (item.kind === 'wall' ? WALL_PAINT[item.id] : FLOOR_PAINT[item.id])(rect, width, height);
+  }, [item, width, height]);
+  return <canvas ref={canvas} width={width} height={height} aria-hidden="true" />;
 }
 
 function Item({ item }: { item: ShopItem }) {

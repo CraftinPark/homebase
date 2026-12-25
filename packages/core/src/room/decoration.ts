@@ -1,3 +1,4 @@
+import type { ViewId } from './scenery';
 import type { Rect } from './sprites';
 
 // Paints an area of the given size from (0, 0). Both sizes are whole tiles.
@@ -90,4 +91,4 @@ export const FLOOR_PAINT = {
 
 export type WallId = keyof typeof WALL_PAINT;
 export type FloorId = keyof typeof FLOOR_PAINT;
-export interface RoomStyle { wall: WallId; floor: FloorId }
+export interface RoomStyle { wall: WallId; floor: FloorId; outside: ViewId }

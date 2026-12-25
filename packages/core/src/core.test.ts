@@ -263,7 +263,7 @@ describe('world', () => {
         expect(color).not.toContain('NaN');
         expect(w > 0 && h > 0 && x >= -2 && x + w <= 46 && y >= 0 && y + h <= 32).toBe(true);
         rects.push([color, x, y, w, h].join());
-      }, 0, 0, sky, date, calm ? 0 : now);
+      }, 0, 0, 'rural', sky, date, calm ? 0 : now);
       return rects.join(' ');
     };
     for (let hour = 0; hour < 24; hour++) {

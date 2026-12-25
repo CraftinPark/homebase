@@ -1,6 +1,7 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import type { Levels } from '../music';
 import { mix, type Lights, type Sky } from './light';
+import { VIEW_H, VIEW_PAINT, VIEW_W, type ViewId } from './scenery';
 import type { ThingName } from './world';
 
 // Pixel art as text: one letter is one pixel, '.' is transparent. The colors are in hero.ts.
@@ -213,13 +214,16 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   },
 };
 
-// The view from the window, in pixels from its top left.
-const VIEW_W = 40, VIEW_H = 26;
+// The sky in the window, in pixels from the view's top left. What is below it is in scenery.ts.
 const STARS = [[3, 3], [10, 7], [16, 2], [23, 9], [35, 12], [6, 13], [27, 4], [31, 8], [13, 12], [38, 3]];
 const CLOUDS = [{ y: 6, w: 10, seconds: 150, start: 0.15 }, { y: 11, w: 7, seconds: 230, start: 0.6 }, { y: 3, w: 6, seconds: 310, start: 0.85 }];
-const HOUSES = [{ x: 5, y: 19 }, { x: 28, y: 20 }, { x: 34, y: 19 }];
 
-function paintOutside(r: Rect, sky: Sky, date: Date, now: number) {
+export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, now: number) {
+  const r: Rect = (color, px, py, w, h) => {
+    // Only what is inside the window.
+    const left = Math.max(0, px), top = Math.max(0, py), right = Math.min(VIEW_W, px + w), bottom = Math.min(VIEW_H, py + h);
+    if (right > left && bottom > top) rect(color, left, top, right - left, bottom - top);
+  };
   for (let i = 0; i < VIEW_H; i++) r(mix(sky.top, sky.bottom, i / (VIEW_H - 1)), 0, i, VIEW_W, 1);
 
   STARS.forEach(([sx, sy], i) => {
@@ -268,32 +272,13 @@ function paintOutside(r: Rect, sky: Sky, date: Date, now: number) {
     }
   }
 
-  r(mix('#a3c9a0', '#22324a', sky.dark), 0, 20, 14, 6);
-  r(mix('#a3c9a0', '#22324a', sky.dark), 22, 19, 18, 7);
-  for (const [i, { x, y }] of HOUSES.entries()) {
-    r(mix('#c98f72', '#2a2f4c', sky.dark), x, y, 4, 3);
-    r(mix('#8f5148', '#1d2140', sky.dark), x, y - 1, 4, 1);
-    // Someone is at home, and sometimes goes to another room.
-    if (sky.dark > 0.5 && Math.sin(now / 9000 + i * 2.4) > -0.7) r('#ffd27a', x + 1 + i % 2, y + 1, 1, 1);
-  }
-  const hill = mix('#7fb069', '#1c2f3c', sky.dark);
-  r(hill, 0, 22, VIEW_W, 4);
-  r(hill, 8, 21, 16, 1);
-  // A tree, with its crown in the wind.
-  const sway = Math.round(Math.sin(now / 1600) * 0.8);
-  r(mix('#7a4a2b', '#1a1c2c', sky.dark), 15, 19, 1, 4);
-  r(mix('#5d9150', '#15262f', sky.dark), 13, 17, 5, 3);
-  r(mix('#5d9150', '#15262f', sky.dark), 14 + sway, 15, 3, 2);
+  VIEW_PAINT[outside](r, sky, now);
 }
 
 export const decor = {
-  window(r: Rect, x: number, y: number, sky: Sky, date: Date, now: number) {
+  window(r: Rect, x: number, y: number, outside: ViewId, sky: Sky, date: Date, now: number) {
     r('#7a4a2b', x, y, 44, 30);
-    paintOutside((color, px, py, w, h) => {
-      // Only what is inside the window.
-      const left = Math.max(0, px), top = Math.max(0, py), right = Math.min(VIEW_W, px + w), bottom = Math.min(VIEW_H, py + h);
-      if (right > left && bottom > top) r(color, x + 2 + left, y + 2 + top, right - left, bottom - top);
-    }, sky, date, now);
+    paintOutside((color, px, py, w, h) => r(color, x + 2 + px, y + 2 + py, w, h), outside, sky, date, now);
     r('#7a4a2b', x + 21, y + 2, 2, 26);
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);

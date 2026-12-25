@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHOP, TEST_COINS, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
+import { SHOP, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, paintOutside, skyAt, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
 
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
@@ -20,13 +20,13 @@ describe('shop', () => {
   it('switches between owned items for free', () => {
     const bought = buyItem(emptyData(), brick);
     const d = placeItem(bought, lavender);
-    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak' });
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural' });
     expect(placeItem(d, brick)).toEqual(bought);
   });
   it('gives data from before the shop its coins, and replaces unknown decorations', () => {
-    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak' } });
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural' } });
     expect(upgrade({ coins: 0 }).coins).toBe(0);
-    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles' });
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural' });
   });
   it('fills exactly the area of each wall and floor', () => {
     for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {
@@ -36,6 +36,15 @@ describe('shop', () => {
         for (let py = y; py < y + height; py++) for (let px = x; px < x + w; px++) seen.add(py * 240 + px);
       }, 240, h);
       expect(seen.size).toBe(240 * h);
+    }
+  });
+  it('keeps every view inside the window, by day and at night', () => {
+    for (const id of Object.keys(VIEW_PAINT) as (keyof typeof VIEW_PAINT)[]) for (const hour of [12, 18, 23]) {
+      const date = new Date(2026, 11, 25, hour);
+      for (let now = 0; now < 60_000; now += 1700) paintOutside((color, x, y, w, h) => {
+        expect(color).toMatch(/^(#[0-9a-f]{6}|rgba\(.*\))$/);
+        expect([x, y, w, h].every(Number.isInteger) && x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= VIEW_W && y + h <= VIEW_H).toBe(true);
+      }, id, skyAt(date), date, now);
     }
   });
 });

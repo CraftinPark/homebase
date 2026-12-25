@@ -1,8 +1,9 @@
 import type { Data } from './data';
 import type { FloorId, RoomStyle, WallId } from './room/decoration';
+import type { ViewId } from './room/scenery';
 
 interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number } // price 0: everyone has it
-export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId>;
+export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId>;
 
 export const SHOP: ShopItem[] = [
   { kind: 'wall', id: 'lavender', name: 'Lavender stripes', price: 0 },
@@ -15,11 +16,17 @@ export const SHOP: ShopItem[] = [
   { kind: 'floor', id: 'carpet', name: 'Soft carpet', price: 150 },
   { kind: 'floor', id: 'tatami', name: 'Tatami', price: 250 },
   { kind: 'floor', id: 'tiles', name: 'Checkered tiles', price: 300 },
+  { kind: 'outside', id: 'rural', name: 'Rural', price: 0 },
+  { kind: 'outside', id: 'suburban', name: 'Suburban', price: 150 },
+  { kind: 'outside', id: 'farm', name: 'Farm', price: 200 },
+  { kind: 'outside', id: 'mountains', name: 'Mountains', price: 250 },
+  { kind: 'outside', id: 'city', name: 'City', price: 300 },
 ];
 
 export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'wall', label: 'Walls' },
   { kind: 'floor', label: 'Floors' },
+  { kind: 'outside', label: 'Outside' },
 ];
 
 const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;

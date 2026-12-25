@@ -1,13 +1,10 @@
 import {
-  addDays, deleteWeight, formatChange, formatWeight, fromKg, setWeightGoal, today, weekStart, weeklyAverages,
-  type WeightUnit,
+  addDays, deleteWeight, formatChange, formatWeight, fromKg, logWeight, setWeightGoal, today, weekStart, weeklyAverages,
+  weightSummary, type WeightUnit,
 } from '@homebase/core';
 import { useState } from 'react';
-import { closeView, openView } from '../navigation';
 import { store, useData } from '../store';
-import { Dialog } from './Dialog';
 import { onSubmit } from './fields';
-import { WeekSummary } from './ScaleView';
 import { WeightGraph } from './WeightGraph';
 
 const RANGES = [{ label: '3 months', weeks: 13 }, { label: '1 year', weeks: 52 }, { label: 'All', weeks: Infinity }];
@@ -86,30 +83,57 @@ function Settings() {
   );
 }
 
-export function ChartView() {
+function WeekSummary() {
+  const summary = weightSummary(useData());
+  if (!summary) return <p className="muted">No weight logged yet.</p>;
+  return (
+    <div>
+      <div className="muted">{summary.title}, average of {summary.days} {summary.days === 1 ? 'day' : 'days'}</div>
+      <div className="stat">{summary.average}</div>
+      <div className="muted">{[summary.change, summary.toGoal].filter(Boolean).join(' · ')}</div>
+    </div>
+  );
+}
+
+function WeighIn() {
+  const { unit, weights } = useData();
+  return (
+    <form key={JSON.stringify(weights)} onSubmit={onSubmit(f =>
+      store.update(d => logWeight(d, String(f.get('date')), Number(f.get('weight')))))}>
+      <label>Weight ({unit})<input name="weight" type="number" step="0.1" min="1" required inputMode="decimal" /></label>
+      <label>Date<input name="date" type="date" required defaultValue={today()} max={today()} /></label>
+      <button className="primary">Log weight</button>
+    </form>
+  );
+}
+
+export function WeightSection() {
   const { weights, weightGoal, unit } = useData();
   const [range, setRange] = useState(RANGES[0]);
   const from = range.weeks === Infinity ? '' : addDays(weekStart(today()), -7 * (range.weeks - 1));
   const shown = weights.filter(w => w.date >= from);
 
   return (
-    <Dialog title="Weight" className="full" onClose={closeView}
-      actions={<button type="button" className="primary" onClick={() => openView('scale')}>Weigh in</button>}>
-      <div className="page">
-        <div className="row spread">
-          <WeekSummary />
-          <div className="row" role="group" aria-label="Time shown">
+    <section>
+      <div className="row spread">
+        <WeekSummary />
+        <WeighIn />
+      </div>
+      {weights.length > 0 && (
+        <>
+          {shown.length > 0
+            ? <WeightGraph weights={shown} goal={weightGoal} unit={unit} />
+            : <p className="muted">Nothing to show for this time yet.</p>}
+          <div className="row ranges" role="group" aria-label="Time shown">
             {RANGES.map(r => (
               <button key={r.label} type="button" aria-pressed={r === range} onClick={() => setRange(r)}>{r.label}</button>
             ))}
           </div>
-        </div>
-        {shown.length > 0
-          ? <WeightGraph weights={shown} goal={weightGoal} unit={unit} />
-          : <p className="muted">Nothing to show for this time yet.</p>}
-        {weights.length > 0 && <><Weeks /><Days /></>}
-        <Settings />
-      </div>
-    </Dialog>
+          <Weeks />
+          <Days />
+        </>
+      )}
+      <Settings />
+    </section>
   );
 }

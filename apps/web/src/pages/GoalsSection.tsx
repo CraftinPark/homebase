@@ -1,7 +1,5 @@
 import { addGoal, changeGoal, deleteGoal, goalProgress, type Goal } from '@homebase/core';
-import { closeView } from '../navigation';
 import { store, useData } from '../store';
-import { Dialog } from './Dialog';
 import { onSubmit } from './fields';
 
 function GoalCard({ goal }: { goal: Goal }) {
@@ -25,12 +23,13 @@ function GoalCard({ goal }: { goal: Goal }) {
   );
 }
 
-export function GoalsView() {
+export function GoalsSection() {
   const { goals } = useData();
   return (
-    <Dialog title="Fitness goals" onClose={closeView}>
+    <section>
+      <h2>Fitness goals</h2>
       {goals.length > 0 && <ul className="cards">{goals.map(g => <GoalCard key={g.id} goal={g} />)}</ul>}
-      <form key={goals.length} onSubmit={onSubmit(f => store.update(d => addGoal(d, {
+      <form key={goals.length} className="goal" onSubmit={onSubmit(f => store.update(d => addGoal(d, {
         name: String(f.get('name')), target: Number(f.get('target')), unit: String(f.get('unit')),
       })))}>
         <label>Goal<input name="name" required placeholder="Run 100 km" autoComplete="off" /></label>
@@ -38,6 +37,6 @@ export function GoalsView() {
         <label>Unit<input name="unit" placeholder="km" autoComplete="off" /></label>
         <button className="primary">Add goal</button>
       </form>
-    </Dialog>
+    </section>
   );
 }

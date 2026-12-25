@@ -1,35 +1,11 @@
-import { VIEW_NAMES, type View } from '@homebase/core';
+import { PAGES, type Page } from '@homebase/core';
 
-// The address says what is open, such as #/chart; #/ is the room.
-const ROOM = '#/';
-export const viewHref = (view: View) => `#/${view}`;
-export const currentView = (): View | null => VIEW_NAMES.find(v => viewHref(v) === location.hash) ?? null;
+// The address says which page is open, such as #/books.
+export const pageHref = (page: Page) => (page === 'home' ? '#/' : `#/${page}`);
+export const currentPage = (): Page => PAGES.find(p => pageHref(p.id) === location.hash)?.id ?? 'home';
+export const openPage = (page: Page) => { location.hash = pageHref(page); };
 
-// Opening a view adds to the history, so that Back closes it.
-let openedHere = false;
-let closing = false;
-window.addEventListener('hashchange', () => {
-  closing = false;
-  if (!currentView()) openedHere = false;
-});
-
-export function openView(view: View) {
-  if (currentView()) {
-    location.replace(viewHref(view));
-  } else {
-    openedHere = true;
-    location.hash = viewHref(view);
-  }
-}
-
-export function closeView() {
-  if (!currentView() || closing) return;
-  closing = true;
-  if (openedHere) history.back();
-  else location.replace(ROOM);
-}
-
-export function onViewChange(listener: () => void) {
+export function onPageChange(listener: () => void) {
   window.addEventListener('hashchange', listener);
   return () => window.removeEventListener('hashchange', listener);
 }

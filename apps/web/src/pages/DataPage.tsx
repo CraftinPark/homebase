@@ -1,8 +1,6 @@
 import { parseBackup, type Data } from '@homebase/core';
 import { useRef } from 'react';
-import { closeView } from '../navigation';
 import { store } from '../store';
-import { Dialog } from './Dialog';
 
 function saveFile() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(store.get(), null, 2)], { type: 'application/json' }));
@@ -24,10 +22,11 @@ async function restore(file: File) {
   if (confirm('Replace everything in Homebase with this backup?')) store.update(() => data);
 }
 
-export function ComputerView() {
+export function DataPage() {
   const input = useRef<HTMLInputElement>(null);
   return (
-    <Dialog title="Your data" onClose={closeView}>
+    <div className="page">
+      <h1>Your data</h1>
       <p className="muted">Your data is kept only in this browser. Save a backup now and then.</p>
       <div className="row">
         <button type="button" onClick={saveFile}>Save backup</button>
@@ -38,6 +37,6 @@ export function ComputerView() {
           if (file) restore(file);
         }} />
       </div>
-    </Dialog>
+    </div>
   );
 }

@@ -153,9 +153,9 @@ describe('world', () => {
       expect(w.facing()).toBe(thing.opens);
     }
   });
-  it('marks the nearest object for each view', () => {
-    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['chart', 'computer', 'goals', 'scale', 'shelf']);
-    expect(usableThings(5, 5).find(t => t.opens === 'shelf')!.col).toBe(3);
+  it('marks the nearest object for each page', () => {
+    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health']);
+    expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
   });
   it('can reach every piece of furniture', () => {
     for (const t of THINGS) expect(findPath(...START, (c, r) => dirTo(c, r, t) !== undefined)).not.toBeNull();

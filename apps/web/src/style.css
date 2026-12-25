@@ -23,7 +23,9 @@ nav {
 }
 nav a { padding: 8px 14px; color: var(--muted); text-decoration: none; }
 nav a[aria-current] { color: var(--text); box-shadow: inset 0 -3px var(--accent); }
-main { flex: 1; min-height: 0; }
+main { flex: 1; min-height: 0; overflow-y: auto; }
+main.home { overflow: hidden; }
+.page { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
 .world { height: 100%; position: relative; overflow: hidden; }
 .world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
 .world p {
@@ -42,13 +44,15 @@ dialog[open] { animation: appear .18s ease-out; }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
 .window { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; background: var(--surface); border: 2px solid var(--line); }
 .window h1 { margin: 0; }
-dialog.full { width: 100vw; height: 100dvh; max-height: none; }
-dialog.full > .window { min-height: 100%; align-content: start; border: 0; padding: 16px max(16px, calc(50vw - 480px)) 48px; background: var(--bg); }
+.spread > form { flex: 0 1 460px; }
+.ranges { margin-top: 10px; }
+form.goal { margin-top: 12px; }
+.page > header h1 { margin: 0; }
 .spread { flex-wrap: wrap; justify-content: space-between; }
 
 /* The bookshelf: every row of books stands on a plank. */
-dialog.wood > .window { background: #2b1a12; --muted: #c9b39c; --line: #6b4630; }
-.wood dialog .window { --line: #383838; --muted: #9c9c9c; }
+main.books { background: #2b1a12; --muted: #c9b39c; --line: #6b4630; }
+main.books dialog { --line: #383838; --muted: #9c9c9c; }
 .shelf {
   list-style: none; margin: 0; padding: 0 14px; min-height: 176px; display: flex; flex-wrap: wrap; column-gap: 3px;
   border: solid #7a4a2b; border-width: 8px 8px 0;
@@ -100,6 +104,5 @@ table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 td, th { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); font-weight: normal; }
 summary { cursor: pointer; margin-top: 12px; color: var(--muted); }
 label.wide, .wide { flex-basis: 100%; }
-input.big { font-size: 28px; }
 button[aria-pressed=true] { border-color: var(--accent); }
 summary + form { margin-top: 10px; }

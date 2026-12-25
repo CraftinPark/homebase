@@ -1,4 +1,4 @@
-import type { View } from '../pages';
+import type { Page } from '../pages';
 import { WALK_FRAMES } from './hero';
 import { DIRS, START, TILE, dirTo, findPath, thingAt, walkable, type Dir, type Thing } from './world';
 
@@ -57,14 +57,20 @@ export class Walker {
     this.steering = [];
   }
 
+  // Stand still at once, such as when the room is left.
+  stop() {
+    this.forget();
+    this.stepStart = null;
+  }
+
   // What the object in front of the hero opens.
-  facing(): View | null {
+  facing(): Page | null {
     if (this.stepStart !== null) return null;
     return thingAt(this.col + DIRS[this.dir][0], this.row + DIRS[this.dir][1])?.opens ?? null;
   }
 
   // Call once per frame. Returns what to open when the hero arrives at a tapped object.
-  update(now: number): View | null {
+  update(now: number): Page | null {
     if (this.stepStart !== null) {
       if (now - this.stepStart < STEP_MS) return null;
       // Carry the leftover time into the next step, so that walking is smooth.

@@ -1,9 +1,9 @@
 import {
-  OUTSIDE, TILE, VIEWS, WORLD_H, WORLD_W, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings,
-  weeklyAverages, type Data, type Dir, type View,
+  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings,
+  weeklyAverages, type Data, type Dir, type Page,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
-import { currentView, openView } from '../navigation';
+import { openPage } from '../navigation';
 import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
 
@@ -17,12 +17,14 @@ const KEYS: Record<string, Dir> = {
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (view: View | null) => void) {
+// Kept between visits to the page, so that you come back to where you were standing.
+const walker = new Walker();
+
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Page | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const walker = new Walker();
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
   let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
   let frameId = 0;
@@ -37,9 +39,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return weeks;
   }
 
-  function open(view: View) {
+  function open(page: Page) {
     letGo();
-    openView(view);
+    openPage(page);
   }
 
   function fit() {
@@ -128,7 +130,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
-    if (currentView() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
       e.preventDefault();
@@ -148,6 +150,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   return () => {
     cancelAnimationFrame(frameId);
     listeners.abort();
+    walker.stop();
   };
 }
 
@@ -155,15 +158,15 @@ export function World() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [walked, setWalked] = useState(false);
-  const [near, setNear] = useState<View | null>(null);
+  const [near, setNear] = useState<Page | null>(null);
   useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
 
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf, a computer, a weight chart, a scale and a dumbbell rack. The links above open them too." />
-      {near && <p><button type="button" onClick={() => openView(near)}>{VIEWS[near].label} <kbd>Space</kbd></button></p>}
-      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over things you can use.</p>}
+        aria-label="Your room, with a bookshelf for Books, a wall chart for Health and a computer for Data. The links above open them too." />
+      {near && <p><button type="button" onClick={() => openPage(near)}>{PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd></button></p>}
+      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things that open a page.</p>}
     </div>
   );
 }

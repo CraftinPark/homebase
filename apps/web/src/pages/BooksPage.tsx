@@ -2,7 +2,6 @@ import {
   BOOK_STATUS, countRead, countReadThisYear, deleteBook, saveBook, shelves, stars, today, type Book, type BookStatus,
 } from '@homebase/core';
 import { useState } from 'react';
-import { closeView } from '../navigation';
 import { store, useData } from '../store';
 import { Dialog } from './Dialog';
 import { onSubmit } from './fields';
@@ -60,36 +59,37 @@ function BookDialog({ book, onClose }: { book: Book | null; onClose: () => void 
   );
 }
 
-export function ShelfView() {
+export function BooksPage() {
   const { books } = useData();
   const [open, setOpen] = useState<Book | 'new' | null>(null);
   return (
-    <Dialog title="Books" className="full wood" onClose={closeView}
-      actions={<button type="button" className="primary" onClick={() => setOpen('new')}>Add book</button>}>
-      <div className="page">
-        <p className="muted">{countRead(books)} read, {countReadThisYear(books)} in {today().slice(0, 4)}</p>
-        {books.length === 0 && <><div className="shelf" /><p>Your shelves are empty. Add the first book.</p></>}
-        {shelves(books).map(shelf => (
-          <section key={shelf.status}>
-            <h2>{BOOK_STATUS[shelf.status]} ({shelf.books.length})</h2>
-            <ul className="shelf">
-              {shelf.books.map(book => (
-                <li key={book.id}>
-                  {/* Books you are reading face you; the others show their spine. */}
-                  <button type="button" className={shelf.status === 'reading' ? 'book cover' : 'book'}
-                    style={shelf.status === 'reading' ? { background: bookStyle(book).background } : bookStyle(book)}
-                    title={[book.title, book.author, book.rating > 0 && stars(book.rating)].filter(Boolean).join('\n')}
-                    onClick={() => setOpen(book)}>
-                    <span>{book.title}</span>
-                    {shelf.status === 'reading' && <small>{book.author}</small>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+    <div className="page">
+      <header className="row">
+        <h1 className="grow">Books</h1>
+        <button type="button" className="primary" onClick={() => setOpen('new')}>Add book</button>
+      </header>
+      <p className="muted">{countRead(books)} read, {countReadThisYear(books)} in {today().slice(0, 4)}</p>
+      {books.length === 0 && <><div className="shelf" /><p>Your shelves are empty. Add the first book.</p></>}
+      {shelves(books).map(shelf => (
+        <section key={shelf.status}>
+          <h2>{BOOK_STATUS[shelf.status]} ({shelf.books.length})</h2>
+          <ul className="shelf">
+            {shelf.books.map(book => (
+              <li key={book.id}>
+                {/* Books you are reading face you; the others show their spine. */}
+                <button type="button" className={shelf.status === 'reading' ? 'book cover' : 'book'}
+                  style={shelf.status === 'reading' ? { background: bookStyle(book).background } : bookStyle(book)}
+                  title={[book.title, book.author, book.rating > 0 && stars(book.rating)].filter(Boolean).join('\n')}
+                  onClick={() => setOpen(book)}>
+                  <span>{book.title}</span>
+                  {shelf.status === 'reading' && <small>{book.author}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
       {open && <BookDialog book={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
-    </Dialog>
+    </div>
   );
 }

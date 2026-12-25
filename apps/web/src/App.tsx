@@ -1,35 +1,38 @@
-import { VIEWS, type View } from '@homebase/core';
-import { useSyncExternalStore } from 'react';
-import { currentView, onViewChange, openView, viewHref } from './navigation';
-import { ChartView } from './views/ChartView';
-import { ComputerView } from './views/ComputerView';
-import { GoalsView } from './views/GoalsView';
-import { ScaleView } from './views/ScaleView';
-import { ShelfView } from './views/ShelfView';
+import { PAGES, type Page } from '@homebase/core';
+import { useEffect, useSyncExternalStore } from 'react';
+import { currentPage, onPageChange, openPage, pageHref } from './navigation';
+import { BooksPage } from './pages/BooksPage';
+import { DataPage } from './pages/DataPage';
+import { HealthPage } from './pages/HealthPage';
 import { World } from './world/World';
 
-const VIEW_COMPONENTS: Record<View, () => React.JSX.Element> = {
-  computer: ComputerView, shelf: ShelfView, scale: ScaleView, chart: ChartView, goals: GoalsView,
+const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
+  home: World, books: BooksPage, health: HealthPage, data: DataPage,
 };
 
-const LINKS: View[] = ['shelf', 'chart', 'goals'];
-
 export function App() {
-  const view = useSyncExternalStore(onViewChange, currentView);
-  const ViewComponent = view && VIEW_COMPONENTS[view];
+  const page = useSyncExternalStore(onPageChange, currentPage);
+  const PageComponent = PAGE_COMPONENTS[page];
+
+  // Escape goes back to the room, unless it closes a dialog or leaves a field.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || currentPage() === 'home') return;
+      if (document.querySelector('dialog[open]') || (e.target as Element).closest?.('input, select')) return;
+      openPage('home');
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <>
-      <nav aria-label="Shortcuts">
-        {LINKS.map(id => (
-          <a key={id} href={viewHref(id)} onClick={e => {
-            e.preventDefault();
-            openView(id);
-          }}>{VIEWS[id].link}</a>
+      <nav aria-label="Pages">
+        {PAGES.map(({ id, label }) => (
+          <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
         ))}
       </nav>
-      <main><World /></main>
-      {ViewComponent && <ViewComponent key={view} />}
+      <main key={page} className={page}><PageComponent /></main>
     </>
   );
 }

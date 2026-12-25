@@ -1,15 +1,15 @@
 # Homebase
 
-A small app for personal growth, as a cozy pixel-art room. The objects in the room are the interface.
+A small app for personal growth. The home page is a cozy pixel-art room, and one object in it opens each other page.
 
-- **Bookshelves**: the books you have read, are reading or want to read. They fill up as you finish books.
-- **Scale**: weigh in. **Wall chart**: your weekly average weight, and the full graph.
-- **Dumbbell rack**: your fitness goals.
-- **Computer**: save and restore backups.
+- **Books** (the bookshelves): books you have read, are reading or want to read. The shelves fill up as you finish books.
+- **Health** (the wall chart): weigh in, your weekly average weight as a graph, and fitness goals. The chart on the
+  wall shows the real averages.
+- **Data** (the computer): save and restore backups.
 
 The light, the window and the clock follow the time of day. Walk with the arrow keys or WASD, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Click an object with an arrow over it, or press Space in
-front of it, to use it; Escape or Back closes it. The links at the top open things without walking.
+front of it, to open its page; Escape goes back to the room. The menu at the top opens pages without walking.
 
 ## Run it
 

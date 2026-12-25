@@ -1,9 +1,10 @@
 import type { Data } from './data';
+import type { ClockId } from './room/clocks';
 import type { FloorId, RoomStyle, WallId } from './room/decoration';
 import type { ViewId } from './room/scenery';
 
 interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number } // price 0: everyone has it
-export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId>;
+export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId> | ItemOf<'clock', ClockId>;
 
 export const SHOP: ShopItem[] = [
   { kind: 'wall', id: 'lavender', name: 'Lavender stripes', price: 0 },
@@ -21,12 +22,19 @@ export const SHOP: ShopItem[] = [
   { kind: 'outside', id: 'farm', name: 'Farm', price: 200 },
   { kind: 'outside', id: 'mountains', name: 'Mountains', price: 250 },
   { kind: 'outside', id: 'city', name: 'City', price: 300 },
+  { kind: 'clock', id: 'digital', name: 'Digital clock', price: 0 },
+  { kind: 'clock', id: 'round', name: 'Wall clock', price: 100 },
+  { kind: 'clock', id: 'flip', name: 'Flip clock', price: 150 },
+  { kind: 'clock', id: 'cuckoo', name: 'Cuckoo clock', price: 250 },
+  { kind: 'clock', id: 'cat', name: 'Cat clock', price: 300 },
+  { kind: 'clock', id: 'neon', name: 'Neon clock', price: 350 },
 ];
 
 export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'wall', label: 'Walls' },
   { kind: 'floor', label: 'Floors' },
   { kind: 'outside', label: 'Outside' },
+  { kind: 'clock', label: 'Clocks' },
 ];
 
 const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;

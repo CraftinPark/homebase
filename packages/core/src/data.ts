@@ -1,3 +1,4 @@
+import { CLOCKS } from './room/clocks';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { VIEW_PAINT } from './room/scenery';
 
@@ -40,7 +41,7 @@ export const TEST_COINS = 1000; // to start with, until there is a way to earn c
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null,
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural' },
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital' },
 });
 
 // Fills in what data saved by an older version doesn't have yet.
@@ -53,6 +54,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.wall in WALL_PAINT) room.wall = data.room.wall;
   if (data.room.floor in FLOOR_PAINT) room.floor = data.room.floor;
   if (data.room.outside in VIEW_PAINT) room.outside = data.room.outside;
+  if (data.room.clock in CLOCKS) room.clock = data.room.clock;
   return { ...data, books, room };
 }
 

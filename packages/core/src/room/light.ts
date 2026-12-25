@@ -1,4 +1,5 @@
 import type { LightName } from '../pages';
+import { clockGlow, type ClockId } from './clocks';
 import { FAIR, coverOf, type Weather } from '../weather';
 
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -62,8 +63,10 @@ const LAMPS: Lamp[] = [
   { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
   { name: 'desklamp', x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
   { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
-  { x: 166, y: 11, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
 ];
+
+// The middle of the clock on the wall.
+export const CLOCK_X = 166, CLOCK_Y = 12;
 
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
@@ -92,12 +95,17 @@ export interface Lighting {
 }
 
 export function lightingAt(
-  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky),
+  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky), clock: ClockId = 'digital',
 ): Lighting {
   const time = calm ? 0 : now;
   const sun = 1 - 0.85 * coverOf(sky.weather);
   const gloom = gloomAt(sky, lights.ceiling > 0);
-  const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
+  const clockColor = clockGlow(clock);
+  const lamps = [
+    ...LAMPS,
+    ...(clockColor ? [{ x: CLOCK_X, y: CLOCK_Y, radius: 24, color: clockColor, light: 0.4, glow: 0.3, always: 0.4 }] : []),
+    ...(music ? [MUSIC_LAMP] : []),
+  ];
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
     ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#8a8a98', 0.5 * (1 - sky.dark)),

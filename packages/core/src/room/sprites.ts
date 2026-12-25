@@ -16,12 +16,6 @@ export interface Painter {
   sprite(sprite: Sprite, x: number, y: number, from: number, to: number): void;
 }
 
-// 3x5 clock digits, row by row.
-const DIGITS = [
-  '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
-  '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
-];
-
 function paintBooks(r: Rect, books: TinyBook[], left: number, bottom: number) {
   for (const b of books) {
     const x = left + b.x, top = bottom - b.h;
@@ -310,18 +304,6 @@ export const decor = {
     r('#7a4a2b', x + 21, y + 2, 2, 26);
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);
-  },
-  clock(r: Rect, x: number, y: number, date: Date) {
-    r('#1d1830', x, y, 25, 11);
-    r('#0c0a16', x + 1, y + 1, 23, 9);
-    const text = String(date.getHours()).padStart(2, '0') + String(date.getMinutes()).padStart(2, '0');
-    [...text].forEach((d, i) => [...DIGITS[Number(d)]].forEach((bit, n) => {
-      if (bit === '1') r('#6ff2d0', x + 3 + i * 4 + (i > 1 ? 4 : 0) + n % 3, y + 3 + Math.floor(n / 3), 1, 1);
-    }));
-    if (date.getSeconds() % 2 === 0) {
-      r('#6ff2d0', x + 12, y + 4, 1, 1);
-      r('#6ff2d0', x + 12, y + 6, 1, 1);
-    }
   },
   rug(r: Rect, x: number, y: number, color: string, trim: string, w: number) {
     r(mix(color, '#000000', 0.2), x, y, w, 48);

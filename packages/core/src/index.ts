@@ -10,6 +10,7 @@ export * from './music';
 export * from './pages';
 export * from './shop';
 export * from './weather';
+export * from './room/clocks';
 export * from './room/decoration';
 export * from './room/scenery';
 export * from './room/world';

@@ -1,4 +1,5 @@
-import { WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
+import { paintClock } from './clocks';
+import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
@@ -37,7 +38,7 @@ export function paintWorld(p: Painter, { hero, sky, date, books, room, music, li
   const { rect } = p;
   paintShell(p, room);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, date, calm ? 0 : now);
-  decor.clock(rect, 154, 6, date);
+  paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
   decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);
 
   // Farther things first, so that nearer ones cover them.

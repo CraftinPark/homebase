@@ -117,7 +117,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.imageSmoothingEnabled = false;
     const scene = { hero, sky, date, books: booksShown(), room: store.get().room, music: musicLevels(), lights, now, calm };
     paintWorld(painter, scene);
-    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights));
+    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying(), lights, scene.room.clock));
     const hovered = mouse && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     if (hovered && hovered.opens && !outlines.has(hovered)) outlines.set(hovered, 0);
     const passed = now - lastFrame;

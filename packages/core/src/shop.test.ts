@@ -20,13 +20,13 @@ describe('shop', () => {
   it('switches between owned items for free', () => {
     const bought = buyItem(emptyData(), brick);
     const d = placeItem(bought, lavender);
-    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural' });
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital' });
     expect(placeItem(d, brick)).toEqual(bought);
   });
   it('gives data from before the shop its coins, and replaces unknown decorations', () => {
-    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural' } });
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital' } });
     expect(upgrade({ coins: 0 }).coins).toBe(0);
-    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural' });
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital' });
   });
   it('fills exactly the area of each wall and floor', () => {
     for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {

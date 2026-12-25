@@ -46,7 +46,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       paintBooks(r, books.shelf[row], left, bottom);
     }
   },
-  // A low table with books between two small blocks, which stand as far apart as the books need.
+  // A low table with books that lean on the bookcase to its left, and a small block at their other end.
   booktable(r, x, y, { books }) {
     r('#5b3622', x + 2, y + 2, 4, 13);
     r('#5b3622', x + 42, y + 2, 4, 13);
@@ -54,15 +54,12 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#94603a', x, y - 5, 48, 7);
     r('#b57a4c', x, y - 5, 48, 2);
     const last = books.table[books.table.length - 1];
-    const width = last ? last.x + last.w : 8;
-    const left = x + 24 - Math.ceil(width / 2), right = left + width, bottom = y - 4;
-    r('rgba(20,16,30,.3)', left - 2, bottom, width + 4, 1);
-    paintBooks(r, books.table, left, bottom);
-    // Just a small wooden block at each end.
-    for (const bx of [left - 2, right]) {
-      r('#6b4128', bx, bottom - 4, 2, 4);
-      r('#7a4a2b', bx, bottom - 4, 2, 1);
-    }
+    if (!last) return;
+    const right = x + last.x + last.w, bottom = y - 4;
+    r('rgba(20,16,30,.3)', x, bottom, right + 2 - x, 1);
+    paintBooks(r, books.table, x, bottom);
+    r('#6b4128', right, bottom - 4, 2, 4);
+    r('#7a4a2b', right, bottom - 4, 2, 1);
   },
   // A record player on a cabinet with speakers. When it is on, the record turns, notes rise, and the
   // speakers and the bars for bass, mid and high follow the sound.

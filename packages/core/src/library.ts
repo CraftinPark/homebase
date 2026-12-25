@@ -88,12 +88,12 @@ export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {
 // A book on the small shelves in the room; x is from the left end of its row.
 export interface TinyBook { x: number; w: number; h: number; base: string; dark: string; light: string; ink: string }
 export const TINY_ROW = 42; // pixels of space in a row
-export const TABLE_ROW = 36; // and between the bookends on the table
+export const TABLE_ROW = 44; // and on the table
 
 // The books in the room, with the same colors and order as the Books page.
 export interface RoomBooks {
   shelf: TinyBook[][]; // the bookcase's three rows, for books read
-  table: TinyBook[]; // between the bookends on the table, a little larger, for books being read
+  table: TinyBook[]; // on the table, a little larger, for books being read
 }
 
 // Books to read are not in the room. What doesn't fit is left out, so the books finished longest ago go first.

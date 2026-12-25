@@ -13,11 +13,11 @@ export interface Painter {
 // Pixel art as text: one letter is one pixel, '.' is transparent.
 export const COLORS: Record<string, string> = {
   o: '#121117', h: '#211d25', H: '#3d3742', s: '#f1caa7', S: '#d3a07f', e: '#2a1c1c', m: '#bd7a68',
-  k: '#7f828c', K: '#9da0a9', d: '#63666f', p: '#2a2b37', w: '#ece9e3',
+  k: '#50535c', K: '#6b6e78', d: '#3d4048', p: '#2a2b37', w: '#ece9e3',
   q: '#1a1a22', v: '#a9a6a3', // the far leg and shoe, seen from the side
 };
 
-// The hero: grey sweater, black trousers, and neat, medium long hair with a middle part.
+// The hero: dark grey sweater, black trousers, and neat, medium long hair with a middle part.
 const FRONT = [
   '.....oooooo.....', '....ohhhhhho....', '...ohhHhhHhho...', '..ohhHhhhhHhho..',
   '..ohHhhsshhHho..', '..ohhhsssshhho..', '..ohhsssssshho..', '..ohhsesseshho..',

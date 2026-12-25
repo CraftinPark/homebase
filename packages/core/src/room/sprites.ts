@@ -170,20 +170,16 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r(shade, x + 3, y - 22, 10, 4);
     r(lights.lamp ? '#fff2c0' : '#a08d68', x + 2, y - 18, 12, 4);
   },
-  // A nightstand with a small lamp.
+  // A small lamp on a nightstand right against the bed, which hides all but its top.
   bedlamp(r, x, y, { lights }) {
-    r('#3a2218', x + 5, y + 13, 2, 2);
-    r('#3a2218', x + 13, y + 13, 2, 2);
-    r('#5b3622', x + 4, y + 3, 12, 10);
-    r('#7a4a2b', x + 5, y + 5, 10, 6);
-    r('#e8b04a', x + 9, y + 7, 2, 1);
-    r('#94603a', x + 4, y, 12, 4);
-    r('#b57a4c', x + 4, y, 12, 1);
-    r('#2b2440', x + 8, y + 1, 4, 1);
-    r('#2b2440', x + 9, y - 3, 2, 4);
-    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 7, y - 9, 6, 3);
-    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 6, y - 6, 8, 2);
-    r(lights.bedlamp ? '#fff2c0' : '#7d6138', x + 6, y - 4, 8, 1);
+    r('#94603a', x + 4, y + 5, 13, 11);
+    r('#b57a4c', x + 4, y + 5, 13, 1);
+    r('#7a4a2b', x + 16, y + 6, 1, 10);
+    r('#2b2440', x + 8, y + 10, 4, 1);
+    r('#2b2440', x + 9, y + 6, 2, 4);
+    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 7, y, 6, 3);
+    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 6, y + 3, 8, 2);
+    r(lights.bedlamp ? '#fff2c0' : '#7d6138', x + 6, y + 5, 8, 1);
   },
   // Its head is against the left wall. Seen a little from above: the top of the mattress, then its side.
   bed(r, x, y) {

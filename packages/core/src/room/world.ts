@@ -27,7 +27,7 @@ export const THINGS: Thing[] = [
   { name: 'booktable', col: 3, row: 3, w: 3, h: 1, reach: 1, opens: 'books', mark: 26 },
 
   { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },
-  { name: 'desk', col: 8, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 32 },
+  { name: 'desk', col: 8, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 28 },
   { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1 },
   { name: 'bed', col: 0, row: 6, w: 2, h: 3, reach: 0 },
   { name: 'kitchen', col: 11, row: 3, w: 4, h: 1, reach: 2, opens: 'health', mark: 40 },

@@ -148,24 +148,6 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
   },
-  armchair(r, x, y) {
-    r('#5c2f2a', x + 1, y - 13, 30, 28);
-    r('#9c4f42', x + 3, y - 12, 26, 15);
-    r('#b2604f', x + 5, y - 10, 22, 11);
-    r('#c4705c', x + 6, y + 2, 20, 7);
-    r('#9c4f42', x + 1, y - 2, 6, 15);
-    r('#9c4f42', x + 25, y - 2, 6, 15);
-    r('#b2604f', x + 1, y - 2, 6, 2);
-    r('#b2604f', x + 25, y - 2, 6, 2);
-  },
-  sidetable(r, x, y) {
-    r('#5b3622', x + 6, y + 3, 4, 10);
-    r('#7a4a2b', x + 1, y, 14, 4);
-    r('#94603a', x + 1, y, 14, 1);
-    r('#2b2440', x + 7, y - 6, 2, 6);
-    r('#e8b04a', x + 3, y - 12, 10, 6);
-    r('#fff2c0', x + 3, y - 7, 10, 1);
-  },
   // The wall chart shows the real weekly averages.
   chart(r, x, y, { weeks }) {
     r('#3a4252', x, y - 28, 64, 38);

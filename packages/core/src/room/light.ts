@@ -33,7 +33,6 @@ export function skyAt(date: Date): Sky {
 // A lamp's glow follows its light. `always` lamps shine a little in the daytime too.
 interface Lamp { x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
-  { x: 72, y: 104, radius: 60, color: '255,200,120', light: 0.8, glow: 0.32 }, // reading lamp
   { x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
   { x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
   { x: 150, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen

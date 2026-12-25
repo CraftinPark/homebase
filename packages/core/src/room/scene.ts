@@ -47,7 +47,6 @@ export function paintWorld(p: Painter, { hero, sky, date, books, weeks, music, n
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
   decor.clock(rect, 35, 9, date);
-  decor.rug(rect, 1 * TILE, 6 * TILE, '#7a3b46', '#d9a55a', 80);
   decor.rug(rect, 7 * TILE, 6 * TILE, '#c4604c', '#e8b04a', 96);
 
   // Farther things first, so that nearer ones cover them.

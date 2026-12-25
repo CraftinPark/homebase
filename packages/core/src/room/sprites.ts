@@ -213,25 +213,87 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   },
 };
 
-export const decor = {
-  window(r: Rect, x: number, y: number, sky: Sky) {
-    r('#7a4a2b', x, y, 44, 30);
-    for (let i = 0; i < 26; i++) r(mix(sky.top, sky.bottom, i / 25), x + 2, y + 2 + i, 40, 1);
-    if (sky.dark > 0.5) {
-      for (const [sx, sy] of [[5, 5], [12, 9], [18, 4], [25, 11], [37, 14], [8, 15], [29, 17]]) r('#ffffff', x + sx, y + sy, 1, 1);
-      r('#f4efd0', x + 32, y + 5, 4, 6);
-      r('#f4efd0', x + 31, y + 6, 6, 4);
-      r('#d5cfae', x + 33, y + 7, 1, 1);
-      r('#d5cfae', x + 34, y + 9, 1, 1);
-    } else {
-      r('#ffffff', x + 6, y + 9, 9, 2);
-      r('#ffffff', x + 9, y + 8, 4, 1);
-      r('#ffffff', x + 27, y + 12, 8, 2);
-      r('#fff2b0', x + 33, y + 5, 4, 4);
+// The view from the window, in pixels from its top left.
+const VIEW_W = 40, VIEW_H = 26;
+const STARS = [[3, 3], [10, 7], [16, 2], [23, 9], [35, 12], [6, 13], [27, 4], [31, 8], [13, 12], [38, 3]];
+const CLOUDS = [{ y: 6, w: 10, seconds: 150, start: 0.15 }, { y: 11, w: 7, seconds: 230, start: 0.6 }, { y: 3, w: 6, seconds: 310, start: 0.85 }];
+const HOUSES = [{ x: 5, y: 19 }, { x: 28, y: 20 }, { x: 34, y: 19 }];
+
+function paintOutside(r: Rect, sky: Sky, date: Date, now: number) {
+  for (let i = 0; i < VIEW_H; i++) r(mix(sky.top, sky.bottom, i / (VIEW_H - 1)), 0, i, VIEW_W, 1);
+
+  STARS.forEach(([sx, sy], i) => {
+    const twinkle = 0.65 + 0.35 * Math.sin(now / (700 + i * 130) + i * 2);
+    if (sky.dark > 0.5) r(`rgba(255,255,255,${(sky.dark - 0.5) * 2 * twinkle})`, sx, sy, 1, 1);
+  });
+  // A shooting star now and then.
+  const shot = now % 47_000 / 700;
+  if (sky.dark > 0.9 && shot > 0 && shot < 1) {
+    for (let i = 0; i < 5; i++) r(`rgba(255,255,255,${(1 - i / 5) * (1 - shot)})`, Math.round(34 - shot * 24) + i, Math.round(2 + shot * 10) - Math.floor(i / 2), 1, 1);
+  }
+
+  // The sun crosses the sky from 6 to 20 o'clock, and the moon during the night.
+  const hour = date.getHours() + date.getMinutes() / 60;
+  const day = hour >= 6 && hour < 20;
+  const way = day ? (hour - 6) / 14 : (hour + 4) % 24 / 10;
+  const cx = Math.round(way * 40) - 3, cy = Math.round(19 - 17 * Math.sin(way * Math.PI));
+  if (day) {
+    r('rgba(255,242,176,.3)', cx - 1, cy, 8, 6);
+    r('rgba(255,242,176,.3)', cx, cy - 1, 6, 8);
+    r('#fff2b0', cx + 1, cy, 4, 6);
+    r('#fff2b0', cx, cy + 1, 6, 4);
+  } else {
+    r('#f4efd0', cx + 1, cy, 4, 6);
+    r('#f4efd0', cx, cy + 1, 6, 4);
+    r('#d5cfae', cx + 2, cy + 2, 1, 1);
+    r('#d5cfae', cx + 3, cy + 4, 1, 1);
+  }
+
+  const cloud = `rgba(${sky.dark > 0.5 ? '150,160,205' : '255,255,255'},${0.9 - 0.65 * sky.dark})`;
+  for (const { y, w, seconds, start } of CLOUDS) {
+    const left = Math.round((now / 1000 / seconds + start) % 1 * (VIEW_W + w)) - w;
+    r(cloud, left, y, w, 2);
+    r(cloud, left + 2, y - 1, w - 5, 1);
+  }
+
+  // Two birds fly by every half a minute, only by day.
+  const flight = now % 31_000 / 9000;
+  if (sky.dark < 0.3 && flight > 0 && flight < 1) {
+    for (const [behind, dy] of [[0, 0], [5, 2]]) {
+      const bx = Math.round(flight * 52) - 4 - behind, by = Math.round(8 + dy + Math.sin(flight * 9));
+      const wing = Math.floor(now / 180 + behind) % 2 ? -1 : 1;
+      r('#3b3f5c', bx, by, 1, 1);
+      r('#3b3f5c', bx - 1, by + wing, 1, 1);
+      r('#3b3f5c', bx + 1, by + wing, 1, 1);
     }
-    const hill = mix('#7fb069', '#1c2f3c', sky.dark);
-    r(hill, x + 2, y + 23, 40, 5);
-    r(hill, x + 8, y + 21, 14, 2);
+  }
+
+  r(mix('#a3c9a0', '#22324a', sky.dark), 0, 20, 14, 6);
+  r(mix('#a3c9a0', '#22324a', sky.dark), 22, 19, 18, 7);
+  for (const [i, { x, y }] of HOUSES.entries()) {
+    r(mix('#c98f72', '#2a2f4c', sky.dark), x, y, 4, 3);
+    r(mix('#8f5148', '#1d2140', sky.dark), x, y - 1, 4, 1);
+    // Someone is at home, and sometimes goes to another room.
+    if (sky.dark > 0.5 && Math.sin(now / 9000 + i * 2.4) > -0.7) r('#ffd27a', x + 1 + i % 2, y + 1, 1, 1);
+  }
+  const hill = mix('#7fb069', '#1c2f3c', sky.dark);
+  r(hill, 0, 22, VIEW_W, 4);
+  r(hill, 8, 21, 16, 1);
+  // A tree, with its crown in the wind.
+  const sway = Math.round(Math.sin(now / 1600) * 0.8);
+  r(mix('#7a4a2b', '#1a1c2c', sky.dark), 15, 19, 1, 4);
+  r(mix('#5d9150', '#15262f', sky.dark), 13, 17, 5, 3);
+  r(mix('#5d9150', '#15262f', sky.dark), 14 + sway, 15, 3, 2);
+}
+
+export const decor = {
+  window(r: Rect, x: number, y: number, sky: Sky, date: Date, now: number) {
+    r('#7a4a2b', x, y, 44, 30);
+    paintOutside((color, px, py, w, h) => {
+      // Only what is inside the window.
+      const left = Math.max(0, px), top = Math.max(0, py), right = Math.min(VIEW_W, px + w), bottom = Math.min(VIEW_H, py + h);
+      if (right > left && bottom > top) r(color, x + 2 + left, y + 2 + top, right - left, bottom - top);
+    }, sky, date, now);
     r('#7a4a2b', x + 21, y + 2, 2, 26);
     r('#7a4a2b', x + 2, y + 14, 40, 1);
     r('#94603a', x - 2, y + 30, 48, 2);

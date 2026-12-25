@@ -4,6 +4,7 @@ import {
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
+import { decor } from './room/sprites';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
 
@@ -252,6 +253,23 @@ describe('world', () => {
         expect(row).toHaveLength(16);
         for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
       }
+    }
+  });
+  it('keeps the view outside inside the window, and lets it move unless the user prefers calm', () => {
+    const view = (hour: number, now: number, calm = false) => {
+      const date = new Date(2026, 0, 1, hour), sky = skyAt(date);
+      const rects: string[] = [];
+      decor.window((color, x, y, w, h) => {
+        expect(color).not.toContain('NaN');
+        expect(w > 0 && h > 0 && x >= -2 && x + w <= 46 && y >= 0 && y + h <= 32).toBe(true);
+        rects.push([color, x, y, w, h].join());
+      }, 0, 0, sky, date, calm ? 0 : now);
+      return rects.join(' ');
+    };
+    for (let hour = 0; hour < 24; hour++) {
+      for (let now = 0; now < 60_000; now += 700) view(hour, now);
+      expect(view(hour, 5000)).not.toBe(view(hour, 25_000));
+      expect(view(hour, 5000, true)).toBe(view(hour, 25_000, true));
     }
   });
   it('opens a tapped object on arrival, once', () => {

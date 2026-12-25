@@ -45,7 +45,7 @@ function paintShell({ rect }: Painter) {
 export function paintWorld(p: Painter, { hero, sky, date, books, music, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
-  decor.window(rect, WINDOW_X, WINDOW_Y, sky);
+  decor.window(rect, WINDOW_X, WINDOW_Y, sky, date, calm ? 0 : now);
   decor.clock(rect, 148, 6, date);
   decor.rug(rect, (WORLD_W - 96) / 2, 6 * TILE, '#c4604c', '#e8b04a', 96);
 

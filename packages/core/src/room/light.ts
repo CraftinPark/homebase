@@ -50,10 +50,11 @@ const gloomAt = ({ dark }: Sky, roomLight: boolean) => (roomLight ? 0 : Math.max
 // Until someone chooses, the room light is on by day, and the lamps are on in the evening instead.
 export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> = {}): Lights {
   const evening = sky.dark > 0.2;
-  const on = { ceiling: !evening, lamp: evening, desklamp: evening, ...chosen };
+  const on = { ceiling: !evening, lamp: evening, desklamp: evening, bedlamp: evening, ...chosen };
   const glow = Math.max(0.3, gloomAt(sky, on.ceiling)); // lamps hardly show in a bright room
   return {
     ceiling: on.ceiling ? 1 : 0, lamp: on.lamp ? glow : 0, desklamp: on.desklamp ? glow : 0,
+    bedlamp: on.bedlamp ? glow : 0,
   };
 }
 
@@ -61,6 +62,7 @@ export function lightsAt(sky: Sky, chosen: Partial<Record<LightName, boolean>> =
 interface Lamp { name?: LightName; x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
   { name: 'lamp', x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
+  { name: 'bedlamp', x: 10, y: 76, radius: 52, color: '255,195,120', light: 0.7, glow: 0.3 },
   { name: 'desklamp', x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
   { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
 ];

@@ -1,9 +1,9 @@
 export type Page = 'home' | 'books' | 'health' | 'data';
 
 // The lights that can be turned on and off.
-export type LightName = 'ceiling' | 'lamp' | 'desklamp';
+export type LightName = 'ceiling' | 'lamp' | 'desklamp' | 'bedlamp';
 export const LIGHTS: Record<LightName, string> = {
-  ceiling: 'room light', lamp: 'floor lamp', desklamp: 'desk lamp',
+  ceiling: 'room light', lamp: 'floor lamp', desklamp: 'desk lamp', bedlamp: 'bedside lamp',
 };
 
 // What using an object in the room does: open a page, or turn the music or a light on or off.

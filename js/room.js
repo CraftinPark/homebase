@@ -1,8 +1,11 @@
 import { h } from './dom.js';
 import { data } from './store.js';
-import { HERO, SHELF_BOOKS, paint } from './sprites.js';
+import { SHELF_BOOKS, paint, paintHero } from './sprites.js';
+import { skyAt, makeLighting } from './light.js';
 
-const T = 16, COLS = 10, ROWS = 12, WALL = 2;
+const T = 16, COLS = 16, ROWS = 12, WALL = 3;
+const W = COLS * T, H = ROWS * T;
+const MIN_VIEW = 160; // a narrow screen shows at least this much, and the view follows the hero
 const STEP_MS = 170;
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = {
@@ -12,15 +15,17 @@ const KEYS = {
 
 // Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
 const THINGS = [
-  { name: 'shelf', col: 1, row: 2, w: 3, h: 1, reach: 2, link: '#/books', label: 'Books' },
-  { name: 'bed', col: 7, row: 2, w: 2, h: 3, reach: 0 },
+  { name: 'shelf', col: 1, row: 3, w: 3, h: 1, reach: 2, link: '#/books', label: 'Books' },
+  { name: 'desk', col: 8, row: 3, w: 3, h: 1, reach: 1 },
+  { name: 'lamp', col: 12, row: 3, w: 1, h: 1, reach: 1 },
+  { name: 'bed', col: 13, row: 3, w: 2, h: 3, reach: 0 },
   { name: 'scale', col: 1, row: 8, w: 1, h: 1, reach: 0, link: '#/health', label: 'Health' },
   { name: 'dumbbell', col: 1, row: 9, w: 1, h: 1, reach: 0, link: '#/health', label: 'Health' },
-  { name: 'plant', col: 8, row: 10, w: 1, h: 1, reach: 0 },
+  { name: 'plant', col: 14, row: 10, w: 1, h: 1, reach: 0 },
 ];
 
 // Kept between visits to the page, so you come back to where you were standing.
-const hero = { col: 5, row: 6, dir: 'down' };
+const hero = { col: 7, row: 7, dir: 'down' };
 
 const thingAt = (c, r, tap = false) =>
   THINGS.find(o => c >= o.col && c < o.col + o.w && r >= o.row - (tap ? o.reach : 0) && r < o.row + o.h);
@@ -46,24 +51,27 @@ const dirTo = (c, r, thing) =>
   Object.keys(DIRS).find(d => thingAt(c + DIRS[d][0], r + DIRS[d][1]) === thing);
 
 export function showRoom(main) {
-  const canvas = h('canvas', { width: COLS * T, height: ROWS * T, role: 'img',
+  const canvas = h('canvas', { width: W, height: H, role: 'img',
     'aria-label': 'Your room. The bookshelf opens Books and the scale opens Health.' });
   const hint = h('p');
   const box = h('div', { class: 'room' }, canvas, hint);
   main.append(box);
 
   const g = canvas.getContext('2d');
+  const lighting = makeLighting(W, H);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rect = (color, x, y, w, ht) => { g.fillStyle = color; g.fillRect(x, y, w, ht); };
   const booksRead = Math.min(SHELF_BOOKS, data.books.filter(b => b.status === 'read').length);
 
-  let path = [], target = null, stepStart = null, stepCount = 0, frameId = 0;
+  let path = [], target = null, stepStart = null, stepCount = 0, frameId = 0, camera = 0;
   const held = [];
 
   function resize() {
     // Whole device pixels per art pixel, so that the art stays sharp.
     const dpr = window.devicePixelRatio || 1;
-    const fit = Math.min(box.clientWidth / canvas.width, (box.clientHeight - 40) / canvas.height);
+    const fit = Math.min(box.clientWidth / MIN_VIEW, (box.clientHeight - 40) / H);
     const scale = Math.max(1, Math.floor(fit * dpr)) / dpr;
+    canvas.width = Math.min(W, Math.floor(box.clientWidth / scale));
     canvas.style.width = canvas.width * scale + 'px';
     canvas.style.height = canvas.height * scale + 'px';
   }
@@ -103,25 +111,31 @@ export function showRoom(main) {
   }
 
   function draw(now) {
-    rect('#8f7fb0', 0, 0, 160, 32);
-    for (let x = 4; x < 160; x += 16) rect('#9a8bbb', x, 0, 8, 32);
-    rect('#5b3622', 0, 29, 160, 3);
+    const date = new Date();
+    const sky = skyAt(date);
+    const t = stepStart === null ? 1 : Math.min(1, Math.max(0, (now - stepStart) / STEP_MS));
+    const [dx, dy] = DIRS[hero.dir];
+    const x = Math.round((hero.col - dx * (1 - t)) * T);
+    const y = Math.round((hero.row - dy * (1 - t)) * T);
+    camera = Math.round(Math.min(W - canvas.width, Math.max(0, x + 8 - canvas.width / 2)));
+    g.setTransform(1, 0, 0, 1, -camera, 0);
+
+    rect('#8f7fb0', 0, 0, W, WALL * T);
+    for (let sx = 4; sx < W; sx += 16) rect('#9a8bbb', sx, 0, 8, WALL * T);
+    rect('#5b3622', 0, WALL * T - 3, W, 3);
     for (let r = WALL; r < ROWS; r++) {
-      rect('#c08a5a', 0, r * T, 160, T);
-      rect('#a87446', 0, r * T + 7, 160, 1);
-      rect('#a87446', 0, r * T + 15, 160, 1);
+      rect('#c08a5a', 0, r * T, W, T);
+      rect('#a87446', 0, r * T + 7, W, 1);
+      rect('#a87446', 0, r * T + 15, W, 1);
       for (let c = 0; c < COLS; c += 2) {
         rect('#a87446', (c + r % 2) * T + 3, r * T, 1, 7);
         rect('#a87446', (c + r % 2) * T + 13, r * T + 8, 1, 7);
       }
     }
-    paint.window(rect, 76, 4);
-    paint.rug(rect, 3 * T, 6 * T);
+    paint.window(rect, 74, 8, sky);
+    paint.clock(rect, 140, 8, date);
+    paint.rug(rect, 5 * T, 6 * T);
 
-    const t = stepStart === null ? 1 : Math.min(1, Math.max(0, (now - stepStart) / STEP_MS));
-    const [dx, dy] = DIRS[hero.dir];
-    const x = Math.round((hero.col - dx * (1 - t)) * T);
-    const y = Math.round((hero.row - dy * (1 - t)) * T);
     const frame = t < 0.6 ? 1 + 2 * (stepCount % 2) : 0;
 
     // Farther things first, so that nearer ones cover them.
@@ -130,9 +144,10 @@ export function showRoom(main) {
     }));
     items.push({ base: y + T, draw: () => {
       rect('rgba(43,36,64,.3)', x + 3, y + 13, 10, 3);
-      g.drawImage(HERO[hero.dir][frame], x, y - 3);
+      paintHero(g, rect, { dir: hero.dir, x, y: y - 9, frame, moving: stepStart !== null, now, calm });
     } });
     items.sort((a, b) => a.base - b.base).forEach(i => i.draw());
+    lighting(g, sky, calm ? 0 : now, { x: x + 8, y: y + 4 });
 
     const near = stepStart === null && facing();
     const text = near ? `Tap or press Space: ${near.label}` : 'Tap the floor to walk, or use the arrow keys';
@@ -166,7 +181,7 @@ export function showRoom(main) {
 
   canvas.addEventListener('pointerdown', e => {
     const b = canvas.getBoundingClientRect();
-    const c = Math.floor((e.clientX - b.left) / b.width * COLS);
+    const c = Math.floor(((e.clientX - b.left) / b.width * canvas.width + camera) / T);
     const r = Math.floor((e.clientY - b.top) / b.height * ROWS);
     const thing = thingAt(c, r, true);
     const found = findPath(thing ? (pc, pr) => dirTo(pc, pr, thing) : (pc, pr) => pc === c && pr === r);

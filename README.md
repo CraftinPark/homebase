@@ -4,6 +4,7 @@ A small app for personal growth. Walk around a pixel-art room; the furniture ope
 
 - **Home**: tap the floor or use the arrow keys (or WASD). The bookshelf opens Books, and the scale and dumbbell
   open Health. The shelf fills up as you finish books.
+  The light, the window and the wall clock follow the time of day.
 - **Books**: books you have read, are reading or want to read.
 - **Health**: your weight over time, a goal weight, and fitness goals.
 
@@ -23,6 +24,7 @@ Then open http://localhost:8000. Any static host, such as GitHub Pages, can serv
 | File | What it does |
 |---|---|
 | `js/room.js` | The room: layout, walking, taps and keys |
+| `js/light.js` | Time of day, lamps and glow |
 | `js/sprites.js` | All the pixel art |
 | `js/books.js`, `js/health.js` | The two pages |
 | `js/store.js` | Saved data and backups |

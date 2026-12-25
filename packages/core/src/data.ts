@@ -1,6 +1,8 @@
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
 
+export interface Chapter { id: string; title: string; done: boolean }
+
 export interface Book {
   id: string;
   title: string;
@@ -8,6 +10,7 @@ export interface Book {
   status: BookStatus;
   finished: string; // YYYY-MM-DD, or empty
   rating: number; // 1 to 5, or 0 for none
+  chapters: Chapter[];
 }
 export interface Weight { date: string; kg: number }
 export interface Goal { id: string; name: string; target: number; unit: string; current: number }
@@ -22,10 +25,16 @@ export interface Data {
 
 export const emptyData = (): Data => ({ books: [], weights: [], weightGoal: null, unit: 'kg', goals: [] });
 
+// Fills in what data saved by an older version doesn't have yet.
+export function upgrade(saved: Partial<Data>): Data {
+  const data = { ...emptyData(), ...saved };
+  return { ...data, books: data.books.map(b => ({ ...b, chapters: b.chapters ?? [] })) };
+}
+
 export function parseBackup(text: string): Data {
   const d = JSON.parse(text);
   if (!['books', 'weights', 'goals'].every(k => Array.isArray(d?.[k]))) throw new Error('Not a Homebase backup');
-  return { ...emptyData(), ...d };
+  return upgrade(d);
 }
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);

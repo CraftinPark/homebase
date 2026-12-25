@@ -6,7 +6,6 @@
   --text: #efefef;
   --muted: #9c9c9c;
   --accent: #338ced;
-  --star: #fbb315;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -50,24 +49,6 @@ form.goal { margin-top: 12px; }
 .page > header h1 { margin: 0; }
 .spread { flex-wrap: wrap; justify-content: space-between; }
 
-/* The bookshelf: every row of books stands on a plank. */
-main.books { background: #2b1a12; --muted: #c9b39c; --line: #6b4630; }
-main.books dialog { --line: #383838; --muted: #9c9c9c; }
-.shelf {
-  list-style: none; margin: 0; padding: 0 14px; min-height: 176px; display: flex; flex-wrap: wrap; column-gap: 3px;
-  border: solid #7a4a2b; border-width: 8px 8px 0;
-  background: linear-gradient(#1f110a, #35200f 160px, #94603a 160px, #7a4a2b 176px) 0 0 / 100% 176px;
-}
-.shelf li { height: 176px; padding-bottom: 16px; display: flex; align-items: end; }
-.book {
-  padding: 8px 2px; min-height: 0; border: 0; color: #1a1420; font-size: 13px; line-height: 1.15; overflow: hidden;
-  box-shadow: inset 3px 0 rgba(255, 255, 255, .22), inset -3px 0 rgba(0, 0, 0, .2); transition: transform .12s;
-}
-.book:hover, .book:focus-visible { transform: translateY(-8px); }
-.book:not(.cover) { display: flex; align-items: center; justify-content: center; }
-.book:not(.cover) span { writing-mode: vertical-rl; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.book.cover { width: 104px; height: 144px; margin-right: 8px; padding: 10px 8px; display: flex; flex-direction: column; justify-content: space-between; overflow-wrap: anywhere; }
-
 h1 { font-size: 22px; margin: 0 0 12px; }
 h2 { font-size: 17px; margin: 28px 0 10px; }
 
@@ -83,7 +64,6 @@ button.primary { background: #1b64be; border-color: #1b64be; }
 .row { display: flex; gap: 8px; align-items: center; }
 .row > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .muted { color: var(--muted); font-size: 13px; }
-.stars { color: var(--star); }
 ul.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 ul.cards > li { background: var(--surface); border: 2px solid var(--line); padding: 10px 12px; }
 .bar { height: 10px; background: var(--line); margin-top: 8px; }

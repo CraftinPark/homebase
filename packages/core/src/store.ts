@@ -1,4 +1,4 @@
-import { emptyData, type Data } from './data';
+import { emptyData, upgrade, type Data } from './data';
 
 // Where an app keeps its data: localStorage on the web, the phone's storage on mobile.
 export interface Storage {
@@ -14,7 +14,7 @@ export interface Store {
 
 export function createStore(storage: Storage): Store {
   const saved = storage.read();
-  let data: Data = saved ? { ...emptyData(), ...JSON.parse(saved) } : emptyData();
+  let data: Data = saved ? upgrade(JSON.parse(saved)) : emptyData();
   const listeners = new Set<() => void>();
   return {
     get: () => data,

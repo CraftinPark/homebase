@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, addChapters, chapterProgress, finishBook, rateBook, toggleChapter, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -30,8 +30,22 @@ describe('books', () => {
     let d = saveBook(emptyData(), book);
     const { id } = d.books[0];
     d = saveBook(d, { ...book, status: 'want' }, id);
-    expect(d.books).toEqual([{ ...book, id, status: 'want', finished: '', rating: 0 }]);
+    expect(d.books).toEqual([{ ...book, id, status: 'want', finished: '', rating: 0, chapters: [] }]);
     expect(deleteBook(d, id).books).toEqual([]);
+  });
+  it('keeps chapters and ratings', () => {
+    let d = saveBook(emptyData(), { ...book, status: 'reading' });
+    const { id } = d.books[0];
+    d = addChapters(addChapters(d, id, 'Prologue'), id, '', 2);
+    expect(d.books[0].chapters.map(c => c.title)).toEqual(['Prologue', 'Chapter 2', 'Chapter 3']);
+    d = toggleChapter(d, id, d.books[0].chapters[0].id);
+    d = saveBook(rateBook(d, id, 4), { ...book, title: 'Dune II', rating: 4 }, id);
+    expect(chapterProgress(d.books[0])).toMatchObject({ done: 1, total: 3 });
+    expect(finishBook(d, id, '2026-12-25').books[0]).toMatchObject({ title: 'Dune II', status: 'read', finished: '2026-12-25', rating: 4 });
+  });
+  it('reads books saved before there were chapters', () => {
+    const old = { books: [{ ...book, id: 'a' }] } as unknown as Parameters<typeof upgrade>[0];
+    expect(upgrade(old).books[0].chapters).toEqual([]);
   });
   it('ignores a book without a title', () => {
     expect(saveBook(emptyData(), { ...book, title: '  ' }).books).toEqual([]);
@@ -39,7 +53,7 @@ describe('books', () => {
   it('puts the latest finished first', () => {
     let d = saveBook(emptyData(), book);
     d = saveBook(d, { ...book, title: 'Emma', finished: '2026-12-01' });
-    expect(shelves(d.books)[0].books.map(b => b.title)).toEqual(['Emma', 'Dune']);
+    expect(shelves(d.books).find(s => s.status === 'read')!.books.map(b => b.title)).toEqual(['Emma', 'Dune']);
   });
 });
 

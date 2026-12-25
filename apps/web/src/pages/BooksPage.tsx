@@ -1,95 +1,76 @@
 import {
-  BOOK_STATUS, countRead, countReadThisYear, deleteBook, saveBook, shelves, stars, today, type Book, type BookStatus,
+  BOOK_STATUS, SHELF_DECOR, TURNING_BOOK, chapterProgress, countRead, countReadThisYear, shelves, stars, today,
+  type Book, type BookStatus,
 } from '@homebase/core';
-import { useState } from 'react';
-import { store, useData } from '../store';
-import { Dialog } from './Dialog';
-import { onSubmit } from './fields';
+import { useState, type CSSProperties } from 'react';
+import { Pixels } from '../Pixels';
+import { useData } from '../store';
+import { BookCover, BookSpine } from './BookCover';
+import { BookDialog, NewBookDialog } from './BookDialog';
 
-const COLORS = ['#d9694f', '#e8b04a', '#5a9fd4', '#7fb069', '#a77bca', '#e6dcc8'];
-const hash = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const DECOR: Record<BookStatus, keyof typeof SHELF_DECOR> = { reading: 'candle', want: 'plant', read: 'cat' };
 
-// Every book keeps its own color and size.
-function bookStyle({ id }: Book) {
-  const n = hash(id);
-  return { background: COLORS[n % COLORS.length], height: 122 + (n >> 4) % 5 * 7, width: 36 + (n >> 8) % 3 * 5 };
+function describe(book: Book) {
+  const { done, total } = chapterProgress(book);
+  return [book.title, book.author, book.rating > 0 && stars(book.rating), total > 0 && `${done} of ${total} chapters`]
+    .filter(Boolean).join('\n');
 }
 
-function BookDialog({ book, onClose }: { book: Book | null; onClose: () => void }) {
-  const [status, setStatus] = useState<BookStatus>(book?.status ?? 'read');
+function Title() {
+  const { books } = useData();
   return (
-    <Dialog title={book ? book.title : 'Add a book'} onClose={onClose}>
-      <form onSubmit={onSubmit(f => {
-        store.update(data => saveBook(data, {
-          title: String(f.get('title')),
-          author: String(f.get('author')),
-          status: f.get('status') as BookStatus,
-          finished: String(f.get('finished')),
-          rating: Number(f.get('rating')),
-        }, book?.id));
-        onClose();
-      })}>
-        <label className="wide">Title<input name="title" required defaultValue={book?.title} autoComplete="off" autoFocus={!book} /></label>
-        <label className="wide">Author<input name="author" defaultValue={book?.author} autoComplete="off" /></label>
-        <label>Status
-          <select name="status" defaultValue={status} onChange={e => setStatus(e.target.value as BookStatus)}>
-            {Object.entries(BOOK_STATUS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
-        <label hidden={status !== 'read'}>Finished
-          <input name="finished" type="date" defaultValue={book?.status === 'read' ? book.finished : today()} />
-        </label>
-        <label hidden={status !== 'read'}>Rating
-          <select name="rating" defaultValue={book?.rating ?? 0}>
-            {[0, 1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n ? stars(n) : 'None'}</option>)}
-          </select>
-        </label>
-        <div className="row wide">
-          <button className="primary">{book ? 'Save' : 'Add book'}</button>
-          {book && (
-            <button type="button" onClick={() => {
-              if (!confirm(`Delete "${book.title}"?`)) return;
-              store.update(data => deleteBook(data, book.id));
-              onClose();
-            }}>Delete</button>
-          )}
-        </div>
-      </form>
-    </Dialog>
+    <header className="library-title">
+      <div className="icon">
+        <Pixels art={TURNING_BOOK} size={5} />
+        {[0, 1, 2, 3, 4].map(i => <i key={i} style={{ '--i': i } as CSSProperties} />)}
+      </div>
+      <div>
+        <h1 aria-label="Books">
+          {[...'BOOKS'].map((letter, i) => <span key={i} aria-hidden style={{ '--i': i } as CSSProperties}>{letter}</span>)}
+        </h1>
+        <p>{countRead(books)} read · {countReadThisYear(books)} in {today().slice(0, 4)}</p>
+      </div>
+    </header>
   );
 }
 
 export function BooksPage() {
   const { books } = useData();
-  const [open, setOpen] = useState<Book | 'new' | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState<BookStatus | null>(null);
+  const open = books.find(b => b.id === openId);
+
   return (
     <div className="page">
-      <header className="row">
-        <h1 className="grow">Books</h1>
-        <button type="button" className="primary" onClick={() => setOpen('new')}>Add book</button>
-      </header>
-      <p className="muted">{countRead(books)} read, {countReadThisYear(books)} in {today().slice(0, 4)}</p>
-      {books.length === 0 && <><div className="shelf" /><p>Your shelves are empty. Add the first book.</p></>}
-      {shelves(books).map(shelf => (
-        <section key={shelf.status}>
-          <h2>{BOOK_STATUS[shelf.status]} ({shelf.books.length})</h2>
-          <ul className="shelf">
-            {shelf.books.map(book => (
-              <li key={book.id}>
-                {/* Books you are reading face you; the others show their spine. */}
-                <button type="button" className={shelf.status === 'reading' ? 'book cover' : 'book'}
-                  style={shelf.status === 'reading' ? { background: bookStyle(book).background } : bookStyle(book)}
-                  title={[book.title, book.author, book.rating > 0 && stars(book.rating)].filter(Boolean).join('\n')}
-                  onClick={() => setOpen(book)}>
-                  <span>{book.title}</span>
-                  {shelf.status === 'reading' && <small>{book.author}</small>}
+      <Title />
+      <div className="bookcase">
+        {shelves(books).map(({ status, books: shelved }) => (
+          <section key={status}>
+            <h2>{BOOK_STATUS[status]}<small>{shelved.length}</small></h2>
+            <ul className="shelf">
+              {shelved.map(book => (
+                <li key={book.id}>
+                  {/* The button stays put while the book in it floats, so that the pointer doesn't lose it. */}
+                  <button type="button" className="book" title={describe(book)} aria-label={describe(book)}
+                    onClick={() => setOpenId(book.id)}>
+                    {/* Books you are reading face you; the others show their spine. */}
+                    {status === 'reading' ? <BookCover book={book} /> : <BookSpine book={book} />}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button type="button" className={status === 'reading' ? 'slot wide-slot' : 'slot'}
+                  aria-label={`Add a book to ${BOOK_STATUS[status]}`} onClick={() => setAdding(status)}>
+                  <b>+</b><span>Add book</span>
                 </button>
               </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {open && <BookDialog book={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
+              <li className="decor" aria-hidden><Pixels art={SHELF_DECOR[DECOR[status]]} size={4} className={DECOR[status]} /></li>
+            </ul>
+          </section>
+        ))}
+      </div>
+      {open && <BookDialog book={open} onClose={() => setOpenId(null)} />}
+      {adding && <NewBookDialog status={adding} onClose={() => setAdding(null)} />}
     </div>
   );
 }

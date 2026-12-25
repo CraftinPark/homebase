@@ -2,7 +2,8 @@
 
 A small app for personal growth. The home page is a cozy pixel-art room, and one object in it opens each other page.
 
-- **Books** (the bookshelves): books you have read, are reading or want to read. The shelves fill up as you finish books.
+- **Books** (the bookshelves): books you have read, are reading or want to read. Rate them and tick off
+  their chapters. The shelves fill up as you finish books.
 - **Health** (the wall chart): weigh in, your weekly average weight as a graph, and fitness goals. The chart on the
   wall shows the real averages.
 - **Data** (the computer): save and restore backups.
@@ -38,3 +39,6 @@ apps/mobile      later: the iPhone app (React Native, Expo), with its own layout
 - An app gives core two things: a `Storage` to keep the data, and a `Painter` to draw rectangles and sprites. Core
   describes the light as plain lists (`lightingAt`), which the app draws.
 - New rules, data and art go in core, with a test. New screens go in each app.
+
+The pixel font is [Galmuri](https://github.com/quiple/galmuri), under the SIL Open Font License
+(`apps/web/src/fonts/Galmuri-LICENSE.txt`).

@@ -1,24 +1,27 @@
-import { MACROS, addDays, deleteFood, dietWeek, foodsOn, setDietTarget, today, totalOf } from '@homebase/core';
-import { useState } from 'react';
+import {
+  MACROS, PENGUIN, addDays, deleteFood, dietWeek, foodArt, foodsOn, saveFood, setDietTarget, today, totalOf, usualFoods, type Food, type Nutrition,
+} from '@homebase/core';
+import { useEffect, useState } from 'react';
+import { Pixels } from '../Pixels';
 import { store, useData } from '../store';
-import { FoodForm, NutritionFields, Usuals, readNutrition } from './FoodForm';
+import { Dialog } from './Dialog';
+import { FoodForm, NutritionFields, readNutrition } from './FoodForm';
 import { onSubmit } from './fields';
 
 const formatDay = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(date).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' });
+const describe = (n: Nutrition) => [`${n.kcal.toLocaleString()} kcal`, ...MACROS.map(m => `${m.label} ${n[m.id]} g`)].join('\n');
 
-function Progress({ label, value, target, unit, big }: {
-  label: string; value: number; target: number; unit: string; big?: boolean;
-}) {
+function Meter({ id, label, value, target, unit }: { id: string; label: string; value: number; target: number; unit: string }) {
   const left = Math.round(target - value);
   return (
-    <div>
-      <div className="muted">{label}</div>
-      <div className={big ? 'stat' : undefined}>{Math.round(value).toLocaleString()} {unit}</div>
+    <div className={`meter ${id}${target > 0 && left < 0 ? ' over' : ''}`}>
+      <span>{label}</span>
+      <b>{Math.round(value).toLocaleString()} <small>{unit}</small></b>
       {target > 0 && (
         <>
           <div className="bar"><div style={{ width: `${Math.min(100, value / target * 100)}%` }} /></div>
-          <div className="muted">{Math.abs(left).toLocaleString()} {left >= 0 ? 'left' : 'over'} of {target.toLocaleString()}</div>
+          <span>{Math.abs(left).toLocaleString()} {left >= 0 ? 'left' : 'over'} of {target.toLocaleString()}</span>
         </>
       )}
     </div>
@@ -31,9 +34,9 @@ function Week({ date, onPick }: { date: string; onPick: (date: string) => void }
   const target = dietTarget?.kcal ?? 0;
   const top = Math.max(1, target, ...days.map(d => d.kcal)) * 1.05;
   return (
-    <>
-      <h3>Week of {formatDay(days[0].date, { month: 'short', day: 'numeric' })}</h3>
-      <p className="muted">
+    <section className="drawer">
+      <h2>Week of {formatDay(days[0].date, { month: 'short', day: 'numeric' })}</h2>
+      <p>
         {tracked === 0 ? 'Nothing tracked this week.' : `Average of ${tracked} tracked ${tracked === 1 ? 'day' : 'days'}: `
           + `${average.kcal.toLocaleString()} kcal · ${MACROS.map(m => `${m.label.toLowerCase()} ${average[m.id]} g`).join(' · ')}`}
         {target > 0 && ' · dashed line: target'}
@@ -44,80 +47,116 @@ function Week({ date, onPick }: { date: string; onPick: (date: string) => void }
             title={MACROS.map(m => `${m.label} ${Math.round(d[m.id])} g`).join('\n')}>
             {d.tracked ? d.kcal.toLocaleString() : '–'}
             <div className="column">
-              <div style={{ height: `${d.kcal / top * 100}%` }} />
+              <div className={target > 0 && d.kcal > target ? 'milk over' : 'milk'} style={{ height: `${d.kcal / top * 100}%` }} />
               {target > 0 && <i style={{ bottom: `${target / top * 100}%` }} />}
             </div>
             {formatDay(d.date, { weekday: 'short' })}
           </button>
         ))}
       </div>
-    </>
+    </section>
   );
 }
+
+function FoodDialog({ date, food, onClose }: { date: string; food: Food | null; onClose: () => void }) {
+  useEffect(() => {
+    if (!food) document.querySelector<HTMLInputElement>('.food-form [name=name]')?.focus();
+  }, [food]);
+  return (
+    <Dialog title={food ? food.name : 'What did you eat?'} onClose={onClose}>
+      <FoodForm date={date} food={food} onDone={onClose} />
+      {food && (
+        <button type="button" className="delete" onClick={() => {
+          if (!confirm(`Delete "${food.name}"?`)) return;
+          store.update(d => deleteFood(d, food.id));
+          onClose();
+        }}>Delete food</button>
+      )}
+    </Dialog>
+  );
+}
+
+function TargetDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog title="Daily targets" onClose={onClose}>
+      <form onSubmit={onSubmit(f => {
+        store.update(d => setDietTarget(d, readNutrition(f)));
+        onClose();
+      })}>
+        <NutritionFields values={useData().dietTarget} />
+        <button className="primary">Save targets</button>
+      </form>
+      <p className="muted">Leave calories empty to work them out from the macros, here and when you add food.</p>
+    </Dialog>
+  );
+}
+
+const servings = (n = 1) => (n === 1 ? '' : ` ×${n}`);
 
 export function DietSection() {
   const { foods, dietTarget } = useData();
   const [date, setDate] = useState(today());
+  const [dialog, setDialog] = useState<'add' | 'targets' | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
-  const [added, setAdded] = useState(0); // a new key gives an empty form
   const eaten = foodsOn(foods, date);
   const total = totalOf(eaten);
-  const editing = eaten.find(f => f.id === editId) ?? null;
-
-  function pick(day: string) {
-    setDate(day);
-    setEditId(null);
-  }
+  const editing = eaten.find(f => f.id === editId);
+  const usual = usualFoods(foods);
 
   return (
-    <section>
-      <h2>Diet</h2>
-      <div className="row day">
-        <button type="button" aria-label="Day before" onClick={() => pick(addDays(date, -1))}>‹</button>
-        <strong>{date === today() ? 'Today' : formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
-        <button type="button" aria-label="Day after" disabled={date >= today()} onClick={() => pick(addDays(date, 1))}>›</button>
-        <input type="date" aria-label="Day" value={date} max={today()} onChange={e => e.target.value && pick(e.target.value)} />
-        {date !== today() && <button type="button" onClick={() => pick(today())}>Today</button>}
-      </div>
-      <div className="nutrition">
-        <Progress big label="Calories" value={total.kcal} target={dietTarget?.kcal ?? 0} unit="kcal" />
-        {MACROS.map(m => <Progress key={m.id} label={m.label} value={total[m.id]} target={dietTarget?.[m.id] ?? 0} unit="g" />)}
-      </div>
-      <Usuals date={date} />
-      <FoodForm key={`${date} ${editing?.id ?? added}`} date={date} food={editing} onDone={() => {
-        setEditId(null);
-        setAdded(n => n + 1);
-      }} />
-      {eaten.length > 0 && (
-        <table className="foods">
-          <thead><tr><th>Food</th><th>kcal</th>{MACROS.map(m => <th key={m.id}>{m.label}</th>)}<th /></tr></thead>
-          <tbody>
+    <div className="fridge">
+      <section className="freezer">
+        <div className="row day">
+          <button type="button" aria-label="Day before" onClick={() => setDate(addDays(date, -1))}>‹</button>
+          <strong>{date === today() ? 'Today' : formatDay(date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
+          <button type="button" aria-label="Day after" disabled={date >= today()} onClick={() => setDate(addDays(date, 1))}>›</button>
+          <input type="date" aria-label="Day" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} />
+          {date !== today() && <button type="button" onClick={() => setDate(today())}>Today</button>}
+          <button type="button" className="targets" onClick={() => setDialog('targets')}>{dietTarget ? 'Targets' : 'Set targets'}</button>
+        </div>
+        <div className="display">
+          <Meter id="kcal" label="Calories" value={total.kcal} target={dietTarget?.kcal ?? 0} unit="kcal" />
+          {MACROS.map(m => <Meter key={m.id} id={m.id} label={m.label} value={total[m.id]} target={dietTarget?.[m.id] ?? 0} unit="g" />)}
+        </div>
+      </section>
+      <div className="inside">
+        <section>
+          <h2>Eaten<small>{eaten.length}</small></h2>
+          <ul className="rack">
             {eaten.map(f => (
-              <tr key={f.id}>
-                <td>{f.name}{(f.servings ?? 1) !== 1 && ` ×${f.servings}`}</td>
-                <td>{f.kcal.toLocaleString()}</td>
-                {MACROS.map(m => <td key={m.id}>{f[m.id]}</td>)}
-                <td>
-                  <button type="button" aria-label={`Edit ${f.name}`} onClick={() => setEditId(f.id)}>✎</button>
-                  <button type="button" aria-label={`Delete ${f.name}`} onClick={() => {
-                    if (confirm(`Delete "${f.name}"?`)) store.update(d => deleteFood(d, f.id));
-                  }}>✕</button>
-                </td>
-              </tr>
+              <li key={f.id}>
+                <button type="button" className="food" title={describe(f)} aria-label={`Edit ${f.name}, ${describe(f)}`} onClick={() => setEditId(f.id)}>
+                  <Pixels art={foodArt(f.name)} size={4} />
+                  <b>{f.name}{servings(f.servings)}</b>
+                  <span>{f.kcal.toLocaleString()} kcal</span>
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
-      )}
-      <Week date={date} onPick={pick} />
-      <details open={!dietTarget}>
-        <summary>Daily targets</summary>
-        <form key={JSON.stringify(dietTarget)} className="target-form"
-          onSubmit={onSubmit(f => store.update(d => setDietTarget(d, readNutrition(f))))}>
-          <NutritionFields values={dietTarget} />
-          <button>Save targets</button>
-        </form>
-        <p className="muted">Leave calories empty to work them out from the macros, here and when you add food.</p>
-      </details>
-    </section>
+            <li><button type="button" className="food new" onClick={() => setDialog('add')}><i>+</i><b>Add food</b></button></li>
+            <li className="decor" aria-hidden><Pixels art={PENGUIN} size={4} className="penguin" /></li>
+          </ul>
+        </section>
+        {usual.length > 0 && (
+          <section>
+            <h2>Your usuals<small>click to add</small></h2>
+            <ul className="rack">
+              {usual.map(f => (
+                <li key={f.name}>
+                  <button type="button" className="food usual" title={`${describe(f)}\nper serving`} aria-label={`Add ${f.name}${servings(f.servings)}`}
+                    onClick={() => store.update(d => saveFood(d, { ...f, date }))}>
+                    <Pixels art={foodArt(f.name)} size={4} />
+                    <b>{f.name}{servings(f.servings)}</b>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Week date={date} onPick={setDate} />
+      </div>
+      {dialog === 'add' && <FoodDialog date={date} food={null} onClose={() => setDialog(null)} />}
+      {editing && <FoodDialog date={date} food={editing} onClose={() => setEditId(null)} />}
+      {dialog === 'targets' && <TargetDialog onClose={() => setDialog(null)} />}
+    </div>
   );
 }

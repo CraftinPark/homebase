@@ -1,4 +1,4 @@
-import { MACROS, saveFood, perServing, searchFoods, usualFoods, type Food, type FoodMatch, type Nutrition } from '@homebase/core';
+import { MACROS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Nutrition } from '@homebase/core';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { store, useData } from '../store';
 import { onSubmit } from './fields';
@@ -14,23 +14,6 @@ export function NutritionFields({ values }: { values?: Nutrition | null }) {
       <input name={id} type="number" min="0" step="any" inputMode="decimal" defaultValue={values?.[id] || ''} />
     </label>
   ));
-}
-
-// The foods you eat most, to add with one click.
-export function Usuals({ date }: { date: string }) {
-  const usual = usualFoods(useData().foods);
-  if (usual.length === 0) return null;
-  return (
-    <div className="usuals" role="group" aria-label="Add one of your usual foods">
-      <span className="muted">Your usuals:</span>
-      {usual.map(f => (
-        <button key={f.name} type="button" onClick={() => store.update(d => saveFood(d, { ...f, date }))}
-          title={`${f.kcal} kcal per serving`}>
-          + {f.name}{f.servings !== 1 && ` ×${f.servings}`}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 export function FoodForm({ date, food, onDone }: { date: string; food: Food | null; onDone: () => void }) {

@@ -114,10 +114,10 @@ export function WeightSection() {
   const shown = weights.filter(w => w.date >= from);
 
   return (
-    <section>
+    <section className="weight">
       <h2>Weight</h2>
       <div className="row spread">
-        <WeekSummary />
+        <div className="scale"><WeekSummary /></div>
         <WeighIn />
       </div>
       {weights.length > 0 && (

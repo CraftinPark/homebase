@@ -1,0 +1,125 @@
+/* The Health page is an open fridge, with a bathroom scale below. The pixel font is sharp at multiples of 12 pixels. */
+main.health {
+  --muted: #9cc4c0; --line: #2f5a5b; --surface: #14292c; --accent: #6ff2d0; --mint: #8ff0d6; --ink: #1f3a40;
+  font: 12px/1.5 Galmuri, ui-monospace, monospace;
+  background: radial-gradient(ellipse 900px 600px at 50% 0, #2a5f62, transparent), #0d1c1f;
+}
+main.health .muted, main.health label, main.health .legend, main.health .tip { font-size: 12px; }
+main.health button.primary { color: #0d1c1f; background: var(--mint); border-color: var(--mint); }
+main.health dialog { width: min(480px, calc(100vw - 24px)); }
+main.health dialog h1 { font-size: 24px; line-height: 1.25; }
+main.health dialog p { margin: 0; }
+main.health .delete { justify-self: start; }
+
+.health-title { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 12px 0 28px; }
+.health-title .pixels { animation: beat 1.6s ease-in-out infinite; }
+@keyframes beat { 0%, 30%, 60%, 100% { transform: none; } 15%, 45% { transform: scale(1.08); } }
+.health-title p { margin: 4px 0 0; color: var(--muted); }
+.health-title h1 {
+  margin: 0; font-size: 60px; line-height: 1; letter-spacing: 4px;
+  color: var(--mint); text-shadow: 0 4px #3f9a8f, 0 8px #1d4f50, 0 0 28px rgba(110, 240, 210, .4);
+}
+
+/* The freezer's door on top shows the day; the open part below holds the food. */
+.fridge { position: relative; padding: 12px; background: #6fb8af; box-shadow: inset 0 4px #a5dcd3, inset 4px 0 #a5dcd3, inset -4px -4px #4f8f8c, 0 0 0 4px #17323a, 0 18px 40px rgba(0, 0, 0, .5); }
+.freezer { padding: 4px 4px 16px; }
+.day { flex-wrap: wrap; margin-bottom: 12px; }
+.day strong { min-width: 9em; text-align: center; font-size: 24px; line-height: 1; color: #17323a; }
+.day button, .day input { width: auto; min-height: 36px; padding: 4px 12px; color: #f2fffb; background: #2f6c6c; border-color: #17323a; }
+.day button:hover:not(:disabled) { background: #3b8583; }
+.day button:disabled { opacity: .4; cursor: default; }
+.day .targets { margin-left: auto; }
+.display { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 20px; align-items: end; padding: 14px 16px; background: #0c1719; box-shadow: 0 0 0 4px #17323a, inset 0 4px #05090a; }
+.meter { --color: #6ff2d0; min-width: 0; color: var(--color); }
+.meter.protein { --color: #ff9c86; }
+.meter.carbs { --color: #ffd05e; }
+.meter.fat { --color: #8fc0ff; }
+.meter span { display: block; color: #86aaa7; }
+.meter b { display: block; font-size: 24px; line-height: 1.3; }
+.meter.kcal b { font-size: 36px; }
+.meter small { font-size: 12px; font-weight: 400; }
+.meter .bar { height: 12px; margin: 6px 0; background: #1c3034; }
+.meter .bar > div { background: repeating-linear-gradient(90deg, var(--color) 0 6px, transparent 6px 8px); transition: width .4s steps(8); }
+.meter.over .bar > div { background: repeating-linear-gradient(90deg, #ff7a3c 0 6px, transparent 6px 8px); }
+.meter.over .bar + span { color: #ff9a68; }
+
+.inside { color: var(--ink); background: linear-gradient(#f4fffb, #c5e4de 140px, #b4d8d2); box-shadow: 0 0 0 4px #17323a, inset 0 0 0 4px #fff; }
+.inside section { position: relative; }
+.inside h2 { /* a label on the shelf */
+  position: absolute; z-index: 2; left: 16px; bottom: 0; margin: 0; padding: 1px 8px; font-size: 12px; line-height: 16px;
+  color: #17323a; background: #fffdf0; box-shadow: 0 0 0 2px #17323a;
+}
+.inside h2 small { font-size: 12px; font-weight: 400; margin-left: 8px; opacity: .75; }
+.rack { /* glass shelves */
+  --row: 144px;
+  list-style: none; margin: 0; padding: 0 16px; min-height: var(--row); display: flex; flex-wrap: wrap; column-gap: 8px;
+  background: linear-gradient(transparent 120px, #f2fffc 120px 124px, #8fc4bd 124px 132px, #5f9b97 132px 136px, rgba(23, 50, 58, .16) 136px 144px) 0 0 / 100% var(--row);
+}
+.rack li { height: var(--row); padding-bottom: 24px; display: flex; align-items: end; }
+.rack .decor { margin-left: auto; padding-left: 12px; }
+.food {
+  width: 104px; height: 116px; min-height: 0; padding: 0; border: 0; background: none; color: inherit; line-height: 14px;
+  display: flex; flex-direction: column-reverse; align-items: center; gap: 2px;
+}
+.food .pixels { order: -2; transition: transform .15s; }
+.food:hover .pixels, .food:focus-visible .pixels { transform: translateY(-6px); }
+.food b { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.food span { order: -1; color: #2f5f60; }
+.food.usual { width: 92px; }
+.food.new { flex-direction: column; justify-content: center; height: 96px; margin-bottom: 4px; border: 3px dashed #5f9b97; color: #2f6c6c; background: rgba(255, 255, 255, .35); }
+.food.new i { font-size: 24px; line-height: 1; font-style: normal; }
+.food.new:hover, .food.new:focus-visible { color: #17323a; border-color: #17323a; background: rgba(255, 255, 255, .7); }
+.penguin .frame { animation: blink 4s steps(1) infinite; }
+.penguin .frame:first-child { opacity: 1; animation: none; }
+@keyframes blink { 0% { opacity: 0; } 95% { opacity: 1; } }
+
+/* The drawer at the bottom: a bottle of milk for each day of the week. */
+.drawer { padding: 16px; background: rgba(255, 255, 255, .3); box-shadow: inset 0 4px #f2fffc, inset 0 8px #8fc4bd; }
+.inside .drawer h2 { position: static; display: inline-block; margin: 6px 0 0 2px; }
+.drawer p { margin: 8px 0 12px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); }
+.week button { min-width: 0; min-height: 0; padding: 6px 0; color: inherit; border-color: transparent; background: none; font-size: 12px; text-align: center; }
+.week button:hover:not(:disabled) { background: rgba(255, 255, 255, .5); }
+.week button:disabled { opacity: .45; cursor: default; }
+.week button[aria-pressed=true] { border-color: #17323a; background: rgba(255, 255, 255, .6); }
+.week .column { position: relative; height: 112px; margin: 14px 0 6px; }
+.week .column::before, .week .column::after { content: ''; position: absolute; left: 50%; translate: -50%; box-shadow: 0 0 0 2px #17323a; }
+.week .column::before { inset-block: 0; width: 32px; background: rgba(255, 255, 255, .35); }
+.week .column::after { top: -10px; width: 20px; height: 8px; background: #e0604f; }
+.milk { position: absolute; z-index: 1; bottom: 0; left: 50%; translate: -50%; width: 32px; background: #fffdf5; box-shadow: inset -6px 0 #dfe6e2, inset 0 2px #fff; transition: height .4s steps(8); }
+.milk.over { background: #ffb46b; box-shadow: inset -6px 0 #e88d43; }
+.week .column > i { position: absolute; z-index: 2; left: 0; right: 0; border-top: 2px dashed #e0604f; }
+
+/* Weight */
+.weight { margin-top: 28px; padding: 16px; background: #17323a; box-shadow: inset 0 4px #2f5a5b, 0 0 0 4px #0a1517; }
+.weight h2 { margin: 0 0 12px; font-size: 24px; line-height: 1; color: var(--mint); }
+.scale { /* a bathroom scale, seen from above */
+  padding: 14px 18px 26px; background: repeating-linear-gradient(transparent 0 8px, rgba(23, 50, 58, .12) 8px 10px) 0 100% / 100% 22px no-repeat, #dcebe8;
+  box-shadow: inset 0 4px #fff, inset -4px -4px #9dbab7, 0 0 0 4px #0a1517;
+}
+.scale > * { margin: 0; padding: 10px 14px; background: #0c1719; box-shadow: 0 0 0 2px #0a1517; }
+.scale .stat { font-size: 36px; line-height: 1.3; color: var(--accent); }
+.weight .spread { gap: 16px; }
+.weight .spread > form { flex: 1 1 320px; }
+.weight th, .weight td { padding: 6px 4px; }
+
+.food-form label { flex: 1 1 80px; }
+.food-form .name { flex: 1 1 100%; display: grid; }
+.matches { margin: 2px 0 0; padding: 0; list-style: none; border: 2px solid var(--accent); }
+.matches li { padding: 6px 10px; cursor: pointer; display: grid; }
+.matches li[aria-selected=true] { background: #24494c; }
+.matches small { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 560px) {
+  .health-title { gap: 14px; }
+  .health-title h1 { font-size: 36px; letter-spacing: 2px; }
+  .display { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .display > :first-child { grid-column: 1 / -1; }
+  .rack { padding: 0 8px; column-gap: 0; }
+  .rack .decor { display: none; }
+  .food, .food.usual { width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.health *, main.health *::before { animation: none !important; transition: none !important; }
+  .penguin .frame:not(:first-child) { opacity: 0; }
+}

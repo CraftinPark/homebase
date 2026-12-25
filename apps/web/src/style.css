@@ -117,35 +117,3 @@ summary { cursor: pointer; margin-top: 12px; color: var(--muted); }
 label.wide, .wide { flex-basis: 100%; }
 button[aria-pressed=true] { border-color: var(--accent); }
 summary + form { margin-top: 10px; }
-
-/* Diet */
-.day { flex-wrap: wrap; }
-.day strong { min-width: 9em; text-align: center; font-weight: normal; }
-.day input { width: auto; }
-.nutrition { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 16px; margin: 14px 0; align-items: end; }
-.nutrition .bar { margin: 6px 0; }
-.foods td:not(:first-child), .foods th:not(:first-child) { text-align: right; }
-.foods td button { min-height: 0; padding: 4px 8px; margin-left: 4px; }
-.food-form label { flex: 1 1 80px; }
-.food-form .name { position: relative; flex: 3 1 220px; display: flex; }
-.food-form p { margin: 0; }
-.matches {
-  position: absolute; z-index: 5; top: 100%; left: 0; width: max(100%, 340px); max-width: calc(100vw - 32px); margin: 2px 0 0; padding: 0;
-  list-style: none; background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
-}
-.matches li { padding: 7px 10px; cursor: pointer; display: grid; }
-.matches li[aria-selected=true] { background: #23384f; }
-.matches small { font-size: 12px; color: var(--muted); }
-.usuals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
-.usuals button { min-height: 0; padding: 5px 10px; font-size: 13px; }
-.week { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 10px; }
-.week button { padding: 4px 2px; border-color: transparent; background: none; font-size: 12px; text-align: center; }
-.week button:hover { background: var(--surface); }
-.week button[aria-pressed=true] { border-color: var(--accent); }
-.week .column { position: relative; display: flex; align-items: end; justify-content: center; height: 110px; margin: 4px 0; border-bottom: 1px solid var(--line); }
-.week .column > div { width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; }
-.week .column > i { position: absolute; left: -6px; right: -6px; border-top: 2px dashed var(--muted); }
-@media (max-width: 560px) {
-  .nutrition { grid-template-columns: repeat(3, 1fr); }
-  .nutrition > :first-child { grid-column: 1 / -1; }
-}

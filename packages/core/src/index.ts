@@ -7,6 +7,7 @@ export * from './health';
 export * from './diet';
 export * from './foodDatabase';
 export * from './foodSearch';
+export * from './pantry';
 export * from './music';
 export * from './pages';
 export * from './shop';

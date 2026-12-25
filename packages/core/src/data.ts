@@ -28,6 +28,8 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 // The numbers are for all servings together; without `servings` it is one. Foods from before there were meals have none.
 export interface Food extends Nutrition { id: string; date: string; name: string; servings?: number; meal?: Meal }
 
+export interface Routine { id: string; name: string; text: string } // routines.ts reads the text
+
 export interface Data {
   books: Book[];
   weights: Weight[]; // by date, oldest first
@@ -36,6 +38,7 @@ export interface Data {
   goals: Goal[];
   foods: Food[]; // in the order they were added
   dietTarget: Nutrition | null; // for each day
+  routines: Routine[];
   coins: number;
   owned: string[]; // what was bought in the shop, as kind:id
   room: RoomStyle;
@@ -44,7 +47,7 @@ export interface Data {
 export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
 
 export const emptyData = (): Data => ({
-  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null,
+  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [],
   coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' },
 });
 

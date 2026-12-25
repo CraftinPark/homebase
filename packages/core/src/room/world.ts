@@ -23,7 +23,7 @@ export interface Thing { name: ThingName; x: number; y: number; solid: Box[]; hi
 const PLACED: Placed[] = [
   { name: 'shelf', x: 0, y: 48, solid: [{ x: 0, y: 0, w: 48, h: 15 }], hit: { x: 0, y: -32, w: 48, h: 48 }, opens: 'books' },
   { name: 'booktable', x: 48, y: 48, solid: [{ x: 0, y: 0, w: 32, h: 15 }], hit: { x: 0, y: -16, w: 32, h: 32 }, opens: 'books' },
-  { name: 'desk', x: 144, y: 48, solid: [{ x: 0, y: 0, w: 48, h: 15 }], hit: { x: 0, y: -14, w: 48, h: 30 } },
+  { name: 'desk', x: 144, y: 48, solid: [{ x: 0, y: 0, w: 48, h: 15 }], hit: { x: 0, y: -14, w: 48, h: 30 }, use: { x: 0, y: 0, w: 32, h: 15 }, opens: 'routines' }, // beside its lamp
   { name: 'desklamp', x: 176, y: 48, hit: { x: 1, y: -24, w: 15, h: 24 }, use: { x: 2, y: 0, w: 14, h: 15 }, opens: 'desklamp' },
   { name: 'lamp', x: 224, y: 112, solid: [{ x: 4, y: 12, w: 8, h: 2 }], hit: { x: 0, y: -28, w: 16, h: 44 }, opens: 'lamp' },
   { name: 'bedlamp', x: 0, y: 80, solid: [{ x: 4, y: 6, w: 13, h: 10 }], hit: { x: 2, y: -6, w: 17, h: 20 }, opens: 'bedlamp' }, // on a nightstand

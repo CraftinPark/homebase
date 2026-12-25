@@ -268,7 +268,7 @@ export function World() {
     <div className="world" ref={box}>
       <div className="room">
         <canvas ref={canvas} role="img"
-          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
+          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
         {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
       </div>
       <p>

@@ -1,4 +1,4 @@
-export type Page = 'home' | 'books' | 'health' | 'data';
+export type Page = 'home' | 'books' | 'health' | 'routines' | 'data';
 
 // The lights that can be turned on and off.
 export type LightName = 'ceiling' | 'lamp' | 'desklamp' | 'bedlamp';
@@ -14,5 +14,6 @@ export const PAGES: { id: Page; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'books', label: 'Books' },
   { id: 'health', label: 'Health' },
+  { id: 'routines', label: 'Routines' },
   { id: 'data', label: 'Data' },
 ];

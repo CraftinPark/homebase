@@ -10,6 +10,8 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
   Packaged products come from [Open Food Facts](https://world.openfoodfacts.org), only when you choose to search there;
   it then gets what you typed.
+- **Routines** (the desk): how you want your days to go, written or pasted as text and shown as a timeline. There is nothing to
+  tick off; the step for the time of day is marked. How the text is read is in `packages/core/src/routines.ts`.
 - **Data** (only in the menu at the top): save and restore backups.
 
 Coins buy new walls, floors, mats, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no

@@ -4,6 +4,7 @@ import { App } from './App';
 import './style.css';
 import './pages/books.css';
 import './pages/health.css';
+import './pages/routines.css';
 import './world/shop.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

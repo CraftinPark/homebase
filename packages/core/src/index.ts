@@ -9,6 +9,7 @@ export * from './foodDatabase';
 export * from './foodSearch';
 export * from './pantry';
 export * from './products';
+export * from './routines';
 export * from './music';
 export * from './pages';
 export * from './shop';

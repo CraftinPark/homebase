@@ -1,6 +1,7 @@
 import { WINDOW_X, type Sky } from './light';
+import type { TinyBook } from '../library';
 import { paintHero } from './hero';
-import { SHELF_BOOKS, decor, furniture, type Painter } from './sprites';
+import { decor, furniture, type Painter } from './sprites';
 import type { HeroView } from './walker';
 import { COLS, ROWS, THINGS, TILE, WALL_ROWS, WORLD_H, WORLD_W, type Thing } from './world';
 
@@ -10,7 +11,7 @@ export interface Scene {
   hero: HeroView;
   sky: Sky;
   date: Date;
-  booksRead: number;
+  bookcases: TinyBook[][][]; // from roomShelves
   weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
@@ -38,7 +39,7 @@ function paintShell({ rect }: Painter) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
@@ -49,10 +50,9 @@ export function paintWorld(p: Painter, { hero, sky, date, booksRead, weeks, now,
   decor.mat(rect, 14 * TILE, 8 * TILE);
 
   // Farther things first, so that nearer ones cover them.
-  let shelved = 0;
+  let cases = 0;
   const items = THINGS.map(o => {
-    const books = Math.max(0, booksRead - shelved);
-    if (o.name === 'shelf') shelved += SHELF_BOOKS;
+    const books = o.name === 'shelf' ? bookcases[cases++] ?? [] : [];
     return {
       base: (o.row + o.h) * TILE,
       paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks }),

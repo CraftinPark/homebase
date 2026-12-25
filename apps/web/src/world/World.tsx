@@ -1,5 +1,5 @@
 import {
-  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, countRead, lightingAt, paintMarkers, paintWorld, skyAt, usableThings,
+  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, lightingAt, paintMarkers, paintWorld, roomShelves, skyAt, usableThings,
   weeklyAverages, type Data, type Dir, type Page,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
@@ -29,14 +29,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
   let frameId = 0;
 
-  // Averages for the wall chart, worked out again only when the data changes.
-  let data: Data | null = null, weeks: number[] = [];
-  function currentWeeks() {
+  // What the shelves and the wall chart show, worked out again only when the data changes.
+  let data: Data | null = null, shown = { bookcases: roomShelves([]), weeks: [] as number[] };
+  function fromData() {
     if (data !== store.get()) {
       data = store.get();
-      weeks = weeklyAverages(data.weights).map(w => w.kg);
+      shown = { bookcases: roomShelves(data.books), weeks: weeklyAverages(data.weights).map(w => w.kg) };
     }
-    return weeks;
+    return shown;
   }
 
   function open(page: Page) {
@@ -94,7 +94,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, -left, -top);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, booksRead: countRead(store.get().books), weeks: currentWeeks(), now, calm });
+    paintWorld(painter, { hero, sky, date, ...fromData(), now, calm });
     drawLight(g, lightingAt(sky, hero, now, calm));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);

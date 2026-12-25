@@ -1,3 +1,4 @@
+import { TINY_ROW, type TinyBook } from '../library';
 import { mix, type Sky } from './light';
 import type { ThingName } from './world';
 
@@ -17,12 +18,9 @@ const DIGITS = [
   '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111',
 ];
 
-const BOOK_COLORS = ['#d9694f', '#e8b04a', '#5a9fd4', '#7fb069', '#a77bca', '#e6dcc8'];
-export const SHELF_BOOKS = 39;
-
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
 interface Extra {
-  books: number; // left for this shelf and those after it
+  books: TinyBook[][]; // the rows of this bookcase
   weeks: number[]; // average weight of each week
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
@@ -30,13 +28,20 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5b3622', x, y - 26, 48, 40);
     r('#7a4a2b', x + 1, y - 25, 46, 38);
     for (let row = 0; row < 3; row++) {
-      const top = y - 23 + row * 12;
-      r('#3a2218', x + 3, top, 42, 10);
-      for (let i = 0; i < 13; i++) {
-        const n = row * 13 + i;
-        if (n >= books) break;
-        const height = 7 + (n * 5) % 3;
-        r(BOOK_COLORS[(n * 7 + row) % 6], x + 4 + i * 3, top + 10 - height, 2, height);
+      const left = x + 3, bottom = y - 13 + row * 12;
+      r('#3a2218', left, bottom - 10, TINY_ROW, 10);
+      for (const b of books[row] ?? []) {
+        const bx = left + b.x, top = bottom - b.h;
+        r(b.base, bx, top, b.w, b.h);
+        if (b.cover) {
+          r(b.dark, bx, top, 1, b.h);
+          r(b.light, bx + 1, top, b.w - 1, 1);
+          r(b.ink, bx + 3, top + 3, 3, 3);
+        } else {
+          r(b.light, bx, top, 1, b.h);
+          r(b.dark, bx + b.w - 1, top, 1, b.h);
+          r(b.ink, bx, top + 1, b.w - 1, 1);
+        }
       }
     }
   },

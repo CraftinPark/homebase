@@ -1,3 +1,4 @@
+import { shelves } from './books';
 import type { Book } from './data';
 
 // Pixel art for the library: one letter is one pixel, '.' is transparent.
@@ -83,3 +84,33 @@ export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {
     ],
   ].map(rows => ({ rows, colors: { o: '#24161a', c: '#e59a4b', C: '#b96d2c', m: '#f2b6a0' } })),
 };
+
+// A book on the small shelves in the room; x is from the left end of its row.
+export interface TinyBook { x: number; w: number; h: number; cover: boolean; base: string; dark: string; light: string; ink: string }
+export const TINY_ROW = 42; // pixels of space in a row
+
+// The room's two bookcases of three rows each, with the same books, colors and order as the Books page. The first row
+// is for books being read, facing you, the second for those to read, and the other four for those read.
+// What doesn't fit is left out, so the books finished longest ago go first.
+export function roomShelves(books: Book[]): TinyBook[][][] {
+  const rows: TinyBook[][] = Array.from({ length: 6 }, () => []);
+  const lastRow = { reading: 0, want: 1, read: 5 };
+  let row = 0;
+  for (const shelf of shelves(books)) {
+    let x = 0;
+    for (const book of shelf.books) {
+      const { base, dark, light, ink, width, height } = bookLook(book);
+      const cover = shelf.status === 'reading';
+      const w = cover ? 8 : width > 44 ? 4 : 3;
+      if (x + w > TINY_ROW) {
+        if (row === lastRow[shelf.status]) break;
+        row++;
+        x = 0;
+      }
+      rows[row].push({ x, w, h: cover ? 9 : 7 + Math.round((height - 136) / 16), cover, base, dark, light, ink });
+      x += cover ? w + 2 : w;
+    }
+    row++;
+  }
+  return [rows.slice(0, 3), rows.slice(3)];
+}

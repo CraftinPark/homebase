@@ -174,13 +174,28 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r(shade, x + 3, y - 22, 10, 4);
     r(lights.lamp ? '#fff2c0' : '#a08d68', x + 2, y - 18, 12, 4);
   },
+  // Its head is against the left wall. Seen a little from above: the top of the mattress, then its side.
   bed(r, x, y) {
-    r('#5b3622', x + 1, y - 8, 30, 54);
-    r('#7a4a2b', x + 2, y - 7, 28, 8);
-    r('#e6dcc8', x + 3, y + 1, 26, 43);
-    r('#ffffff', x + 6, y + 3, 20, 9);
-    r('#5a6fb5', x + 3, y + 16, 26, 28);
-    r('#7387cc', x + 3, y + 16, 26, 4);
+    r('#3a2218', x + 1, y + 28, 3, 3);
+    r('#3a2218', x + 43, y + 28, 3, 3);
+    r('#5b3622', x + 3, y + 24, 42, 5);
+    r('#7a4a2b', x + 3, y + 24, 42, 1);
+    r('#f3ead8', x + 4, y - 1, 40, 19);
+    r('#cfc3ac', x + 4, y + 18, 40, 6);
+    r('#d8ccb6', x + 6, y + 3, 10, 13);
+    r('#ffffff', x + 6, y + 2, 10, 12);
+    // The blanket hangs over the side, with its edge folded back.
+    r('#5a6fb5', x + 19, y - 1, 25, 19);
+    r('#48599a', x + 19, y + 18, 25, 5);
+    r('#7387cc', x + 19, y - 1, 4, 19);
+    r('#5f72b6', x + 19, y + 18, 4, 5);
+    // The headboard, and a lower board at the foot.
+    r('#5b3622', x, y - 10, 4, 39);
+    r('#7a4a2b', x, y - 10, 3, 27);
+    r('#94603a', x, y - 10, 4, 1);
+    r('#5b3622', x + 44, y - 3, 3, 32);
+    r('#7a4a2b', x + 44, y - 3, 2, 21);
+    r('#94603a', x + 44, y - 3, 3, 1);
   },
   // A small retro fridge.
   fridge(r, x, y) {

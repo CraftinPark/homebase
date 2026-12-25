@@ -263,7 +263,7 @@ describe('world', () => {
     }
   });
   it('marks the nearest object for each page', () => {
-    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'music']);
+    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health', 'music']);
     expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
   });
   it('can reach every piece of furniture', () => {

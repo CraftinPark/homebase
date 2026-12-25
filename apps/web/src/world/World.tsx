@@ -166,7 +166,7 @@ export function World() {
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf and a book table for Books, a record player for music and a computer for Data. The links above open them too." />
+        aria-label="Your room, with a bookshelf and a book table for Books, a kitchen counter for Health, a record player for music and a computer for Data. The links above open them too." />
       <p>
         {near ? (
           <button type="button" onClick={() => act(near)}>

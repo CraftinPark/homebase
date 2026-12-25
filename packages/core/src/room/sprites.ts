@@ -154,6 +154,80 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#5a6fb5', x + 3, y + 16, 26, 28);
     r('#7387cc', x + 3, y + 16, 26, 4);
   },
+  // A counter with a fruit bowl, a sink, a protein shaker and a stove, and a shelf and a hood on the wall.
+  kitchen(r, x, y, { now }) {
+    r('#e6d8c0', x, y - 22, 64, 16);
+    for (let row = 0; row < 4; row++) {
+      r('#cdbb9f', x, y - 19 + row * 4, 64, 1);
+      for (let i = row % 2 * 4 + 3; i < 64; i += 8) r('#cdbb9f', x + i, y - 22 + row * 4, 1, 3);
+    }
+    // The shelf: a jar of pasta, a jar of greens, two mugs and a small plant.
+    r('#b57a4c', x + 2, y - 24, 38, 2);
+    r('#5b3622', x + 2, y - 22, 38, 1);
+    for (const [jx, color] of [[4, '#e8b04a'], [11, '#7fb069']] as const) {
+      r('#d8e6ea', x + jx, y - 32, 5, 8);
+      r(color, x + jx + 1, y - 30, 3, 6);
+      r('#94603a', x + jx, y - 33, 5, 2);
+    }
+    for (const [mx, color] of [[18, '#e2574f'], [25, '#5a6fb5']] as const) {
+      r(color, x + mx, y - 28, 4, 4);
+      r(color, x + mx + 4, y - 27, 1, 2);
+    }
+    r('#4e8a4a', x + 32, y - 31, 6, 4);
+    r('#7fb069', x + 34, y - 33, 2, 4);
+    r('#d9805a', x + 33, y - 27, 4, 3);
+    // The hood.
+    r('#8f96a6', x + 49, y - 36, 8, 8);
+    r('#b9c0cd', x + 45, y - 28, 16, 3);
+    r('#8f96a6', x + 44, y - 25, 18, 2);
+
+    // The cabinets, and the oven under the stove.
+    r('#4d6b62', x, y - 4, 64, 17);
+    r('#2b2440', x + 1, y + 13, 62, 2);
+    for (const dx of [1, 15, 29]) {
+      r('#6f9486', x + dx, y - 2, 13, 14);
+      r('#83a899', x + dx, y - 2, 13, 1);
+      r('#e8b04a', x + dx + 5, y + 1, 3, 1);
+    }
+    r('#3b404d', x + 43, y - 4, 20, 17);
+    r('#16181f', x + 46, y + 2, 14, 8);
+    r('#ff9d4d', x + 48, y + 7, 10, 1);
+    r('#b9c0cd', x + 46, y, 14, 1);
+    for (const dx of [46, 50, 55, 59]) r('#d8dce6', x + dx, y - 3, 1, 1);
+    r('#f4eadb', x, y - 8, 43, 3);
+    r('#c9b89c', x, y - 5, 43, 1);
+    r('#5b6270', x + 43, y - 8, 20, 4);
+    r('#16181f', x + 45, y - 8, 7, 1);
+    r('#16181f', x + 54, y - 8, 7, 1);
+
+    // The fruit bowl.
+    r('#ffd76a', x + 4, y - 15, 2, 4);
+    r('#ffd76a', x + 5, y - 13, 4, 2);
+    r('#e2574f', x + 7, y - 15, 4, 4);
+    r('#4e8a4a', x + 9, y - 16, 1, 1);
+    r('#f0913d', x + 11, y - 14, 3, 3);
+    r('#5a86b5', x + 3, y - 11, 12, 2);
+    r('#476d96', x + 5, y - 9, 8, 2);
+    // The sink.
+    r('#8f96a6', x + 19, y - 7, 10, 1);
+    r('#d8dce6', x + 23, y - 14, 1, 7);
+    r('#d8dce6', x + 23, y - 14, 4, 1);
+    r('#d8dce6', x + 26, y - 13, 1, 2);
+    // The shaker.
+    r('#2b2440', x + 34, y - 17, 5, 3);
+    r('#2b2440', x + 35, y - 18, 2, 1);
+    r('#d8e6ea', x + 34, y - 14, 5, 7);
+    r('#c99a72', x + 34, y - 11, 5, 4);
+    // A pot with steam.
+    r('#e2574f', x + 53, y - 13, 9, 5);
+    r('#b23f3c', x + 53, y - 9, 9, 1);
+    r('#d8dce6', x + 53, y - 14, 9, 1);
+    r('#2b2440', x + 57, y - 15, 1, 1);
+    for (let i = 0; i < 2; i++) {
+      const t = (now / 2400 + i / 2) % 1;
+      r(`rgba(255,255,255,${0.5 * (1 - t)})`, x + 55 + i * 4 + Math.round(Math.sin(t * 6 + i)), y - 16 - Math.round(t * 7), 1, 2);
+    }
+  },
   plant(r, x, y) {
     r('#4e8a4a', x + 2, y - 9, 12, 12);
     r('#7fb069', x + 4, y - 11, 4, 9);

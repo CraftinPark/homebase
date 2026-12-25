@@ -79,7 +79,7 @@ function FoodDialog({ date, food, onClose }: { date: string; food: Food | null; 
 function TargetDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Daily targets" onClose={onClose}>
-      <form onSubmit={onSubmit(f => {
+      <form className="target-form" onSubmit={onSubmit(f => {
         store.update(d => setDietTarget(d, readNutrition(f)));
         onClose();
       })}>

@@ -1,7 +1,9 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import type { Levels } from '../music';
-import { mix, type Lights, type Sky } from './light';
+import { coverOf } from '../weather';
+import { fade, mix, type Lights, type Sky } from './light';
 import { VIEW_H, VIEW_PAINT, VIEW_W, type ViewId } from './scenery';
+import { paintFalling, paintFog, paintLightning, veilLand } from './weatherArt';
 import type { ThingName } from './world';
 
 // Pixel art as text: one letter is one pixel, '.' is transparent. The colors are in hero.ts.
@@ -224,7 +226,12 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
 
 // The sky in the window, in pixels from the view's top left. What is below it is in scenery.ts.
 const STARS = [[3, 3], [10, 7], [16, 2], [23, 9], [35, 12], [6, 13], [27, 4], [31, 8], [13, 12], [38, 3]];
-const CLOUDS = [{ y: 6, w: 10, seconds: 150, start: 0.15 }, { y: 11, w: 7, seconds: 230, start: 0.6 }, { y: 3, w: 6, seconds: 310, start: 0.85 }];
+// As many as the weather has, from the first on.
+const CLOUDS = [
+  { y: 6, w: 10, seconds: 150, start: 0.15 }, { y: 11, w: 7, seconds: 230, start: 0.6 }, { y: 3, w: 6, seconds: 310, start: 0.85 },
+  { y: 4, w: 12, seconds: 180, start: 0.45 }, { y: 9, w: 9, seconds: 260, start: 0.9 }, { y: 2, w: 14, seconds: 340, start: 0.25 },
+  { y: 7, w: 13, seconds: 210, start: 0.7 }, { y: 1, w: 12, seconds: 280, start: 0.55 },
+];
 
 export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, now: number) {
   const r: Rect = (color, px, py, w, h) => {
@@ -238,6 +245,7 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, 
     const twinkle = 0.65 + 0.35 * Math.sin(now / (700 + i * 130) + i * 2);
     if (sky.dark > 0.5) r(`rgba(255,255,255,${(sky.dark - 0.5) * 2 * twinkle})`, sx, sy, 1, 1);
   });
+  const { weather } = sky, cover = coverOf(weather);
   // A shooting star now and then.
   const shot = now % 47_000 / 700;
   if (sky.dark > 0.9 && shot > 0 && shot < 1) {
@@ -261,16 +269,20 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, 
     r('#d5cfae', cx + 3, cy + 4, 1, 1);
   }
 
-  const cloud = `rgba(${sky.dark > 0.5 ? '150,160,205' : '255,255,255'},${0.9 - 0.65 * sky.dark})`;
-  for (const { y, w, seconds, start } of CLOUDS) {
+  // A closed layer of clouds hides the sun, the moon and the stars.
+  if (cover > 0) for (let i = 0; i < VIEW_H; i++) r(fade(mix(sky.top, sky.bottom, i / (VIEW_H - 1)), cover), 0, i, VIEW_W, 1);
+  const cloud = fade(sky.dark > 0.5 ? '#96a0cd' : mix('#ffffff', weather.falling === 'rain' ? '#76819a' : '#a3adbd', cover), (0.9 - 0.65 * sky.dark) * (1 - 0.35 * cover));
+  for (const { y, w, seconds, start } of CLOUDS.slice(0, Math.round(weather.clouds * CLOUDS.length))) {
     const left = Math.round((now / 1000 / seconds + start) % 1 * (VIEW_W + w)) - w;
     r(cloud, left, y, w, 2);
     r(cloud, left + 2, y - 1, w - 5, 1);
   }
 
-  // Two birds fly by every half a minute, only by day.
+  if (weather.thunder) paintLightning(r, now);
+
+  // Two birds fly by every half a minute, only by day and in good weather.
   const flight = now % 31_000 / 9000;
-  if (sky.dark < 0.3 && flight > 0 && flight < 1) {
+  if (sky.dark < 0.3 && !weather.falling && !weather.fog && flight > 0 && flight < 1) {
     for (const [behind, dy] of [[0, 0], [5, 2]]) {
       const bx = Math.round(flight * 52) - 4 - behind, by = Math.round(8 + dy + Math.sin(flight * 9));
       const wing = Math.floor(now / 180 + behind) % 2 ? -1 : 1;
@@ -280,7 +292,15 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, date: Date, 
     }
   }
 
-  VIEW_PAINT[outside](r, sky, now);
+  // Where the land begins in each column. Single pixels, such as a windmill's blades, and smoke don't count.
+  const tops = Array<number>(VIEW_W).fill(VIEW_H);
+  VIEW_PAINT[outside]((color, x, y, w, h) => {
+    r(color, x, y, w, h);
+    if (w * h > 1 && !color.startsWith('rgba')) for (let i = Math.max(0, x); i < Math.min(VIEW_W, x + w); i++) tops[i] = Math.min(tops[i], y);
+  }, sky, now);
+  veilLand(r, tops, sky);
+  if (weather.falling) paintFalling(r, sky, now);
+  if (weather.fog) paintFog(r, sky, now);
 }
 
 export const decor = {

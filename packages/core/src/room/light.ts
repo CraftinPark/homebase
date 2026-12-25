@@ -1,10 +1,13 @@
 import type { LightName } from '../pages';
+import { FAIR, coverOf, type Weather } from '../weather';
 
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export function mix(a: string, b: string, t: number): string {
   const p = parse(a), q = parse(b);
   return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
+
+export const fade = (color: string, alpha: number) => `rgba(${parse(color).join()},${alpha.toFixed(3)})`;
 
 // hour, sky top, sky bottom, light in the room, how dark it is (0 to 1: how far the lamps are on)
 const DAY: [number, string, string, string, number][] = [
@@ -20,14 +23,21 @@ const DAY: [number, string, string, string, number][] = [
   [24, '#0b1030', '#1c2350', '#4c5190', 1],
 ];
 
-export interface Sky { top: string; bottom: string; room: string; dark: number }
+export interface Sky { top: string; bottom: string; room: string; dark: number; weather: Weather }
 
-export function skyAt(date: Date): Sky {
+export function skyAt(date: Date, weather = FAIR): Sky {
   const hour = date.getHours() + date.getMinutes() / 60;
   const i = DAY.findIndex(k => k[0] > hour);
   const a = DAY[i - 1], b = DAY[i];
   const t = (hour - a[0]) / (b[0] - a[0]);
-  return { top: mix(a[1], b[1], t), bottom: mix(a[2], b[2], t), room: mix(a[3], b[3], t), dark: a[4] + (b[4] - a[4]) * t };
+  const dark = a[4] + (b[4] - a[4]) * t;
+  // Clouds make the sky grey, and more so when it rains or snows.
+  const grey = coverOf(weather) * (weather.falling === 'rain' ? 0.9 : 0.75);
+  return {
+    top: mix(mix(a[1], b[1], t), mix('#8793a6', '#12162a', dark), grey),
+    bottom: mix(mix(a[2], b[2], t), mix('#bcc4ce', '#262b42', dark), grey),
+    room: mix(a[3], b[3], t), dark, weather,
+  };
 }
 
 // How bright each light is, from 0 (off) to 1.
@@ -85,6 +95,7 @@ export function lightingAt(
   sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false, lights = lightsAt(sky),
 ): Lighting {
   const time = calm ? 0 : now;
+  const sun = 1 - 0.85 * coverOf(sky.weather);
   const gloom = gloomAt(sky, lights.ceiling > 0);
   const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
@@ -95,12 +106,12 @@ export function lightingAt(
       // A soft light goes with the hero, so that they stand out at night.
       { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: lights.ceiling ? 0 : 0.7 * sky.dark },
       // Daylight from the window, which matters when the room light is off.
-      { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) },
+      { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) * (0.6 + 0.4 * sun) },
     ],
     panes: PANES,
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
-      color: sky.dark > 0.5 ? 'rgba(120,150,255,.09)' : `rgba(255,226,150,${0.17 * (1 - sky.dark)})`,
+      color: sky.dark > 0.5 ? `rgba(120,150,255,${0.09 * sun})` : `rgba(255,226,150,${0.17 * (1 - sky.dark) * sun})`,
       points: [[x, 50], [x + 19, 50], [x + 1, 128], [x - 26, 128]] as [number, number][],
     })),
     glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
@@ -108,7 +119,7 @@ export function lightingAt(
       x: Math.round(WINDOW_X - 22 + (i * 37 + now / (260 + i * 23)) % 90),
       y: Math.round(50 + (i * 29 + now / (420 + i * 31)) % 80),
       w: 1, h: 1,
-      color: `rgba(255,236,190,${0.22 + 0.18 * Math.sin(now / 1100 + i)})`,
+      color: `rgba(255,236,190,${(0.22 + 0.18 * Math.sin(now / 1100 + i)) * sun})`,
     })),
   };
 }

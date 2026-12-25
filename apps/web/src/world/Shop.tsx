@@ -3,10 +3,10 @@ import {
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
+import { localWeather, turnWeatherOff, turnWeatherOn, useWeather } from '../weather';
 import { canvasPainter } from './canvas';
 
 const NOON = new Date(2026, 5, 1, 12); // previews show the view by day
-
 
 function Coins({ amount }: { amount: number }) {
   return (
@@ -53,6 +53,24 @@ function Item({ item }: { item: ShopItem }) {
   );
 }
 
+// Whether the view shows the weather where you are.
+function WeatherSwitch() {
+  const { saved, busy, problem } = useWeather();
+  const weather = localWeather();
+  return (
+    <div className="weather">
+      <button type="button" aria-pressed={saved !== null} disabled={busy && !saved} onClick={saved ? turnWeatherOff : turnWeatherOn}>
+        {saved ? 'Local weather: on' : busy ? 'Looking outside…' : 'Local weather: off'}
+      </button>
+      <span className="muted" role="status">
+        {problem || (!saved ? 'Shows the weather where you are. Your rough location (about 10 km) goes to Open-Meteo.'
+          : weather ? <>{weather.label}{weather.celsius !== null && `, ${Math.round(weather.celsius)} °C`} · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a></>
+          : 'The weather is not known right now.')}
+      </span>
+    </div>
+  );
+}
+
 // The coins and what they buy, below the room.
 export function Shop() {
   const { coins } = useData();
@@ -65,6 +83,7 @@ export function Shop() {
           <button key={kind} type="button" aria-pressed={kind === shown} onClick={() => setShown(kind)}>{label}</button>
         ))}
       </header>
+      {shown === 'outside' && <WeatherSwitch />}
       <ul>{SHOP.filter(i => i.kind === shown).map(i => <Item key={i.id} item={i} />)}</ul>
     </section>
   );

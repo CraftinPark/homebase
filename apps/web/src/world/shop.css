@@ -9,3 +9,7 @@
 .shop li canvas { width: 100%; image-rendering: pixelated; }
 .shop li button { min-height: 38px; padding: 4px 8px; display: flex; justify-content: center; align-items: center; }
 .shop li button:disabled { opacity: .45; cursor: not-allowed; }
+.weather { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 10px; }
+.weather button { min-height: 38px; padding: 4px 12px; }
+.weather span { flex: 1 1 240px; }
+.weather a { color: inherit; }

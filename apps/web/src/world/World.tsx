@@ -7,6 +7,7 @@ import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
 import { store } from '../store';
+import { localWeather } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
 import { Shop } from './Shop';
 
@@ -107,7 +108,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     hero.y = Math.round(hero.y * scale) / scale;
 
     const date = new Date();
-    const sky = skyAt(date);
+    const sky = skyAt(date, localWeather());
     const lights = lightsAt(sky, chosenLights());
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;

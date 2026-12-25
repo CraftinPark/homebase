@@ -48,27 +48,15 @@ export const NOTE: Art = {
   colors: { x: 'currentColor' },
 };
 
-// The open book of the title, as frames of a turning page.
+// The open book of the title.
 const BOOK_COLORS = { o: '#1a0f14', r: '#c9473f', R: '#8f2c2f', w: '#fff3d6', W: '#e2cfa6', l: '#b79f78', p: '#fffdf4' };
-const OPEN_BOOK = [
+const OPEN_BOOK_ROWS = [
   '........................', '........................', '...oooooooo..oooooooo...', '..owwwwwwwwoowwwwwwwwo..',
   '.oowllllllwWWwllllllwoo.', '.rowwwwwwwwWWwwwwwwwwor.', '.rowllllllwWWwllllllwor.', '.rowwwwwwwwWWwwwwwwwwor.',
   '.rowllllllwWWwllllllwor.', '.rowwwwwwwwWWwwwwwwwwor.', '.rowlllwwwwWWwllllwwwor.', '.rowwwwwwwwWWwwwwwwwwor.',
   '.roooooooowWWwoooooooor.', '.rrrrrrrrroWWorrrrrrrrr.', '..RRRRRRRRRooRRRRRRRRR..', '........................',
 ];
-// For each frame, how far the page's outer edge is from the middle, and how high it is lifted.
-const TURN: [number, number][] = [[8, 1], [5, 2], [1, 3], [-5, 2], [-8, 1]];
-export const TURNING_BOOK: Art[] = [
-  { rows: OPEN_BOOK, colors: BOOK_COLORS },
-  ...TURN.map(([reach, lift]) => {
-    const rows = OPEN_BOOK.map(row => [...row]);
-    for (let i = 0; i <= Math.abs(reach); i++) {
-      const x = reach > 0 ? 12 + i : 11 - i, up = Math.round(lift * i / Math.abs(reach));
-      for (let y = 3 - up; y <= 11 - up; y++) rows[y][x] = y === 3 - up || i === Math.abs(reach) ? 'o' : 'p';
-    }
-    return { rows: rows.map(row => row.join('')), colors: BOOK_COLORS };
-  }),
-];
+export const OPEN_BOOK: Art = { rows: OPEN_BOOK_ROWS, colors: BOOK_COLORS };
 
 // What stands at the end of each shelf. The frames alternate.
 export const SHELF_DECOR: Record<'candle' | 'plant' | 'cat', Art[]> = {

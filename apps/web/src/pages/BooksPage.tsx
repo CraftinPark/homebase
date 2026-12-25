@@ -1,8 +1,8 @@
 import {
-  BOOK_STATUS, SHELF_DECOR, TURNING_BOOK, chapterProgress, countRead, countReadThisYear, shelves, stars, today,
+  BOOK_STATUS, OPEN_BOOK, SHELF_DECOR, chapterProgress, countRead, countReadThisYear, shelves, stars, today,
   type Book, type BookStatus,
 } from '@homebase/core';
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Pixels } from '../Pixels';
 import { useData } from '../store';
 import { BookCover, BookSpine } from './BookCover';
@@ -20,14 +20,9 @@ function Title() {
   const { books } = useData();
   return (
     <header className="library-title">
-      <div className="icon">
-        <Pixels art={TURNING_BOOK} size={5} />
-        {[0, 1, 2, 3, 4].map(i => <i key={i} style={{ '--i': i } as CSSProperties} />)}
-      </div>
+      <Pixels art={OPEN_BOOK} size={5} />
       <div>
-        <h1 aria-label="Books">
-          {[...'BOOKS'].map((letter, i) => <span key={i} aria-hidden style={{ '--i': i } as CSSProperties}>{letter}</span>)}
-        </h1>
+        <h1>BOOKS</h1>
         <p>{countRead(books)} read · {countReadThisYear(books)} in {today().slice(0, 4)}</p>
       </div>
     </header>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -100,6 +100,35 @@ describe('health', () => {
     expect(d.goals[0].current).toBe(0);
     d = changeGoal(changeGoal(d, id, 1), id, 1);
     expect(goalProgress(d.goals[0])).toEqual({ done: true, percent: 100, text: '2 of 2 km · ✓ Done' });
+  });
+});
+
+describe('diet', () => {
+  const eat = (d: ReturnType<typeof emptyData>, date: string, name: string, kcal: number, protein = 0, carbs = 0, fat = 0) =>
+    saveFood(d, { date, name, kcal, protein, carbs, fat });
+  it('adds up a day, edits and deletes', () => {
+    let d = eat(emptyData(), '2026-12-25', 'Rice', 200, 4.2, 45, 0.4);
+    d = eat(d, '2026-12-25', 'Eggs', 0, 12, 1, 10); // calories from the macros
+    d = eat(d, '2026-12-24', 'Cake', 400);
+    const day = foodsOn(d.foods, '2026-12-25');
+    expect(totalOf(day)).toEqual({ kcal: 342, protein: 16.2, carbs: 46, fat: 10.4 });
+    d = saveFood(d, { ...day[0], kcal: 300 }, day[0].id);
+    expect(totalOf(foodsOn(d.foods, '2026-12-25')).kcal).toBe(442);
+    expect(deleteFood(d, day[1].id).foods.map(f => f.name)).toEqual(['Rice', 'Cake']);
+  });
+  it('averages only the tracked days of the week', () => {
+    let d = eat(emptyData(), '2026-12-21', 'A', 2000, 100);
+    d = eat(d, '2026-12-23', 'B', 1000, 50);
+    d = eat(d, '2026-12-20', 'Sunday before', 9000);
+    expect(dietWeek(d.foods, '2026-12-25')).toMatchObject({ tracked: 2, average: { kcal: 1500, protein: 75 } });
+  });
+  it('remembers the latest version of a food', () => {
+    const d = eat(eat(emptyData(), '2026-12-01', 'Rice', 200), '2026-12-02', 'rice', 250);
+    expect(knownFoods(d.foods).map(f => f.kcal)).toEqual([250]);
+  });
+  it('works out target calories and reads data saved before there was a diet', () => {
+    expect(setDietTarget(emptyData(), { kcal: 0, protein: 150, carbs: 200, fat: 60 }).dietTarget!.kcal).toBe(1940);
+    expect(upgrade({ books: [] })).toMatchObject({ foods: [], dietTarget: null });
   });
 });
 

@@ -115,6 +115,7 @@ export function WeightSection() {
 
   return (
     <section>
+      <h2>Weight</h2>
       <div className="row spread">
         <WeekSummary />
         <WeighIn />

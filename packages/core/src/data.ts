@@ -16,15 +16,20 @@ export interface Book {
 export interface Weight { date: string; kg: number }
 export interface Goal { id: string; name: string; target: number; unit: string; current: number }
 
+export interface Nutrition { kcal: number; protein: number; carbs: number; fat: number } // macros in grams
+export interface Food extends Nutrition { id: string; date: string; name: string }
+
 export interface Data {
   books: Book[];
   weights: Weight[]; // by date, oldest first
   weightGoal: number | null; // in kg
   unit: WeightUnit;
   goals: Goal[];
+  foods: Food[]; // in the order they were added
+  dietTarget: Nutrition | null; // for each day
 }
 
-export const emptyData = (): Data => ({ books: [], weights: [], weightGoal: null, unit: 'kg', goals: [] });
+export const emptyData = (): Data => ({ books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null });
 
 // Fills in what data saved by an older version doesn't have yet.
 export function upgrade(saved: Partial<Data>): Data {

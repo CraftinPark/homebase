@@ -3,6 +3,7 @@ export * from './store';
 export * from './books';
 export * from './library';
 export * from './health';
+export * from './diet';
 export * from './pages';
 export * from './room/world';
 export * from './room/walker';

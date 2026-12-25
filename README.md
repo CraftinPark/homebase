@@ -4,7 +4,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and one
 
 - **Books** (the bookshelves): books you have read, are reading or want to read. Rate them, tick off
   their chapters, and take notes on both. The shelves fill up as you finish books.
-- **Health** (the wall chart): weigh in, your weekly average weight as a graph, and fitness goals. The chart on the
+- **Health** (the wall chart): what you ate, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph, and fitness goals. The chart on the
   wall shows the real averages.
 - **Data** (the computer): save and restore backups.
 

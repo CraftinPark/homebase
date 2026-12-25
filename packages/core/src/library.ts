@@ -123,30 +123,3 @@ export function roomBooks(books: Book[]): RoomBooks {
   }
   return room;
 }
-
-const PLANT: Art = {
-  rows: ['.l.l.', 'lLlLl', '.LLL.', '.ttt.', '.tTt.'],
-  colors: { l: '#7fb069', L: '#4e8a4a', t: '#d07a4e', T: '#97502f' },
-};
-const CANDLE: Art = {
-  rows: ['.y.', '.o.', '.w.', '.w.', 'ggg'],
-  colors: { y: '#fff0a8', o: '#ff9d3c', w: '#f6ead0', g: '#d9a441' },
-};
-const GLOBE: Art = {
-  rows: ['.bb.', 'bggb', 'bbgb', '.bb.', '.ss.'],
-  colors: { b: '#5aa0d8', g: '#7fb069', s: '#d9a441' },
-};
-
-// One small thing, lower than the books, near the end of each row of the room's bookcase. It keeps its place, x from
-// the left end of the row, until the books reach it.
-export const SHELF_THINGS: { x: number; art: Art }[][] = [
-  [{ x: 34, art: PLANT }],
-  [{ x: 36, art: CANDLE }],
-  [{ x: 35, art: GLOBE }],
-];
-
-export function shelfThings(row: number, books: TinyBook[]) {
-  if (books.length === ROW_BOOKS) return [];
-  const last = books[books.length - 1];
-  return SHELF_THINGS[row].filter(t => !last || t.x > last.x + last.w);
-}

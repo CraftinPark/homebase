@@ -1,20 +1,20 @@
 import { PAGES, type Page } from '@homebase/core';
-import { useSyncExternalStore, type ComponentType } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { currentPage, onPageChange, pageHref } from './navigation';
 import { BooksPage } from './pages/BooksPage';
 import { HealthPage } from './pages/HealthPage';
-import { RoomPage } from './room/RoomPage';
-import { currentPage, pageHref } from './navigation';
+import { World } from './world/World';
 
-const VIEWS: Record<Page, ComponentType> = { home: RoomPage, books: BooksPage, health: HealthPage };
-
-function onHashChange(listener: () => void) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
+const PANELS: Partial<Record<Page, () => React.JSX.Element>> = { books: BooksPage, health: HealthPage };
 
 export function App() {
-  const page = useSyncExternalStore(onHashChange, currentPage);
-  const View = VIEWS[page];
+  const page = useSyncExternalStore(onPageChange, currentPage);
+  // Keep the last panel's content while it slides away.
+  const [panel, setPanel] = useState(page);
+  const open = page in PANELS;
+  if (open && panel !== page) setPanel(page);
+  const Panel = PANELS[panel];
+
   return (
     <>
       <nav aria-label="Pages">
@@ -22,7 +22,10 @@ export function App() {
           <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
         ))}
       </nav>
-      <main key={page}><View /></main>
+      <div className="stage">
+        <World />
+        <main key={panel} className={open ? 'panel open' : 'panel'} inert={!open}>{Panel && <Panel />}</main>
+      </div>
     </>
   );
 }

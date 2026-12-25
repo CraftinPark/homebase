@@ -1,5 +1,5 @@
 import { mix, type Sky } from './light';
-import type { Dir, ThingName } from './map';
+import type { Dir, ThingName } from './world';
 
 export type Sprite = readonly string[];
 export type Rect = (color: string, x: number, y: number, w: number, h: number) => void;
@@ -12,39 +12,51 @@ export interface Painter {
 
 // Pixel art as text: one letter is one pixel, '.' is transparent.
 export const COLORS: Record<string, string> = {
-  o: '#1d1830', h: '#5a2f2a', H: '#b0623c', s: '#f6cba4', S: '#d99a78', e: '#2456b8',
-  r: '#e03c48', R: '#a3202f', j: '#2f4b8f', J: '#5478cc', g: '#f2c14e', w: '#f4efe6',
-  b: '#6b4226', p: '#454070', n: '#8a5530',
+  o: '#121117', h: '#211d25', H: '#3d3742', s: '#f1caa7', S: '#d3a07f', e: '#2a1c1c', m: '#bd7a68',
+  k: '#2d2f3a', K: '#474a58', d: '#1f2029', p: '#24252f', w: '#ece9e3',
 };
 
-const HAIR = [
-  '....o....o......', '...oho..oho.o...', '..ohhhoohhhoho..', '..ohHhhhHhhhho..',
-  '.ohhHHhhHHhhhho.', '.ohHHhhHHhhhhho.', '.ohhhhHhhhhhhho.',
+// The hero: black sweater and trousers, and neat, medium long hair with a middle part.
+const FRONT = [
+  '.....oooooo.....', '....ohhhhhho....', '...ohhHhhHhho...', '..ohhHhhhhHhho..',
+  '..ohHhhsshhHho..', '..ohhhsssshhho..', '..ohhsssssshho..', '..ohhsesseshho..',
+  '..ohssssssssho..', '...osssmmssso...', '....osssssso....', '.....oSSSSo.....',
+  '...okkKssKkko...', '..okkkkKKkkkko..', '..okkkkkkkkkko..', '..okdkkkkkkdko..',
+  '..okdkkkkkkdko..', '..okdkKkkKkdko..', '..okdkkkkkkdko..', '..osokkkkkkoso..', '....oddddddo....',
 ];
-const FRONT = [...HAIR,
-  '..ohhshhshhhho..', '..ohsshsssshho..', '..ohsessssesho..', '..oSsessssesSo..', '...osssssssso...',
-  '...orrrrrrrro...', '..orRrrrrrrRro..', '.ojJjRrrrrRjJjo.', '.ojojgwwwwgjojo.', '.ojojgwwwwgjojo.',
-  '.osojjgwwgjjoso.', '..oobbbggbbboo..', '...opppoopppo...',
-];
-const BACK = [...HAIR,
-  '..ohhhhhhhhhho..', '..ohhHhhhhHhho..', '..ohhhhhhhhhho..', '..oohhhhhhhhoo..', '...oohohhohoo...',
-  '...orrrrrrrro...', '..orRrrrrrrRro..', '.ojJjjrrRjjjJjo.', '.ojojjrrRjjjojo.', '.ojojjrRRjjjojo.',
-  '.osojjrrjjjjoso.', '..oobbbrbbbboo..', '...opppoopppo...',
+const BACK = [
+  '.....oooooo.....', '....ohhhhhho....', '...ohhHhhHhho...', '..ohhHhhhhHhho..',
+  '..ohHhhhhhhHho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhHhhHhhho..',
+  '..ohhhhhhhhhho..', '...ohhhhhhhho...', '....ohhhhhho....', '.....oSSSSo.....',
+  '...okkKKKKkko...', '..okkkkkkkkkko..', '..okkkkkkkkkko..', '..okdkkkkkkdko..',
+  '..okdkkkkkkdko..', '..okdkkkkkkdko..', '..okdkkkkkkdko..', '..osokkkkkkoso..', '....oddddddo....',
 ];
 const SIDE = [
-  '...o...o........', '..oho.oho.o.....', '..ohhohhhoho....', '.oohhHhhhhhho...',
-  'ohhhHHhhHhhhho..', '.ohHHhhHHhhhhho.', '..ohhhhhhhhhho..',
-  '.ohhhhhhshhsho..', '..ohhhhhsssso...', '..ohhhsssseso...', '..oohhsssseso...', '...oohssssso....',
-  '...orrrrrrro....', '...orRrrrrRo....', '....ojjrrjo.....', '....ojJJjgo.....', '....ojJJjgo.....',
-  '....ojssjgo.....', '....obbbbgo.....', '....opppppo.....',
+  '.....oooooo.....', '....ohhhhhho....', '...ohhhHHhhho...', '...ohhHhhhhho...',
+  '...ohhhhhhsho...', '...ohhhhhssso...', '...ohhhhhssso...', '...ohhhhsseso...',
+  '...ohhhsssssso..', '....ohhsssmso...', '....ohSssssso...', '.....oSSSo......',
+  '....okkKKko.....', '...okkkkkkko....', '...okkddkkko....', '...okkdkdkko....',
+  '...okkdkdkko....', '...okkdKdkko....', '...okkdkdkko....', '...okkdsdkko....', '....odddddo.....',
 ];
 
-const STAND = ['...opppoopppo...', '...onnnoonnno...', '...onnnoonnno...', '...oooo..oooo...'];
-const STEP_L = ['...opppoopppo...', '...onnnoonnno...', '...oooo.onnno...', '........ooooo...'];
+const STAND = [
+  '....oppppppo....', '....oppooppo....', '....oppooppo....', '....oppooppo....',
+  '....oppooppo....', '....owwoowwo....', '....oooooooo....',
+];
+const STEP_L = [
+  '....oppppppo....', '....oppooppo....', '....oppooppo....', '....owwooppo....',
+  '....oooooppo....', '.......oowwo....', '.......ooooo....',
+];
 const mirror = (rows: Sprite) => rows.map(row => [...row].reverse().join(''));
 const STEP_R = mirror(STEP_L);
-const SIDE_STAND = ['....opppppo.....', '....onnnno......', '....onnnnno.....', '....ooooooo.....'];
-const SIDE_STEP = ['...oppoopppo....', '..onno..onnno...', '..onno..onnnno..', '..oooo..oooooo..'];
+const SIDE_STAND = [
+  '....opppppo.....', '....opppppo.....', '.....opppo......', '.....opppo......',
+  '.....opppo......', '.....owwwwo.....', '.....oooooo.....',
+];
+const SIDE_STEP = [
+  '....opppppo.....', '....opppppo.....', '...oppoppo......', '...oppo.oppo....',
+  '..oppo...oppo...', '..owwo...owwwo..', '..oooo...ooooo..',
+];
 
 // Four frames per direction: stand, step, stand, other step.
 const frames = (top: Sprite, a: Sprite, b: Sprite, c: Sprite): Sprite[] => {
@@ -59,35 +71,20 @@ const HERO: Record<Dir, Sprite[]> = {
   right,
   left: right.map(mirror),
 };
-const EYES: Record<Dir, number[]> = { down: [5, 10], right: [10], left: [5], up: [] };
-const LEGS = 19; // rows from here down stay put while the hero breathes
+const EYES: Record<Dir, number[]> = { down: [6, 9], right: [10], left: [5], up: [] };
+const EYE_ROW = 7;
+const LEGS = FRONT.length; // rows from here down stay put while the hero breathes
+export const HERO_ABOVE_TILE = FRONT.length + STAND.length - 15; // how far the hero sticks out above their tile
 
-// The scarf's loose end, waving behind the hero.
-function scarf(r: Rect, dir: Dir, x: number, y: number, now: number, moving: boolean) {
-  const len = moving ? 9 : 6;
-  for (let i = 0; i < len; i++) {
-    const wave = Math.round(Math.sin(now / (moving ? 90 : 420) - i * 0.7) * i / 5);
-    const color = i % 4 === 3 ? COLORS.R : COLORS.r;
-    if (dir === 'left' || dir === 'right') {
-      const drop = moving ? Math.floor(i / 4) : Math.floor(i * 0.9);
-      r(color, dir === 'right' ? x + 3 - i : x + 12 + i, y + 12 + drop + wave, 1, 3);
-    } else if (dir === 'down') r(color, x + 13 + wave, y + 13 + i, 2, 1);
-    else r(color, x + 6 + wave, y + 13 + i, 3, 1);
-  }
-}
-
-// Draws the 16x24 hero with its top left pixel at (x, y).
+// Draws the hero with its top left pixel at (x, y).
 export function paintHero(p: Painter, { dir, x, y, frame, moving, now, calm }: {
   dir: Dir; x: number; y: number; frame: number; moving: boolean; now: number; calm: boolean;
 }) {
   const image = HERO[dir][frame];
-  const breath = !moving && !calm && now % 1600 > 800 ? 1 : 0;
-  const time = calm ? 0 : now;
-  if (dir !== 'up') scarf(p.rect, dir, x, y + breath, time, moving);
+  const breath = !moving && !calm && now % 2400 > 1200 ? 1 : 0;
   p.sprite(image, x, y, LEGS, image.length);
   p.sprite(image, x, y + breath, 0, LEGS);
-  if (dir === 'up') scarf(p.rect, dir, x, y + breath, time, moving);
-  if (!calm && now % 3700 < 130) for (const ex of EYES[dir]) p.rect(COLORS.S, x + ex, y + breath + 9, 1, 2);
+  if (!calm && now % 3700 < 130) for (const ex of EYES[dir]) p.rect(COLORS.S, x + ex, y + breath + EYE_ROW, 1, 1);
 }
 
 // 3x5 clock digits, row by row.
@@ -100,8 +97,9 @@ const BOOK_COLORS = ['#d9694f', '#e8b04a', '#5a9fd4', '#7fb069', '#a77bca', '#e6
 export const SHELF_BOOKS = 39;
 
 // Each painter draws at (x, y), the top left pixel of the furniture's floor tiles.
-export const furniture: Record<ThingName, (r: Rect, x: number, y: number, booksRead: number) => void> = {
-  shelf(r, x, y, booksRead) {
+interface Extra { books: number; now: number } // books left for this shelf and those after it
+export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
+  shelf(r, x, y, { books }) {
     r('#5b3622', x, y - 26, 48, 40);
     r('#7a4a2b', x + 1, y - 25, 46, 38);
     for (let row = 0; row < 3; row++) {
@@ -109,7 +107,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, booksR
       r('#3a2218', x + 3, top, 42, 10);
       for (let i = 0; i < 13; i++) {
         const n = row * 13 + i;
-        if (n >= booksRead) break;
+        if (n >= books) break;
         const height = 7 + (n * 5) % 3;
         r(BOOK_COLORS[(n * 7 + row) % 6], x + 4 + i * 3, top + 10 - height, 2, height);
       }
@@ -159,12 +157,86 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, booksR
     r('#2b2440', x + 5, y + 4, 6, 3);
     r('#7fe08a', x + 6, y + 5, 4, 1);
   },
-  dumbbell(r, x, y) {
-    r('#8d8d99', x + 4, y + 8, 8, 2);
-    r('#2b2440', x + 1, y + 5, 4, 8);
-    r('#2b2440', x + 11, y + 5, 4, 8);
-    r('#55507a', x + 2, y + 5, 1, 8);
-    r('#55507a', x + 12, y + 5, 1, 8);
+  fireplace(r, x, y, { now }) {
+    r('#6b5a58', x + 4, y - 48, 40, 34);
+    r('#7d6a66', x + 6, y - 48, 36, 32);
+    r('#94603a', x + 1, y - 18, 46, 4);
+    r('#b57a4c', x + 1, y - 18, 46, 1);
+    r('#6b5a58', x + 3, y - 14, 42, 27);
+    for (let i = 0; i < 6; i++) r('#84716c', x + 4 + (i % 2) * 35, y - 12 + i * 4, 5, 3);
+    r('#17101a', x + 11, y - 9, 26, 22);
+    r('#5b3622', x + 14, y + 9, 20, 3);
+    for (let i = 0; i < 8; i++) {
+      const height = 7 + Math.round(4 * Math.sin(now / 130 + i * 2.1) + 3 * Math.sin(i * 0.9));
+      r('#e8622c', x + 15 + i * 2, y + 9 - height, 2, height);
+      r('#ffc14e', x + 15 + i * 2, y + 9 - Math.floor(height / 2), 2, Math.floor(height / 2));
+    }
+    r('#e6dcc8', x + 8, y - 23, 3, 5);
+    r('#ffc14e', x + 9, y - 25, 1, 2);
+    r('#5a9fd4', x + 34, y - 24, 5, 6);
+  },
+  armchair(r, x, y) {
+    r('#5c2f2a', x + 1, y - 13, 30, 28);
+    r('#9c4f42', x + 3, y - 12, 26, 15);
+    r('#b2604f', x + 5, y - 10, 22, 11);
+    r('#c4705c', x + 6, y + 2, 20, 7);
+    r('#9c4f42', x + 1, y - 2, 6, 15);
+    r('#9c4f42', x + 25, y - 2, 6, 15);
+    r('#b2604f', x + 1, y - 2, 6, 2);
+    r('#b2604f', x + 25, y - 2, 6, 2);
+  },
+  sidetable(r, x, y) {
+    r('#5b3622', x + 6, y + 3, 4, 10);
+    r('#7a4a2b', x + 1, y, 14, 4);
+    r('#94603a', x + 1, y, 14, 1);
+    r('#2b2440', x + 7, y - 6, 2, 6);
+    r('#e8b04a', x + 3, y - 12, 10, 6);
+    r('#fff2c0', x + 3, y - 7, 10, 1);
+  },
+  rack(r, x, y) {
+    r('#23262f', x + 2, y - 6, 3, 20);
+    r('#23262f', x + 43, y - 6, 3, 20);
+    for (const [row, size] of [[-2, 5], [7, 7]]) {
+      r('#3b404d', x + 2, y + row + 3, 44, 2);
+      for (let i = 0; i < 4; i++) {
+        const dx = x + 6 + i * 10;
+        r('#a9afbd', dx + 2, y + row, 4, 2);
+        r('#16181f', dx, y + row + 1 - Math.floor(size / 2), 3, size);
+        r('#16181f', dx + 5, y + row + 1 - Math.floor(size / 2), 3, size);
+        r('#4b5160', dx, y + row + 1 - Math.floor(size / 2), 1, size);
+      }
+    }
+  },
+  treadmill(r, x, y, { now }) {
+    r('#1b1d25', x + 3, y + 2, 26, 28);
+    r('#343843', x + 6, y + 2, 20, 26);
+    for (let i = 0; i < 4; i++) r('#424754', x + 6, y + 3 + (i * 6 + Math.floor(now / 160)) % 24, 20, 1);
+    r('#a9afbd', x + 3, y - 12, 2, 22);
+    r('#a9afbd', x + 27, y - 12, 2, 22);
+    r('#1b1d25', x + 3, y - 18, 26, 9);
+    r('#2f8f9c', x + 8, y - 16, 16, 5);
+    r('#a8f5ff', x + 10, y - 14, 5, 1);
+    r('#e2574f', x + 19, y - 14, 3, 1);
+  },
+  bench(r, x, y) {
+    r('#a9afbd', x + 3, y - 10, 2, 24);
+    r('#a9afbd', x + 27, y - 10, 2, 24);
+    r('#1b1d25', x + 11, y + 26, 10, 4);
+    r('#8c2f35', x + 10, y - 2, 12, 28);
+    r('#b8434a', x + 11, y - 2, 10, 26);
+    r('#d8dce6', x - 3, y - 8, 38, 2);
+    r('#16181f', x - 2, y - 14, 4, 14);
+    r('#16181f', x + 30, y - 14, 4, 14);
+    r('#e2574f', x - 2, y - 9, 4, 4);
+    r('#e2574f', x + 30, y - 9, 4, 4);
+  },
+  kettlebells(r, x, y) {
+    for (const [dx, color] of [[0, '#d9694f'], [8, '#3f9c8f']] as const) {
+      r('#16181f', x + dx + 1, y + 3, 6, 5);
+      r('#5b6270', x + dx + 3, y + 5, 2, 2);
+      r('#16181f', x + dx, y + 7, 8, 7);
+      r(color, x + dx + 2, y + 9, 4, 2);
+    }
   },
   plant(r, x, y) {
     r('#4e8a4a', x + 2, y - 9, 12, 12);
@@ -210,10 +282,33 @@ export const decor = {
       r('#6ff2d0', x + 12, y + 6, 1, 1);
     }
   },
-  rug(r: Rect, x: number, y: number) {
-    r('#a8503f', x, y, 96, 48);
-    r('#e8b04a', x + 3, y + 3, 90, 42);
-    r('#c4604c', x + 5, y + 5, 86, 38);
-    r('#e8b04a', x + 44, y + 20, 8, 8);
+  rug(r: Rect, x: number, y: number, color: string, trim: string, w: number) {
+    r(mix(color, '#000000', 0.2), x, y, w, 48);
+    r(trim, x + 3, y + 3, w - 6, 42);
+    r(color, x + 5, y + 5, w - 10, 38);
+    r(trim, x + 9, y + 9, w - 18, 1);
+    r(trim, x + 9, y + 38, w - 18, 1);
+  },
+  picture(r: Rect, x: number, y: number) {
+    r('#3a2218', x, y, 22, 17);
+    r('#f0c9a0', x + 2, y + 2, 18, 13);
+    r('#e2574f', x + 12, y + 4, 4, 4);
+    r('#5a6fb5', x + 2, y + 9, 18, 6);
+    r('#435699', x + 5, y + 7, 6, 8);
+  },
+  mirror(r: Rect, x: number, y: number) {
+    r('#d8dce6', x, y, 72, 32);
+    r('#a9c4d6', x + 1, y + 1, 70, 30);
+    for (let i = 0; i < 30; i++) {
+      r('#c4dae8', x + 38 - i, y + 1 + i, 9, 1);
+      r('#c4dae8', x + 51 - i, y + 1 + i, 3, 1);
+    }
+    r('#d8dce6', x + 35, y, 1, 32);
+  },
+  mat(r: Rect, x: number, y: number) {
+    r('#2d7f86', x, y + 4, 64, 24);
+    r('#3b9aa0', x + 1, y + 4, 62, 22);
+    r('#63b8bb', x + 4, y + 7, 56, 1);
+    r('#63b8bb', x + 4, y + 22, 56, 1);
   },
 };

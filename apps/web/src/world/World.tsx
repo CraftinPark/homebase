@@ -1,0 +1,146 @@
+import {
+  OUTSIDE, TILE, Walker, countRead, lightingAt, paintWorld, skyAt, type Dir,
+} from '@homebase/core';
+import { useEffect, useRef, useState } from 'react';
+import { currentPage, onPageChange, replacePage } from '../navigation';
+import { store } from '../store';
+import { canvasLighting, canvasPainter } from './canvas';
+
+const VIEW = 180; // about how many art pixels fit across the smaller side of the window
+const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
+const KEYS: Record<string, Dir> = {
+  arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+  arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
+};
+
+const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
+
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void) {
+  const g = canvas.getContext('2d')!;
+  const painter = canvasPainter(g);
+  const drawLight = canvasLighting();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const walker = new Walker(currentPage());
+  let pointer: { id: number; x: number; y: number; since: number; steering: boolean } | null = null;
+  let scale = 1, left = 0, top = 0; // device pixels per art pixel, and the world position of the canvas's corner
+  let frameId = 0;
+
+  // Checked every frame, because the canvas also changes while the panel slides.
+  function fit() {
+    const dpr = window.devicePixelRatio || 1;
+    const width = Math.round(box.clientWidth * dpr), height = Math.round(box.clientHeight * dpr);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    // Whole device pixels per art pixel keep the art sharp. The panel must not change the scale, so use the window.
+    scale = Math.max(1, Math.floor(Math.min(window.innerWidth, window.innerHeight) / VIEW * dpr));
+  }
+
+  function toWorld(x: number, y: number) {
+    const b = canvas.getBoundingClientRect();
+    return {
+      x: ((x - b.left) / b.width * canvas.width + left) / scale,
+      y: ((y - b.top) / b.height * canvas.height + top) / scale,
+    };
+  }
+
+  function loop(now: number) {
+    fit();
+    const before = walker.view(now);
+    if (pointer && now - pointer.since > HOLD_MS) {
+      pointer.steering = true;
+      const p = toWorld(pointer.x, pointer.y);
+      walker.steer(p.x - before.x - TILE / 2, p.y - before.y - TILE / 2);
+    }
+    walker.update(now);
+    if (walker.page !== currentPage()) replacePage(walker.page);
+
+    const hero = walker.view(now);
+    if (hero.moving) onWalk();
+    // The hero stays in the middle, on whole device pixels, and the world moves around them.
+    hero.x = Math.round(hero.x * scale) / scale;
+    hero.y = Math.round(hero.y * scale) / scale;
+    left = Math.round((hero.x + TILE / 2) * scale) - Math.floor(canvas.width / 2);
+    top = Math.round(hero.y * scale) - Math.floor(canvas.height / 2);
+
+    const date = new Date();
+    const sky = skyAt(date);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = OUTSIDE;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.setTransform(scale, 0, 0, scale, -left, -top);
+    g.imageSmoothingEnabled = false;
+    paintWorld(painter, { hero, sky, date, booksRead: countRead(store.get().books), now, calm });
+    drawLight(g, lightingAt(sky, hero, now, calm));
+    frameId = requestAnimationFrame(loop);
+  }
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  canvas.addEventListener('pointerdown', e => {
+    if (pointer || e.button !== 0) return;
+    (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false };
+  }, { signal });
+  window.addEventListener('pointermove', e => {
+    if (pointer?.id !== e.pointerId) return;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+  }, { signal });
+  window.addEventListener('pointerup', e => {
+    if (pointer?.id !== e.pointerId) return;
+    if (pointer.steering) {
+      walker.letGo();
+    } else {
+      const p = toWorld(e.clientX, e.clientY);
+      walker.tapTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+    }
+    pointer = null;
+  }, { signal });
+  function letGo() {
+    pointer = null;
+    walker.letGo();
+  }
+  window.addEventListener('pointercancel', letGo, { signal });
+  window.addEventListener('blur', letGo, { signal });
+
+  window.addEventListener('keydown', e => {
+    const dir = KEYS[e.key.toLowerCase()];
+    if (!dir || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    if (!e.repeat) walker.press(dir);
+  }, { signal });
+  window.addEventListener('keyup', e => {
+    const dir = KEYS[e.key.toLowerCase()];
+    if (dir) walker.release(dir);
+  }, { signal });
+
+  // A link or the Back button: walk to that room.
+  const stopListening = onPageChange(() => {
+    const page = currentPage();
+    if (page === walker.page) return;
+    if (calm) walker.place(page);
+    else walker.goTo(page);
+  });
+
+  frameId = requestAnimationFrame(loop);
+  return () => {
+    cancelAnimationFrame(frameId);
+    listeners.abort();
+    stopListening();
+  };
+}
+
+export function World() {
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [walked, setWalked] = useState(false);
+  useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true)), []);
+
+  return (
+    <div className="world" ref={box}>
+      <canvas ref={canvas} role="img"
+        aria-label="Your home. The library with Books is on the left, and the gym with Health is on the right." />
+      {!walked && <p>← Library · Gym →<br />Walk with the arrow keys, or click or hold where you want to go</p>}
+    </div>
+  );
+}

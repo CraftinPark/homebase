@@ -1,21 +1,50 @@
 import type { Page } from '../pages';
-import { DIRS, TILE, dirTo, findPath, thingAt, walkable, type Dir, type Thing } from './map';
+import { DIRS, ROOMS, TILE, dirTo, findPath, roomAt, thingAt, walkable, type Dir, type Thing } from './world';
 
-const STEP_MS = 170;
+const STEP_MS = 150;
 
-// The hero as painted at one moment: x and y are the top left pixel of their tile.
+// The hero at one moment: x and y are the top left of their tile, in art pixels but not rounded.
 export interface HeroView { x: number; y: number; dir: Dir; frame: number; moving: boolean }
 
-// Moves the hero. Each app turns its own input (keys, taps, gestures) into tapTile, press and release.
+// Moves the hero. Each app turns its own input (keys, taps, gestures) into these calls.
 export class Walker {
-  col = 7;
-  row = 7;
+  col = 0;
+  row = 0;
   dir: Dir = 'down';
+  private room: Page = 'home';
+  private heading: Page | null = null; // the room goTo is walking to
   private path: Dir[] = [];
   private target: Thing | null = null;
   private held: Dir[] = [];
+  private steering: Dir[] = [];
   private stepStart: number | null = null;
   private steps = 0;
+
+  constructor(page: Page = 'home') {
+    this.place(page);
+  }
+
+  // The page to show: the room the hero is in, or is being sent to.
+  get page(): Page {
+    return this.heading ?? this.room;
+  }
+
+  // Put the hero in a room at once.
+  place(page: Page) {
+    this.forget();
+    [this.col, this.row] = ROOMS.find(r => r.page === page)!.spot;
+    this.room = page;
+    this.dir = 'down';
+    this.stepStart = null;
+  }
+
+  // Walk to a room.
+  goTo(page: Page) {
+    const [c, r] = ROOMS.find(room => room.page === page)!.spot;
+    this.forget();
+    this.path = findPath(this.col, this.row, (pc, pr) => pc === c && pr === r) ?? [];
+    this.heading = page;
+  }
 
   // Walk to a tile, or up to the furniture on it.
   tapTile(c: number, r: number) {
@@ -23,73 +52,88 @@ export class Walker {
     const path = findPath(this.col, this.row,
       thing ? (pc, pr) => dirTo(pc, pr, thing) !== undefined : (pc, pr) => pc === c && pr === r);
     if (!path) return;
+    this.forget();
     this.path = path;
     this.target = thing ?? null;
   }
 
+  // A direction key.
   press(dir: Dir) {
-    this.path = [];
-    this.target = null;
-    if (!this.held.includes(dir)) this.held.push(dir);
+    const held = this.held.filter(d => d !== dir);
+    this.forget();
+    this.held = [...held, dir];
   }
 
   release(dir: Dir) {
     this.held = this.held.filter(d => d !== dir);
   }
 
-  // Forget all input, such as when the app loses focus or the page is left.
-  stop() {
+  // Keep walking towards a point this far from the hero, such as a finger held on the screen.
+  steer(dx: number, dy: number) {
+    this.forget();
+    if (Math.hypot(dx, dy) < TILE * 0.6) return;
+    const x: Dir = dx < 0 ? 'left' : 'right', y: Dir = dy < 0 ? 'up' : 'down';
+    this.steering = Math.abs(dx) > Math.abs(dy) ? [x] : [y];
+    // Slide along furniture and walls when the point is clearly to that side too.
+    if (Math.min(Math.abs(dx), Math.abs(dy)) > TILE) this.steering.push(this.steering[0] === x ? y : x);
+  }
+
+  // Let go of all keys and of steering; a walk that was started goes on.
+  letGo() {
     this.held = [];
-    this.path = [];
-    this.target = null;
-    this.stepStart = null;
+    this.steering = [];
   }
 
-  // The page of the furniture the hero is standing in front of.
-  facing(): Page | null {
-    if (this.stepStart !== null) return null;
-    const [dx, dy] = DIRS[this.dir];
-    return thingAt(this.col + dx, this.row + dy)?.opens ?? null;
-  }
-
-  // Call once per frame. Returns a page to open when the hero arrives at tapped furniture.
-  update(now: number): Page | null {
+  // Call once per frame.
+  update(now: number) {
     if (this.stepStart !== null) {
-      if (now - this.stepStart < STEP_MS) return null;
+      if (now - this.stepStart < STEP_MS) return;
       // Carry the leftover time into the next step, so that walking is smooth.
       now = Math.max(this.stepStart + STEP_MS, now - 34);
       this.stepStart = null;
     }
-    const next = this.held[this.held.length - 1] ?? this.path.shift();
+    const next = this.held[this.held.length - 1]
+      ?? this.steering.find(d => this.isFree(d)) ?? this.steering[0]
+      ?? this.path.shift();
     if (next) {
       this.step(next, now);
-    } else if (this.target) {
-      const thing = this.target;
+    } else {
+      if (this.target) this.dir = dirTo(this.col, this.row, this.target) ?? this.dir;
       this.target = null;
-      this.dir = dirTo(this.col, this.row, thing) ?? this.dir;
-      return thing.opens ?? null;
+      this.heading = null;
     }
-    return null;
   }
 
   view(now: number): HeroView {
     const t = this.stepStart === null ? 1 : Math.min(1, Math.max(0, (now - this.stepStart) / STEP_MS));
     const [dx, dy] = DIRS[this.dir];
     return {
-      x: Math.round((this.col - dx * (1 - t)) * TILE),
-      y: Math.round((this.row - dy * (1 - t)) * TILE),
+      x: (this.col - dx * (1 - t)) * TILE,
+      y: (this.row - dy * (1 - t)) * TILE,
       dir: this.dir,
       frame: t < 0.6 ? 1 + 2 * (this.steps % 2) : 0,
       moving: this.stepStart !== null,
     };
   }
 
+  private forget() {
+    this.held = [];
+    this.steering = [];
+    this.path = [];
+    this.target = null;
+    this.heading = null;
+  }
+
+  private isFree(dir: Dir) {
+    return walkable(this.col + DIRS[dir][0], this.row + DIRS[dir][1]);
+  }
+
   private step(dir: Dir, now: number) {
     this.dir = dir;
-    const [dx, dy] = DIRS[dir];
-    if (!walkable(this.col + dx, this.row + dy)) return;
-    this.col += dx;
-    this.row += dy;
+    if (!this.isFree(dir)) return;
+    this.col += DIRS[dir][0];
+    this.row += DIRS[dir][1];
+    this.room = roomAt(this.col)?.page ?? this.room; // a doorway still belongs to the room you left
     this.stepStart = now;
     this.steps++;
   }

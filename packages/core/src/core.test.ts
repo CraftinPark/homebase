@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Walker, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
-  setWeightGoal, shelves, skyAt, thingAt, walkable, weightSummary,
+  ROOMS, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
 } from './index';
 
 const book = { title: 'Dune', author: 'Frank Herbert', status: 'read' as const, finished: '2026-11-02', rating: 5 };
@@ -64,31 +64,62 @@ describe('health', () => {
   });
 });
 
-describe('room', () => {
-  function walk(w: Walker) {
-    for (let now = 0; now < 10_000; now += 16) {
-      const page = w.update(now);
-      if (page) return page;
+describe('world', () => {
+  // Runs the walker for this long and lists the pages it showed on the way.
+  let now = 0;
+  function walk(w: Walker, ms = 10_000) {
+    const pages = [w.page];
+    for (const end = now + ms; now < end; now += 16) {
+      w.update(now);
+      if (w.page !== pages[pages.length - 1]) pages.push(w.page);
     }
-    return null;
+    return pages;
   }
-  it('walks to tapped furniture and opens its page', () => {
+  it('walks through the doors into other rooms', () => {
     const w = new Walker();
-    w.tapTile(2, 2); // the upper part of the bookshelf
-    expect(walk(w)).toBe('books');
-    expect(w.facing()).toBe('books');
-    w.tapTile(1, 8);
-    expect(walk(w)).toBe('health');
+    w.press('left');
+    expect(walk(w)).toEqual(['home', 'books']);
+    expect(w.col).toBe(5); // stopped by the side table
+    w.release('left');
+    w.press('right');
+    expect(walk(w, 15_000)).toEqual(['books', 'home', 'health']);
   });
-  it('never walks through furniture or walls', () => {
+  it('shows the room it is sent to at once, not those on the way', () => {
+    const w = new Walker('books');
+    w.goTo('health');
+    expect(walk(w)).toEqual(['health']);
+    expect([w.col, w.row]).toEqual(ROOMS.find(r => r.page === 'health')!.spot);
+  });
+  it('shows the room it is in when the walk is interrupted', () => {
+    const w = new Walker('books');
+    w.goTo('health');
+    walk(w, 300);
+    w.press('down');
+    expect(w.page).toBe('books');
+  });
+  it('walks up to tapped furniture', () => {
     const w = new Walker();
-    for (const dir of ['up', 'left', 'down', 'right'] as const) {
-      w.press(dir);
-      walk(w);
-      w.release(dir);
-      expect(walkable(w.col, w.row)).toBe(true);
+    const bed = THINGS.find(t => t.name === 'bed')!;
+    w.tapTile(bed.col, bed.row);
+    walk(w);
+    expect(dirTo(w.col, w.row, bed)).toBeDefined();
+  });
+  it('steers around a corner and stops when let go', () => {
+    const w = new Walker('health');
+    w.steer(-200, 40);
+    expect(walk(w)).toContain('home');
+    w.letGo();
+    const { col, row } = w;
+    walk(w, 1000);
+    expect([w.col, w.row]).toEqual([col, row]);
+  });
+  it('can reach every room and piece of furniture', () => {
+    const [c, r] = ROOMS[1].spot;
+    for (const { spot } of ROOMS) {
+      expect(walkable(...spot)).toBe(true);
+      expect(findPath(c, r, (pc, pr) => pc === spot[0] && pr === spot[1])).not.toBeNull();
     }
-    expect(thingAt(w.col, w.row)).toBeUndefined();
+    for (const t of THINGS) expect(findPath(c, r, (pc, pr) => dirTo(pc, pr, t) !== undefined)).not.toBeNull();
   });
   it('has a sky for every minute of the day', () => {
     for (let m = 0; m < 1440; m++) {

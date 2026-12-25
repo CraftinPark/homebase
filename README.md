@@ -1,11 +1,13 @@
 # Homebase
 
-A small app for personal growth. Walk around a pixel-art room; the furniture opens the other pages.
+A small app for personal growth, as a pixel-art home. Each page is a room: walk in, and its page opens beside you.
 
-- **Home**: tap the floor or use the arrow keys (or WASD). The bookshelf opens Books, and the scale and dumbbell
-  open Health. The shelf fills up as you finish books. The light, the window and the wall clock follow the time of day.
-- **Books**: books you have read, are reading or want to read.
-- **Health**: your weight over time, a goal weight, and fitness goals.
+- **Home**: your own room, in the middle. The light, the windows and the clock follow the time of day.
+- **Books** (the library, on the left): books you have read, are reading or want to read. They fill the shelves.
+- **Health** (the gym, on the right): your weight over time, a goal weight, and fitness goals.
+
+Walk with the arrow keys or WASD, click a spot to go there, or hold the mouse button or a finger to keep walking that
+way. You stay in the middle and the world moves. The links at the top walk you to a room.
 
 ## Run it
 
@@ -24,7 +26,7 @@ Then open http://localhost:8000. Your data stays in that browser; use *Save back
 ## How it is organized
 
 ```
-packages/core    what every app shares: data, rules, room map, walking, pixel art, light
+packages/core    what every app shares: data, rules, world map, walking, pixel art, light
 apps/web         the web app (React, Vite): layouts, mouse and keyboard, drawing on a canvas
 apps/mobile      later: the iPhone app (React Native, Expo), with its own layouts and gestures
 ```

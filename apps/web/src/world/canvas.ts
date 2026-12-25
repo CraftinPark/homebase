@@ -1,5 +1,5 @@
 import {
-  COLORS, GLOW_STOPS, ROOM_H, ROOM_W, type Glow, type Lighting, type Painter, type Sprite,
+  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, type Glow, type Lighting, type Painter, type Sprite,
 } from '@homebase/core';
 
 type Context = CanvasRenderingContext2D;
@@ -46,33 +46,36 @@ function drawGlow(g: Context, { x, y, radius, color, alpha }: Glow) {
   g.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
-// Returns a function that draws the light over a painted room.
+// Returns a function that draws the light over the painted world. The light is made at the size of the art and then
+// enlarged with it, so that it has the same pixels.
 export function canvasLighting() {
-  const layer = newCanvas(ROOM_W, ROOM_H);
+  const shade = newCanvas(WORLD_W, WORLD_H);
+  const shine = newCanvas(WORLD_W, WORLD_H);
   return (g: Context, light: Lighting) => {
-    layer.globalCompositeOperation = 'source-over';
-    layer.fillStyle = light.ambient;
-    layer.fillRect(0, 0, ROOM_W, ROOM_H);
-    layer.globalCompositeOperation = 'lighter';
-    light.pools.forEach(p => drawGlow(layer, p));
+    shade.globalCompositeOperation = 'source-over';
+    shade.fillStyle = light.ambient;
+    shade.fillRect(0, 0, WORLD_W, WORLD_H);
+    shade.globalCompositeOperation = 'lighter';
+    light.pools.forEach(p => drawGlow(shade, p));
 
-    const { rect } = canvasPainter(g);
+    shine.clearRect(0, 0, WORLD_W, WORLD_H);
+    shine.globalCompositeOperation = 'lighter';
+    for (const { color, points } of light.beams) {
+      shine.fillStyle = color;
+      shine.beginPath();
+      points.forEach(([x, y]) => shine.lineTo(x, y));
+      shine.fill();
+    }
+    light.glows.forEach(p => drawGlow(shine, p));
+    light.dust.forEach(b => canvasPainter(shine).rect(b.color, b.x, b.y, b.w, b.h));
+
     g.save();
     g.globalCompositeOperation = 'multiply';
-    g.drawImage(layer.canvas, 0, 0);
-    g.globalCompositeOperation = 'lighter';
-    for (const { color, points } of light.beams) {
-      g.fillStyle = color;
-      g.beginPath();
-      points.forEach(([x, y]) => g.lineTo(x, y));
-      g.fill();
-    }
-    light.glows.forEach(p => drawGlow(g, p));
+    g.drawImage(shade.canvas, 0, 0);
     g.globalCompositeOperation = 'source-over';
-    light.solids.forEach(b => rect(b.color, b.x, b.y, b.w, b.h));
+    light.solids.forEach(b => canvasPainter(g).rect(b.color, b.x, b.y, b.w, b.h));
     g.globalCompositeOperation = 'lighter';
-    light.sparkles.forEach(p => drawGlow(g, p));
-    light.dust.forEach(b => rect(b.color, b.x, b.y, b.w, b.h));
+    g.drawImage(shine.canvas, 0, 0);
     g.restore();
   };
 }

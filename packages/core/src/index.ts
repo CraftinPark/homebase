@@ -3,7 +3,7 @@ export * from './store';
 export * from './books';
 export * from './health';
 export * from './pages';
-export * from './room/map';
+export * from './room/world';
 export * from './room/walker';
 export * from './room/light';
 export * from './room/scene';

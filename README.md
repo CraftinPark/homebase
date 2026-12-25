@@ -9,7 +9,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
 - **Data** (the computer): save and restore backups.
 
-Coins, shown above the room, buy new walls and floors in the shop. For now everyone starts with 1,000 to try it; there is no
+Coins buy new walls and floors in the shop below the room. For now everyone starts with 1,000 to try it; there is no
 way to earn them yet. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`.
 
 The record player plays lofi music, which the app composes itself.

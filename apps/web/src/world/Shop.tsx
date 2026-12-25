@@ -1,14 +1,13 @@
 import {
   FLOOR_PAINT, SHOP, SHOP_KINDS, WALL_PAINT, buyItem, inUse, owns, placeItem, type ShopItem,
 } from '@homebase/core';
-import { useEffect, useRef } from 'react';
-import { Dialog } from '../pages/Dialog';
+import { useEffect, useRef, useState } from 'react';
 import { store, useData } from '../store';
 import { canvasPainter } from './canvas';
 
 const PREVIEW_W = 64, PREVIEW_H = 48;
 
-export function Coins({ amount }: { amount: number }) {
+function Coins({ amount }: { amount: number }) {
   return (
     <span className="coins">
       <svg width="16" height="16" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true">
@@ -51,16 +50,19 @@ function Item({ item }: { item: ShopItem }) {
   );
 }
 
-export function Shop({ onClose }: { onClose: () => void }) {
+// The coins and what they buy, below the room.
+export function Shop() {
   const { coins } = useData();
+  const [shown, setShown] = useState(SHOP_KINDS[0].kind);
   return (
-    <Dialog title="Shop" className="shop" actions={<Coins amount={coins} />} onClose={onClose}>
-      {SHOP_KINDS.map(({ kind, label }) => (
-        <section key={kind}>
-          <h2>{label}</h2>
-          <ul>{SHOP.filter(i => i.kind === kind).map(i => <Item key={i.id} item={i} />)}</ul>
-        </section>
-      ))}
-    </Dialog>
+    <section className="shop" aria-label="Shop">
+      <header>
+        <Coins amount={coins} />
+        {SHOP_KINDS.map(({ kind, label }) => (
+          <button key={kind} type="button" aria-pressed={kind === shown} onClick={() => setShown(kind)}>{label}</button>
+        ))}
+      </header>
+      <ul>{SHOP.filter(i => i.kind === shown).map(i => <Item key={i.id} item={i} />)}</ul>
+    </section>
   );
 }

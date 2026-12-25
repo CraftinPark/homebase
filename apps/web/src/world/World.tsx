@@ -6,14 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { chosenLights, toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, prepareMusic, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
-import { store, useData } from '../store';
+import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
-import { Coins, Shop } from './Shop';
+import { Shop } from './Shop';
 
 const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
-const PURSE_HEIGHT = 48, HINT_HEIGHT = 72; // kept free for the coins above the room and the text below it
+const HINT_HEIGHT = 72, SHOP_BAR_HEIGHT = 56; // kept free below the room for the text and the top of the shop
 const OUTLINE_IN_MS = 250, OUTLINE_OUT_MS = 400; // how long an outline takes to appear and to fade
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {
@@ -61,8 +61,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
   // The whole room is always visible, and only the hero moves.
   function fit() {
+    const page = box.parentElement!; // it scrolls when the shop doesn't fit
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.min(box.clientWidth, MAX_WIDTH) * dpr, height = (box.clientHeight - PURSE_HEIGHT - HINT_HEIGHT) * dpr;
+    const width = Math.min(box.clientWidth, MAX_WIDTH) * dpr, height = (page.clientHeight - HINT_HEIGHT - SHOP_BAR_HEIGHT) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
     scale = Math.max(1, Math.floor(Math.min(width / VIEW_W, height / VIEW_H)));
     if (canvas.width !== VIEW_W * scale) {
@@ -166,7 +167,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
-    if (isTyping(e) || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
       e.preventDefault();
@@ -196,16 +197,11 @@ export function World() {
   const [walked, setWalked] = useState(false);
   const playing = usePlaying();
   const lights = useLights();
-  const { coins } = useData();
-  const [shopping, setShopping] = useState(false);
   const [near, setNear] = useState<Use | null>(null);
   useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
 
   return (
     <div className="world" ref={box}>
-      <div className="purse">
-        <button type="button" onClick={() => setShopping(true)}><Coins amount={coins} /> Shop</button>
-      </div>
       <canvas ref={canvas} role="img"
         aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a record player for music, a computer for Data, and lamps and a switch for the lights. The links above open them too." />
       <p>
@@ -219,7 +215,7 @@ export function World() {
           <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click the bookshelf, the computer, the fridge, the record player or a lamp to use it.</span>
         )}
       </p>
-      {shopping && <Shop onClose={() => setShopping(false)} />}
+      <Shop />
     </div>
   );
 }

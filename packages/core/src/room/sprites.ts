@@ -22,6 +22,8 @@ const DIGITS = [
 interface Extra {
   books: TinyBook[][]; // the rows of this bookcase
   weeks: number[]; // average weight of each week
+  music: boolean;
+  now: number;
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
   shelf(r, x, y, { books }) {
@@ -43,6 +45,51 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
           r(b.ink, bx, top + 1, b.w - 1, 1);
         }
       }
+    }
+  },
+  // A record player on a cabinet with speakers. When it is on, the record turns, the speakers beat and notes rise.
+  music(r, x, y, { music, now }) {
+    const beat = music && now % 811 < 200;
+    r('#5b3622', x, y - 6, 32, 19);
+    r('#7a4a2b', x + 1, y - 4, 30, 16);
+    r('#b57a4c', x, y - 7, 32, 2);
+    r('#3a2218', x + 2, y + 13, 3, 2);
+    r('#3a2218', x + 27, y + 13, 3, 2);
+    for (const sx of [x + 3, x + 20]) {
+      r('#231a26', sx, y - 3, 9, 14);
+      r('#5d5668', sx + 3, y - 1, 3, 3);
+      if (beat) r('#8a8299', sx + 1, y + 3, 7, 7);
+      else r('#5d5668', sx + 2, y + 4, 5, 5);
+      r('#231a26', sx + 4, y + 6, 1, 1);
+    }
+    r('#231a26', x + 13, y - 3, 6, 14);
+    for (let i = 0; i < 3; i++) {
+      const height = music ? 2 + Math.round(3 + 3 * Math.sin(now / (150 + i * 40) + i * 2)) : 1;
+      r(music ? '#6ff2d0' : '#3d4a4c', x + 14 + i * 2, y + 7 - height, 1, height);
+    }
+    r(music ? '#7dff8a' : '#6b2f35', x + 15, y + 8, 2, 1);
+
+    r('#94603a', x + 3, y - 18, 26, 8);
+    r('#5b3622', x + 3, y - 10, 26, 3);
+    [8, 13, 15, 13, 8].forEach((width, i) => r('#17131f', x + 14 - Math.floor(width / 2), y - 17 + i, width, 1));
+    for (const turn of [0, Math.PI]) {
+      const angle = (music ? now / 260 : 0.6) + turn;
+      r('#5a5270', x + 13 + Math.round(Math.cos(angle) * 5), y - 15 + Math.round(Math.sin(angle) * 1.6), 2, 1);
+    }
+    r('#e2574f', x + 12, y - 16, 4, 3);
+    r('#ffe3c0', x + 13 + (music ? Math.floor(now / 200) % 2 : 0), y - 15, 1, 1);
+    // The arm lies on the record, or beside it.
+    r('#d8dce6', x + 25, y - 18, 3, 3);
+    if (music) for (let i = 0; i < 6; i++) r('#d8dce6', x + 24 - i, y - 17 + Math.floor(i / 2), 1, 1);
+    else r('#d8dce6', x + 26, y - 15, 1, 5);
+
+    if (music) for (let i = 0; i < 3; i++) {
+      const t = (now / 2600 + i / 3) % 1;
+      const nx = Math.round(x + 5 + i * 9 + Math.sin(t * 7 + i) * 2), ny = Math.round(y - 23 - t * 18);
+      const color = `rgba(${['255,224,138', '255,158,190', '140,226,255'][i]},${1 - t * t})`;
+      r(color, nx, ny, 2, 2);
+      r(color, nx + 2, ny - 4, 1, 6);
+      r(color, nx + 3, ny - 4, 2, 1);
     }
   },
   desk(r, x, y) {

@@ -1,25 +1,11 @@
-import {
-  MACROS, addDays, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, today, totalOf,
-  type Food, type Nutrition,
-} from '@homebase/core';
-import { useState, type ChangeEvent } from 'react';
+import { MACROS, addDays, deleteFood, dietWeek, foodsOn, setDietTarget, today, totalOf } from '@homebase/core';
+import { useState } from 'react';
 import { store, useData } from '../store';
+import { FoodForm, NutritionFields, Usuals, readNutrition } from './FoodForm';
 import { onSubmit } from './fields';
 
-const FIELDS = ['kcal', 'protein', 'carbs', 'fat'] as const;
 const formatDay = (date: string, options: Intl.DateTimeFormatOptions) =>
   new Date(date).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' });
-const readNutrition = (f: FormData): Nutrition => ({
-  kcal: Number(f.get('kcal')), protein: Number(f.get('protein')), carbs: Number(f.get('carbs')), fat: Number(f.get('fat')),
-});
-
-function NutritionFields({ values }: { values?: Nutrition | null }) {
-  return FIELDS.map(id => (
-    <label key={id}>{id === 'kcal' ? 'Calories' : `${MACROS.find(m => m.id === id)!.label} (g)`}
-      <input name={id} type="number" min="0" step="any" inputMode="decimal" defaultValue={values?.[id] || ''} />
-    </label>
-  ));
-}
 
 function Progress({ label, value, target, unit, big }: {
   label: string; value: number; target: number; unit: string; big?: boolean;
@@ -36,34 +22,6 @@ function Progress({ label, value, target, unit, big }: {
         </>
       )}
     </div>
-  );
-}
-
-function FoodForm({ date, food, onDone }: { date: string; food: Food | null; onDone: () => void }) {
-  const { foods } = useData();
-  const known = knownFoods(foods);
-
-  // A food eaten before fills in its numbers.
-  function onName(e: ChangeEvent<HTMLInputElement>) {
-    const match = known.find(f => f.name.toLowerCase() === e.target.value.trim().toLowerCase());
-    const form = e.target.form;
-    if (!match || !form || food) return;
-    for (const id of FIELDS) (form.elements.namedItem(id) as HTMLInputElement).value = String(match[id] || '');
-  }
-
-  return (
-    <form className="food-form" onSubmit={onSubmit(f => {
-      store.update(d => saveFood(d, { date, name: String(f.get('name')), ...readNutrition(f) }, food?.id));
-      onDone();
-    })}>
-      <label className="name">Food
-        <input name="name" required list="known-foods" autoComplete="off" defaultValue={food?.name} onChange={onName} />
-      </label>
-      <datalist id="known-foods">{known.slice(0, 200).map(f => <option key={f.id} value={f.name} />)}</datalist>
-      <NutritionFields values={food} />
-      <button className="primary">{food ? 'Save' : 'Add food'}</button>
-      {food && <button type="button" onClick={onDone}>Cancel</button>}
-    </form>
   );
 }
 
@@ -125,6 +83,7 @@ export function DietSection() {
         <Progress big label="Calories" value={total.kcal} target={dietTarget?.kcal ?? 0} unit="kcal" />
         {MACROS.map(m => <Progress key={m.id} label={m.label} value={total[m.id]} target={dietTarget?.[m.id] ?? 0} unit="g" />)}
       </div>
+      <Usuals date={date} />
       <FoodForm key={`${date} ${editing?.id ?? added}`} date={date} food={editing} onDone={() => {
         setEditId(null);
         setAdded(n => n + 1);
@@ -135,7 +94,7 @@ export function DietSection() {
           <tbody>
             {eaten.map(f => (
               <tr key={f.id}>
-                <td>{f.name}</td>
+                <td>{f.name}{(f.servings ?? 1) !== 1 && ` ×${f.servings}`}</td>
                 <td>{f.kcal.toLocaleString()}</td>
                 {MACROS.map(m => <td key={m.id}>{f[m.id]}</td>)}
                 <td>

@@ -1,4 +1,4 @@
-import type { Page } from '../pages';
+import type { Use } from '../pages';
 import { WALK_FRAMES } from './hero';
 import { DIRS, START, TILE, dirTo, findPath, thingAt, walkable, type Dir, type Thing } from './world';
 
@@ -64,13 +64,13 @@ export class Walker {
   }
 
   // What the object in front of the hero opens.
-  facing(): Page | null {
+  facing(): Use | null {
     if (this.stepStart !== null) return null;
     return thingAt(this.col + DIRS[this.dir][0], this.row + DIRS[this.dir][1])?.opens ?? null;
   }
 
   // Call once per frame. Returns what to open when the hero arrives at a tapped object.
-  update(now: number): Page | null {
+  update(now: number): Use | null {
     if (this.stepStart !== null) {
       if (now - this.stepStart < STEP_MS) return null;
       // Carry the leftover time into the next step, so that walking is smooth.

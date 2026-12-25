@@ -17,7 +17,8 @@ export interface Weight { date: string; kg: number }
 export interface Goal { id: string; name: string; target: number; unit: string; current: number }
 
 export interface Nutrition { kcal: number; protein: number; carbs: number; fat: number } // macros in grams
-export interface Food extends Nutrition { id: string; date: string; name: string }
+// The numbers are for all servings together; without `servings` it is one.
+export interface Food extends Nutrition { id: string; date: string; name: string; servings?: number }
 
 export interface Data {
   books: Book[];

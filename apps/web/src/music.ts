@@ -1,0 +1,159 @@
+import { BAR_BEATS, BEAT_SECONDS, composeBar, type Note } from '@homebase/core';
+import { useSyncExternalStore } from 'react';
+
+const VOLUME = 0.5;
+const AHEAD = 2.5; // seconds scheduled in advance, because timers are slow in a background tab
+
+let context: AudioContext | null = null;
+let noise: AudioBuffer, crackle: AudioBuffer, room: AudioBuffer;
+let playing: { stop(): void } | null = null;
+let suspendTimer = 0;
+const listeners = new Set<() => void>();
+
+function makeBuffer(seconds: number, sample: (t: number) => number) {
+  const buffer = context!.createBuffer(1, Math.floor(seconds * context!.sampleRate), context!.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = sample(i / data.length);
+  return buffer;
+}
+
+// Call this in a click or key press: browsers only allow sound that starts from one.
+export function prepareMusic() {
+  if (!context) {
+    context = new AudioContext();
+    const random = () => Math.random() * 2 - 1;
+    noise = makeBuffer(1, random);
+    let pop = 0;
+    crackle = makeBuffer(7, () => {
+      if (Math.random() < 0.00012) pop = random();
+      pop *= -0.7;
+      return pop * 0.5 + random() * 0.012;
+    });
+    room = makeBuffer(1.8, t => random() * (1 - t) ** 3);
+  }
+  clearTimeout(suspendTimer);
+  context.resume().catch(console.warn);
+}
+
+function start() {
+  prepareMusic();
+  const c = context!;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0, c.currentTime);
+  out.gain.linearRampToValueAtTime(VOLUME, c.currentTime + 1.2);
+  const limit = c.createDynamicsCompressor();
+  const soft = c.createBiquadFilter(); // the muffled sound of an old record
+  soft.type = 'lowpass';
+  soft.frequency.value = 3400;
+  soft.connect(limit).connect(out).connect(c.destination);
+  const echo = c.createConvolver(), echoLevel = c.createGain();
+  echo.buffer = room;
+  echoLevel.gain.value = 0.35;
+  echo.connect(echoLevel).connect(soft);
+
+  // The pitch drifts slowly, like a record that isn't quite even.
+  const drift = c.createOscillator(), driftDepth = c.createGain();
+  drift.frequency.value = 0.6;
+  driftDepth.gain.value = 7;
+  drift.connect(driftDepth);
+  drift.start();
+  const record = c.createBufferSource(), recordLevel = c.createGain();
+  record.buffer = crackle;
+  record.loop = true;
+  recordLevel.gain.value = 0.35;
+  record.connect(recordLevel).connect(soft);
+  record.start();
+
+  // Louder at once, and then fading away.
+  function pluck(at: number, volume: number, attack: number, length: number) {
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    gain.connect(soft);
+    return gain;
+  }
+  function tone(type: OscillatorType, frequency: number, at: number, length: number, to: AudioNode) {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(frequency, at);
+    driftDepth.connect(o.detune);
+    o.connect(to);
+    o.start(at);
+    o.stop(at + length);
+    o.onended = () => driftDepth.disconnect(o.detune);
+    return o;
+  }
+  function hiss(type: BiquadFilterType, frequency: number, at: number, length: number, to: AudioNode) {
+    const source = c.createBufferSource(), filter = c.createBiquadFilter();
+    source.buffer = noise;
+    filter.type = type;
+    filter.frequency.value = frequency;
+    source.connect(filter).connect(to);
+    source.start(at, Math.random() * 0.5, length);
+  }
+
+  function play({ instrument, beats, midi, volume }: Note, at: number) {
+    const frequency = 440 * 2 ** ((midi - 69) / 12), length = beats * BEAT_SECONDS;
+    if (instrument === 'keys' || instrument === 'lead') {
+      const gain = pluck(at, volume * 0.2, 0.012, length + 0.4);
+      gain.connect(echo);
+      tone('triangle', frequency, at, length + 0.4, gain);
+      tone('sine', frequency * 2, at, length * 0.5, pluck(at, volume * 0.05, 0.005, length * 0.5));
+    } else if (instrument === 'bass') {
+      tone('sine', frequency, at, length + 0.1, pluck(at, volume * 0.42, 0.02, length + 0.1));
+    } else if (instrument === 'kick') {
+      tone('sine', 120, at, 0.3, pluck(at, volume * 0.6, 0.004, 0.3)).frequency.exponentialRampToValueAtTime(44, at + 0.12);
+    } else if (instrument === 'snare') {
+      hiss('bandpass', 1700, at, 0.2, pluck(at, volume * 0.4, 0.003, 0.2));
+    } else {
+      hiss('highpass', 6000, at, 0.06, pluck(at, volume * 0.3, 0.002, 0.06));
+    }
+  }
+
+  let bar = 0, barAt = c.currentTime + 0.15;
+  function schedule() {
+    // After a long pause, such as a sleeping laptop, go on from now.
+    if (barAt < c.currentTime) barAt = c.currentTime + 0.1;
+    while (barAt < c.currentTime + AHEAD) {
+      for (const note of composeBar(bar)) play(note, barAt + note.beat * BEAT_SECONDS);
+      bar++;
+      barAt += BAR_BEATS * BEAT_SECONDS;
+    }
+  }
+  schedule();
+  const timer = window.setInterval(schedule, 500);
+
+  return {
+    stop() {
+      clearInterval(timer);
+      out.gain.cancelScheduledValues(c.currentTime);
+      out.gain.setTargetAtTime(0, c.currentTime, 0.12);
+      suspendTimer = window.setTimeout(() => { if (!playing) c.suspend(); }, 1200);
+      setTimeout(() => {
+        out.disconnect();
+        drift.stop();
+        record.stop();
+      }, 1000);
+    },
+  };
+}
+
+export const isPlaying = () => playing !== null;
+
+export function toggleMusic() {
+  if (playing) {
+    const old = playing;
+    playing = null;
+    old.stop();
+  } else {
+    playing = start();
+  }
+  listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+export const usePlaying = () => useSyncExternalStore(subscribe, isPlaying);

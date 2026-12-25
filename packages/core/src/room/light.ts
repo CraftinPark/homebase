@@ -41,6 +41,8 @@ const LAMPS: Lamp[] = [
   { x: 240, y: 22, radius: 44, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 }, // wall chart
 ];
 
+const MUSIC_LAMP: Lamp = { x: 128, y: 36, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
+
 // The string of lights along the wall.
 const BULBS = Array.from({ length: WORLD_W / 16 }, (_, i) => ({
   x: 8 + i * 16, y: 3 + (i % 2) * 2, color: ['255,196,110', '255,150,120', '255,226,150'][i % 3],
@@ -68,13 +70,14 @@ export interface Lighting {
   dust: Box[];
 }
 
-export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean): Lighting {
+export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = false): Lighting {
   const time = calm ? 0 : now;
-  const lamp = LAMPS.map((p, i) => Math.max(sky.dark, p.always ?? 0) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
+  const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
+  const lamp = lamps.map((p, i) => Math.max(sky.dark, p.always ?? 0) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
     ambient: sky.room,
     pools: [
-      ...LAMPS.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
+      ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
       { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * sky.dark },
       ...BULBS.map(b => ({ ...b, radius: 20, alpha: 0.35 * sky.dark })),
@@ -89,7 +92,7 @@ export function lightingAt(sky: Sky, hero: { x: number; y: number }, now: number
       points: [[x, 50], [x + 19, 50], [x + 1, 128], [x - 26, 128]] as [number, number][],
     })),
     glows: [
-      ...LAMPS.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
+      ...lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
       ...BULBS.map((b, i) => ({
         x: b.x + 1, y: b.y + 1, radius: 9, color: b.color,
         alpha: 0.5 * Math.max(0.15, sky.dark) * (0.75 + 0.25 * Math.sin(time / 900 + i * 1.9)),

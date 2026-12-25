@@ -1,8 +1,9 @@
 import {
-  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, lightingAt, paintMarkers, paintWorld, roomShelves, skyAt, usableThings,
-  weeklyAverages, type Data, type Dir, type Page,
+  OUTSIDE, PAGES, TILE, WORLD_H, WORLD_W, Walker, lightingAt, paintMarkers, paintWorld, roomShelves, skyAt, thingAt, usableThings,
+  weeklyAverages, type Data, type Dir, type Use,
 } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
+import { isPlaying, prepareMusic, toggleMusic, usePlaying } from '../music';
 import { openPage } from '../navigation';
 import { store } from '../store';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -17,10 +18,12 @@ const KEYS: Record<string, Dir> = {
 
 const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
 
+const act = (use: Use) => (use === 'music' ? toggleMusic() : openPage(use));
+
 // Kept between visits to the page, so that you come back to where you were standing.
 const walker = new Walker();
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Page | null) => void) {
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
@@ -39,9 +42,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return shown;
   }
 
-  function open(page: Page) {
+  function open(use: Use) {
     letGo();
-    openPage(page);
+    act(use);
   }
 
   function fit() {
@@ -94,8 +97,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(scale, 0, 0, scale, -left, -top);
     g.imageSmoothingEnabled = false;
-    paintWorld(painter, { hero, sky, date, ...fromData(), now, calm });
-    drawLight(g, lightingAt(sky, hero, now, calm));
+    paintWorld(painter, { hero, sky, date, ...fromData(), music: isPlaying(), now, calm });
+    drawLight(g, lightingAt(sky, hero, now, calm, isPlaying()));
     paintMarkers(painter, usableThings(walker.col, walker.row), now, calm);
     frameId = requestAnimationFrame(loop);
   }
@@ -118,7 +121,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       walker.letGo();
     } else {
       const p = toWorld(e.clientX, e.clientY);
-      walker.tapTile(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+      const c = Math.floor(p.x / TILE), r = Math.floor(p.y / TILE);
+      if (thingAt(c, r, true)?.opens === 'music') prepareMusic();
+      walker.tapTile(c, r);
     }
     pointer = null;
   }, { signal });
@@ -158,15 +163,16 @@ export function World() {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [walked, setWalked] = useState(false);
-  const [near, setNear] = useState<Page | null>(null);
+  const playing = usePlaying();
+  const [near, setNear] = useState<Use | null>(null);
   useEffect(() => runWorld(box.current!, canvas.current!, () => setWalked(true), setNear), []);
 
   return (
     <div className="world" ref={box}>
       <canvas ref={canvas} role="img"
-        aria-label="Your room, with a bookshelf for Books, a wall chart for Health and a computer for Data. The links above open them too." />
-      {near && <p><button type="button" onClick={() => openPage(near)}>{PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd></button></p>}
-      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things that open a page.</p>}
+        aria-label="Your room, with a bookshelf for Books, a wall chart for Health, a record player for music and a computer for Data. The links above open them too." />
+      {near && <p><button type="button" onClick={() => act(near)}>{near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}` : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd></button></p>}
+      {!walked && !near && <p>Walk with the arrow keys, or click or hold where you want to go.<br />Arrows float over the things you can use.</p>}
     </div>
   );
 }

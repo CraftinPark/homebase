@@ -4,9 +4,12 @@ A small app for personal growth. The home page is a cozy pixel-art room, and one
 
 - **Books** (the bookshelves): books you have read, are reading or want to read. Rate them, tick off
   their chapters, and take notes on both. The shelves in the room hold the same books.
-- **Health** (the wall chart): what you ate, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph, and fitness goals. The chart on the
+- **Health** (the wall chart): what you ate, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph. The chart on the
   wall shows the real averages.
+  Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
 - **Data** (the computer): save and restore backups.
+
+The record player plays lofi music, which the app composes itself.
 
 The light, the window and the clock follow the time of day. Walk with the arrow keys or WASD, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Click an object with an arrow over it, or press Space in

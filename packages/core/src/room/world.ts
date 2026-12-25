@@ -1,4 +1,4 @@
-import type { Page } from '../pages';
+import type { Use } from '../pages';
 
 export const TILE = 16;
 export const WALL_ROWS = 3; // rows 0 to 2 are the back wall, the rest is floor
@@ -14,12 +14,12 @@ export const DIR_NAMES = Object.keys(DIRS) as Dir[];
 export const START: [number, number] = [9, 7]; // where the hero is at first
 
 export type ThingName =
-  | 'shelf' | 'armchair' | 'sidetable' | 'desk' | 'lamp' | 'bed' | 'plant' | 'chart' | 'rack' | 'scale' | 'kettlebells';
+  | 'shelf' | 'armchair' | 'sidetable' | 'desk' | 'lamp' | 'bed' | 'plant' | 'chart' | 'rack' | 'music' | 'scale' | 'kettlebells';
 
 // Furniture on floor tiles. `reach` is how many tiles above its footprint a tap still counts.
 // `opens` is what using it opens, and `mark` is how far above its footprint the marker for that floats, in pixels.
 export interface Thing {
-  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: Page; mark?: number;
+  name: ThingName; col: number; row: number; w: number; h: number; reach: number; opens?: Use; mark?: number;
 }
 
 export const THINGS: Thing[] = [
@@ -29,6 +29,7 @@ export const THINGS: Thing[] = [
   { name: 'sidetable', col: 4, row: 7, w: 1, h: 1, reach: 1 },
 
   { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },
+  { name: 'music', col: 7, row: 3, w: 2, h: 1, reach: 1, opens: 'music', mark: 27 },
   { name: 'desk', col: 9, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 32 },
   { name: 'lamp', col: 12, row: 3, w: 1, h: 1, reach: 1 },
   { name: 'bed', col: 18, row: 3, w: 2, h: 3, reach: 0 },
@@ -43,9 +44,9 @@ export const THINGS: Thing[] = [
 export const thingAt = (c: number, r: number, tap = false) =>
   THINGS.find(o => c >= o.col && c < o.col + o.w && r >= o.row - (tap ? o.reach : 0) && r < o.row + o.h);
 
-// The objects to mark: for each page, the nearest object that opens it.
+// The objects to mark: for each use, the nearest object for it.
 export function usableThings(col: number, row: number): Thing[] {
-  const nearest = new Map<Page, Thing>();
+  const nearest = new Map<Use, Thing>();
   const distance = (t: Thing) => Math.abs(t.col + (t.w - 1) / 2 - col) + Math.abs(t.row - row);
   for (const t of THINGS) {
     if (!t.opens) continue;

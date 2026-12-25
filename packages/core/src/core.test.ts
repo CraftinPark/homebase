@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COLORS, TINY_ROW, bookLook, roomShelves, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  COLORS, FOOD_DATABASE, MACROS, composeBar, searchFoods, usualFoods, TINY_ROW, bookLook, roomShelves, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, dirTo, findPath, setWeightGoal, shelves, skyAt, walkable, weightSummary,
   usableThings, weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -136,9 +136,49 @@ describe('diet', () => {
     const d = eat(eat(emptyData(), '2026-12-01', 'Rice', 200), '2026-12-02', 'rice', 250);
     expect(knownFoods(d.foods).map(f => f.kcal)).toEqual([250]);
   });
+  it('multiplies servings, and remembers one', () => {
+    const input = { date: '2026-12-25', name: 'Protein powder', kcal: 120, protein: 24, carbs: 3, fat: 1.5 };
+    let d = eat(saveFood(emptyData(), { ...input, servings: 2 }), '2026-12-25', 'Rice', 300);
+    expect(d.foods[0]).toMatchObject({ kcal: 240, protein: 48, servings: 2 });
+    d = saveFood(d, { ...usualFoods(d.foods).find(f => f.name === 'Protein powder')!, date: '2026-12-26' });
+    expect(d.foods[2]).toMatchObject({ kcal: 240, date: '2026-12-26', servings: 2 });
+    expect(usualFoods(d.foods)[0]).toMatchObject({ name: 'Protein powder', kcal: 120, count: 2 });
+  });
+  it('finds foods in spite of spelling, yours first', () => {
+    const first = (query: string, foods = emptyData().foods) => searchFoods(query, foods)[0]?.name;
+    for (const typed of ['Alio Olio', 'aglio olio', 'aglio e olio', '알리오올리오']) expect(first(typed)).toBe('Aglio e olio');
+    expect(first('spagetti bolognaise')).toBe('Spaghetti bolognese');
+    expect(first('kimchi jigae')).toBe('Kimchi stew');
+    expect(first('김치찌개')).toBe('Kimchi stew');
+    expect(first('rice')).toBe('White rice');
+    expect(first('xqzw')).toBeUndefined();
+    const mine = eat(emptyData(), '2026-12-25', 'Protein powder', 110, 25).foods;
+    expect(searchFoods('protein', mine)[0]).toMatchObject({ name: 'Protein powder', kcal: 110, yours: true });
+    expect(searchFoods('protein powder', mine).filter(f => f.name === 'Protein powder')).toHaveLength(1);
+  });
+  it('has a database with sound numbers', () => {
+    const alcohol = ['Beer', 'Red wine', 'Soju', 'Makgeolli', 'Whisky', 'Cocktail'];
+    const wrong = FOOD_DATABASE.filter(f => !alcohol.includes(f.name)).filter(f => {
+      const kcal = MACROS.reduce((sum, m) => sum + f[m.id] * m.kcal, 0);
+      return !(Math.abs(kcal - f.kcal) <= Math.max(20, f.kcal * 0.1));
+    });
+    expect(wrong.map(f => f.name)).toEqual([]);
+    expect(new Set(FOOD_DATABASE.map(f => f.name)).size).toBe(FOOD_DATABASE.length);
+  });
   it('works out target calories and reads data saved before there was a diet', () => {
     expect(setDietTarget(emptyData(), { kcal: 0, protein: 150, carbs: 200, fat: 60 }).dietTarget!.kcal).toBe(1940);
     expect(upgrade({ books: [] })).toMatchObject({ foods: [], dietTarget: null });
+  });
+});
+
+describe('music', () => {
+  it('keeps every note inside its bar', () => {
+    for (let bar = 0; bar < 200; bar++) for (const n of composeBar(bar)) {
+      expect(n.beat).toBeGreaterThanOrEqual(0);
+      expect(n.beat).toBeLessThan(4);
+      expect(n.beats).toBeGreaterThan(0);
+      expect(Number.isFinite(n.midi) && n.volume > 0 && n.volume <= 1).toBe(true);
+    }
   });
 });
 
@@ -192,7 +232,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(),
-        bookcases: roomShelves([]), weeks: [], now: 0, calm: false,
+        bookcases: roomShelves([]), music: true, weeks: [], now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -212,7 +252,7 @@ describe('world', () => {
     }
   });
   it('marks the nearest object for each page', () => {
-    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health']);
+    expect(usableThings(5, 5).map(t => t.opens).sort()).toEqual(['books', 'data', 'health', 'music']);
     expect(usableThings(5, 5).find(t => t.opens === 'books')!.col).toBe(3);
   });
   it('can reach every piece of furniture', () => {

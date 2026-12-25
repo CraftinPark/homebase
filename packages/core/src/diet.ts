@@ -16,13 +16,19 @@ function clean(n: Nutrition): Nutrition {
   return { ...macros, kcal: Math.round(amount(n.kcal) || MACROS.reduce((sum, m) => sum + macros[m.id] * m.kcal, 0)) };
 }
 
-export type FoodInput = Omit<Food, 'id'>;
+export type FoodInput = Omit<Food, 'id'>; // with the numbers for one serving
+
+const times = (n: Nutrition, by: number): Nutrition => ({
+  kcal: Math.round(n.kcal * by), protein: round(n.protein * by), carbs: round(n.carbs * by), fat: round(n.fat * by),
+});
+export const perServing = (food: Food): Nutrition => times(food, 1 / (food.servings ?? 1));
 
 // Adds a food to a day, or replaces the one with this id.
 export function saveFood(data: Data, input: FoodInput, id?: string): Data {
   const name = input.name.trim();
   if (!name) return data;
-  const food: Food = { id: id ?? newId(), date: input.date, name, ...clean(input) };
+  const servings = Math.round((input.servings ?? 1) * 100) / 100 || 1;
+  const food: Food = { id: id ?? newId(), date: input.date, name, servings, ...times(clean(input), servings) };
   return { ...data, foods: id ? data.foods.map(f => (f.id === id ? food : f)) : [...data.foods, food] };
 }
 
@@ -40,15 +46,22 @@ export const totalOf = (foods: Nutrition[]): Nutrition => foods.reduce<Nutrition
   fat: round(sum.fat + f.fat),
 }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
 
-// The foods eaten before, latest first and each name once, to add them again quickly.
-export function knownFoods(foods: Food[]): Food[] {
-  const known = new Map<string, Food>();
+export interface KnownFood extends Nutrition { name: string; servings: number; count: number }
+
+// The foods eaten before, latest first and each name once, with the latest numbers for one serving.
+export function knownFoods(foods: Food[]): KnownFood[] {
+  const known = new Map<string, KnownFood>();
   for (const f of [...foods].reverse()) {
-    const key = f.name.toLowerCase();
-    if (!known.has(key)) known.set(key, f);
+    const key = f.name.toLowerCase(), old = known.get(key);
+    if (old) old.count++;
+    else known.set(key, { name: f.name, servings: f.servings ?? 1, count: 1, ...perServing(f) });
   }
   return [...known.values()];
 }
+
+// The foods eaten most often.
+export const usualFoods = (foods: Food[], limit = 8) =>
+  knownFoods(foods).sort((a, b) => b.count - a.count).slice(0, limit);
 
 // The week of a date, from Monday. The average is of the days with food, so that days not tracked don't lower it.
 export function dietWeek(foods: Food[], date: string) {

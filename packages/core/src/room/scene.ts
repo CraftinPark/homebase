@@ -12,6 +12,7 @@ export interface Scene {
   sky: Sky;
   date: Date;
   bookcases: TinyBook[][][]; // from roomShelves
+  music: boolean; // whether the record player is on
   weeks: number[]; // average weight of each week, oldest first
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
@@ -39,7 +40,7 @@ function paintShell({ rect }: Painter) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, music, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p);
   decor.window(rect, WINDOW_X, 8, sky);
@@ -55,7 +56,7 @@ export function paintWorld(p: Painter, { hero, sky, date, bookcases, weeks, now,
     const books = o.name === 'shelf' ? bookcases[cases++] ?? [] : [];
     return {
       base: (o.row + o.h) * TILE,
-      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks }),
+      paint: () => furniture[o.name](rect, o.col * TILE, o.row * TILE, { books, weeks, music, now: calm ? 0 : now }),
     };
   });
   items.push({

@@ -107,7 +107,7 @@ function start() {
   function play({ instrument, beats, midi, volume }: Note, at: number) {
     const frequency = 440 * 2 ** ((midi - 69) / 12), length = beats * BEAT_SECONDS;
     if (instrument === 'keys' || instrument === 'lead') {
-      const gain = pluck(at, volume * 0.2, 0.012, length + 0.4);
+      const gain = pluck(at, volume * 0.2, 0.03, length + 0.4);
       gain.connect(echo);
       tone('triangle', frequency, at, length + 0.4, gain);
       tone('sine', frequency * 2, at, length * 0.5, pluck(at, volume * 0.05, 0.005, length * 0.5));

@@ -199,6 +199,13 @@ describe('music', () => {
       expect(Number.isFinite(n.midi) && n.volume > 0 && n.volume <= 1).toBe(true);
     }
   });
+  it('has no melody, only a single quiet note now and then', () => {
+    for (let bar = 0; bar < 400; bar++) {
+      const lead = composeBar(bar).filter(n => n.instrument === 'lead');
+      expect(lead.length).toBeLessThanOrEqual(bar % 4 === 3 ? 1 : 0);
+      for (const n of lead) expect(n.volume).toBeLessThan(0.25);
+    }
+  });
 });
 
 describe('record player', () => {

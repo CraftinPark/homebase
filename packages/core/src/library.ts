@@ -124,41 +124,25 @@ export function roomBooks(books: Book[]): RoomBooks {
   return room;
 }
 
-const FERN: Art = {
-  rows: ['..l..l.', 'l.lL.lL', 'lL.LlL.', '.lLLL.l', 'l.LlLL.', '..LLL..', '.ttttt.', '.TtttT.', '..ttt..'],
+const PLANT: Art = {
+  rows: ['.l.l.', 'lLlLl', '.LLL.', '.ttt.', '.tTt.'],
   colors: { l: '#7fb069', L: '#4e8a4a', t: '#d07a4e', T: '#97502f' },
 };
-const CACTUS: Art = {
-  rows: ['..p..', '..g..', 'g.gG.', 'g.gGg', 'gggGg', '..gGG', '..gG.', 'wwwww', '.wWw.'],
-  colors: { p: '#ff9ebe', g: '#6fae6a', G: '#3f7d4c', w: '#e9dfca', W: '#bfb294' },
-};
-const FLOWERS: Art = {
-  rows: ['.y..p', 'yoyp.', '.y.gp', '.g.g.', '..gg.', '.bbb.', 'bBbbb', 'bBbbb', '.bbb.'],
-  colors: { y: '#ffe08a', o: '#e8903a', p: '#ff9ebe', g: '#6fae6a', b: '#5b8fc4', B: '#a5cdf0' },
+const CANDLE: Art = {
+  rows: ['.y.', '.o.', '.w.', '.w.', 'ggg'],
+  colors: { y: '#fff0a8', o: '#ff9d3c', w: '#f6ead0', g: '#d9a441' },
 };
 const GLOBE: Art = {
-  rows: ['..bbb..', '.bgbbb.', 'bgggbbs', 'bbggbgs', 'bbgbbgs', '.bbbbs.', '..sss..', '...s...', '.sssss.'],
+  rows: ['.bb.', 'bggb', 'bbgb', '.bb.', '.ss.'],
   colors: { b: '#5aa0d8', g: '#7fb069', s: '#d9a441' },
 };
-const PHOTO: Art = {
-  rows: ['fffffffff', 'fsssssysf', 'fsssmsssf', 'fssmmmssf', 'fgmmmmmgf', 'fgggggggf', 'fffffffff'],
-  colors: { f: '#d9a441', s: '#a9d8f0', y: '#fff2b0', m: '#7d7396', g: '#6fae6a' },
-};
-const CANDLE: Art = {
-  rows: ['.y.', '.o.', '.w.', 'wwW', 'wwW', 'wwW', 'ggg'],
-  colors: { y: '#fff0a8', o: '#ff9d3c', w: '#f6ead0', W: '#d3c09a', g: '#d9a441' },
-};
-const SHIP: Art = {
-  rows: ['.....m.....', '...wwmw....', '..wwwmww...', '.wwwwmwww..', '.WWWWmWWWW.', '.....m.....', 'hhhhhhhhhhh', '.HHHHHHHHH.', '..HHHHHHH..'],
-  colors: { m: '#d9a441', w: '#f6ead0', W: '#d3c09a', h: '#c9694a', H: '#8f4030' },
-};
 
-// What stands on each row of the room's bookcase where there are no books. Every thing keeps its place, x from the
-// left end of the row, until the books reach it.
+// One small thing, lower than the books, near the end of each row of the room's bookcase. It keeps its place, x from
+// the left end of the row, until the books reach it.
 export const SHELF_THINGS: { x: number; art: Art }[][] = [
-  [{ x: 4, art: CANDLE }, { x: 11, art: PHOTO }, { x: 24, art: CACTUS }, { x: 34, art: FERN }],
-  [{ x: 3, art: FERN }, { x: 14, art: FLOWERS }, { x: 27, art: SHIP }],
-  [{ x: 3, art: GLOBE }, { x: 14, art: FERN }, { x: 25, art: PHOTO }, { x: 37, art: FLOWERS }],
+  [{ x: 34, art: PLANT }],
+  [{ x: 36, art: CANDLE }],
+  [{ x: 35, art: GLOBE }],
 ];
 
 export function shelfThings(row: number, books: TinyBook[]) {

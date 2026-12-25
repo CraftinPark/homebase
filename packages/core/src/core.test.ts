@@ -73,7 +73,7 @@ describe('books', () => {
       for (const { x, art } of things) {
         expect(x).toBeGreaterThan(end);
         end = x + art.rows[0].length;
-        expect(art.rows.length).toBeLessThan(10); // the height of a row
+        expect(art.rows.length).toBeLessThan(7); // the lowest book
         for (const line of art.rows) {
           expect(line).toHaveLength(art.rows[0].length);
           for (const ch of line) expect(ch === '.' || ch in art.colors).toBe(true);

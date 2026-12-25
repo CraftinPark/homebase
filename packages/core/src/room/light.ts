@@ -33,8 +33,7 @@ export function skyAt(date: Date): Sky {
 // How bright each light is, from 0 (off) to 1.
 export type Lights = Record<LightName, number>;
 
-// How dark the room is, from 0 to 1: with the room light on it is normally bright at any hour, and with it off it is
-// darker even by day, so that what glows stands out.
+// How much what glows stands out, from 0 to 1: not with the room light on, and with it off a little even by day.
 const gloomAt = ({ dark }: Sky, roomLight: boolean) => (roomLight ? 0 : Math.max(dark, 0.5));
 
 // Until someone chooses, the room light is on by day, and the lamps are on in the evening instead.
@@ -59,6 +58,9 @@ const LAMPS: Lamp[] = [
 const MUSIC_LAMP: Lamp = { x: 224, y: 148, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
 export const WINDOW_X = 98; // the window's left edge
+export const WINDOW_Y = 8;
+// Its four panes. The light in the room doesn't change what is outside.
+const PANES = [2, 23].flatMap(x => [[2, 12], [15, 13]].map(([y, h]) => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h, color: '#ffffff' })));
 
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
 export interface Box { x: number; y: number; w: number; h: number; color: string }
@@ -68,11 +70,12 @@ export interface Beam { color: string; points: [number, number][] }
 export const GLOW_STOPS: [number, number][] = [[0, 1], [0.4, 0.42], [1, 0]];
 
 // The light over the painted world, for an app to draw in this order:
-// 1. on a separate layer, fill with `ambient` and add `pools`; multiply the world by that layer
+// 1. on a separate layer, fill with `ambient`, add `pools` and fill `panes`; multiply the world by that layer
 // 2. add `beams`, `glows` and `dust`
 export interface Lighting {
   ambient: string;
   pools: Glow[];
+  panes: Box[];
   beams: Beam[];
   glows: Glow[];
   dust: Box[];
@@ -86,12 +89,15 @@ export function lightingAt(
   const lamps = music ? [...LAMPS, MUSIC_LAMP] : LAMPS;
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
-    ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#4c5190', gloom - sky.dark),
+    ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#8a8a98', 0.5 * (1 - sky.dark)),
     pools: [
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.
-      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: 0.7 * gloom },
+      { x: hero.x + 8, y: hero.y + 2, radius: 42, color: '255,220,185', alpha: lights.ceiling ? 0 : 0.7 * sky.dark },
+      // Daylight from the window, which matters when the room light is off.
+      { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) },
     ],
+    panes: PANES,
     // Sun or moonlight falling through the window onto the floor.
     beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
       color: sky.dark > 0.5 ? 'rgba(120,150,255,.09)' : `rgba(255,226,150,${0.17 * (1 - sky.dark)})`,

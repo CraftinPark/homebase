@@ -57,6 +57,7 @@ export function canvasLighting() {
     shade.fillRect(0, 0, WORLD_W, WORLD_H);
     shade.globalCompositeOperation = 'lighter';
     light.pools.forEach(p => drawGlow(shade, p));
+    light.panes.forEach(b => canvasPainter(shade).rect(b.color, b.x, b.y, b.w, b.h));
 
     shine.clearRect(0, 0, WORLD_W, WORLD_H);
     shine.globalCompositeOperation = 'lighter';

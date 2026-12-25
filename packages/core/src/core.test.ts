@@ -291,8 +291,11 @@ describe('world', () => {
     };
     for (let hour = 0; hour < 24; hour++) {
       expect(brightness(hour, true)).toBeGreaterThan(0.85);
-      expect(brightness(hour, false)).toBeLessThan(0.75);
+      expect(brightness(hour, false)).toBeLessThan(brightness(hour, true) - 0.1);
     }
+    // By day there is still daylight.
+    expect(brightness(12, false)).toBeGreaterThan(0.7);
+    expect(brightness(0, false)).toBeLessThan(0.5);
   });
   it('marks a light only when the hero is close', () => {
     expect(usableThings(7, 7).map(t => t.opens)).not.toContain('lamp');

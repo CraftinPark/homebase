@@ -10,7 +10,7 @@ import { canvasLighting, canvasPainter } from './canvas';
 
 const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
-const MAX_WIDTH = 860; // of the room on the page, in CSS pixels
+const MAX_WIDTH = 640; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72; // kept free for the text below the room
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const KEYS: Record<string, Dir> = {

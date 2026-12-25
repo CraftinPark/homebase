@@ -3,7 +3,7 @@ import type { Use } from '../pages';
 export const TILE = 16;
 export const WALL_ROWS = 3; // rows 0 to 2 are the back wall, the rest is floor
 export const ROWS = 11;
-export const COLS = 20;
+export const COLS = 15;
 export const WORLD_W = COLS * TILE;
 export const WORLD_H = ROWS * TILE;
 
@@ -28,14 +28,14 @@ export const THINGS: Thing[] = [
   { name: 'armchair', col: 2, row: 7, w: 2, h: 1, reach: 1 },
   { name: 'sidetable', col: 4, row: 7, w: 1, h: 1, reach: 1 },
 
-  { name: 'plant', col: 6, row: 3, w: 1, h: 1, reach: 0 },
-  { name: 'music', col: 7, row: 3, w: 2, h: 1, reach: 1, opens: 'music', mark: 27 },
-  { name: 'desk', col: 9, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 32 },
-  { name: 'lamp', col: 12, row: 3, w: 1, h: 1, reach: 1 },
-  { name: 'bed', col: 18, row: 3, w: 2, h: 3, reach: 0 },
+  { name: 'music', col: 6, row: 3, w: 2, h: 1, reach: 1, opens: 'music', mark: 27 },
+  { name: 'desk', col: 8, row: 3, w: 3, h: 1, reach: 1, opens: 'data', mark: 32 },
+  { name: 'lamp', col: 14, row: 7, w: 1, h: 1, reach: 1 },
+  { name: 'bed', col: 13, row: 3, w: 2, h: 3, reach: 0 },
 
-  { name: 'chart', col: 13, row: 2, w: 4, h: 1, reach: 2, opens: 'health', mark: 23 }, // on the wall
+  { name: 'chart', col: 11, row: 2, w: 4, h: 1, reach: 2, opens: 'health', mark: 23 }, // on the wall
   { name: 'plant', col: 0, row: 10, w: 1, h: 1, reach: 0 },
+  { name: 'plant', col: 14, row: 10, w: 1, h: 1, reach: 0 },
 ];
 
 export const thingAt = (c: number, r: number, tap = false) =>

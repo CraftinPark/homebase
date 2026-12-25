@@ -219,11 +219,4 @@ export const decor = {
     r(trim, x + 9, y + 9, w - 18, 1);
     r(trim, x + 9, y + 38, w - 18, 1);
   },
-  picture(r: Rect, x: number, y: number) {
-    r('#3a2218', x, y, 22, 17);
-    r('#f0c9a0', x + 2, y + 2, 18, 13);
-    r('#e2574f', x + 12, y + 4, 4, 4);
-    r('#5a6fb5', x + 2, y + 9, 18, 6);
-    r('#435699', x + 5, y + 7, 6, 8);
-  },
 };

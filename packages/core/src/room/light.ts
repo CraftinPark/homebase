@@ -34,21 +34,21 @@ export function skyAt(date: Date): Sky {
 interface Lamp { x: number; y: number; radius: number; color: string; light: number; glow: number; always?: number }
 const LAMPS: Lamp[] = [
   { x: 72, y: 104, radius: 60, color: '255,200,120', light: 0.8, glow: 0.32 }, // reading lamp
-  { x: 200, y: 31, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
-  { x: 184, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
-  { x: 166, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
-  { x: 191, y: 12, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
-  { x: 240, y: 22, radius: 44, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 }, // wall chart
+  { x: 232, y: 95, radius: 92, color: '255,190,110', light: 0.8, glow: 0.3 }, // floor lamp
+  { x: 168, y: 35, radius: 46, color: '255,205,130', light: 0.6, glow: 0.3 }, // desk lamp
+  { x: 150, y: 32, radius: 34, color: '110,200,255', light: 0.5, glow: 0.26, always: 0.3 }, // screen
+  { x: 47, y: 14, radius: 22, color: '111,242,208', light: 0.4, glow: 0.3, always: 0.4 }, // clock
+  { x: 208, y: 22, radius: 44, color: '120,185,255', light: 0.55, glow: 0.2, always: 0.2 }, // wall chart
 ];
 
-const MUSIC_LAMP: Lamp = { x: 128, y: 36, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
+const MUSIC_LAMP: Lamp = { x: 112, y: 36, radius: 40, color: '255,150,200', light: 0.6, glow: 0.24, always: 0.35 };
 
 // The string of lights along the wall.
 const BULBS = Array.from({ length: WORLD_W / 16 }, (_, i) => ({
   x: 8 + i * 16, y: 3 + (i % 2) * 2, color: ['255,196,110', '255,150,120', '255,226,150'][i % 3],
 }));
 
-export const WINDOW_X = 100; // the window's left edge
+export const WINDOW_X = 98; // the window's left edge
 
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
 export interface Box { x: number; y: number; w: number; h: number; color: string }

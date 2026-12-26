@@ -1,5 +1,5 @@
 import {
-  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, coinsOf, dressed, hidesLook, inUse, itemsOf, paintHero, partArt, partLabel, setLook,
+  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GIFT_ART, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, coinsOf, dressed, giftOf, hidesLook, inUse, isComplete, itemsOf, soldOf, paintHero, partArt, partLabel, setLook,
   lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type GroupId, type ShopItem, type ShopPart, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
@@ -158,25 +158,26 @@ function Themes({ tried, onTry, onOpen }: { tried: ThemeId | null; onTry: (theme
   return (
     <div className="themes">
       {THEMES.map(({ id, name, about }) => {
-        const items = itemsOf(id), missing = items.filter(i => !owns(data, i)), own = items.length - missing.length;
+        const items = itemsOf(id), sold = soldOf(id), missing = sold.filter(i => !owns(data, i)), own = sold.length - missing.length;
         const isWhole = items.every(i => inUse(data, i));
         return (
           <section key={id} className={`theme ${id}`} aria-label={`${name} theme`}>
             <h2>{name}</h2>
             <p>{about}</p>
-            <div className="tally" role="img" aria-label={`You have ${own} of ${items.length}`}>{items.map(i => <i key={i.kind} className={owns(data, i) ? 'have' : ''} />)}</div>
-            <p className="left">{own} of {items.length}{missing.length ? <> · <Coins amount={missing.reduce((sum, i) => sum + i.price, 0)} /> to go</> : ' · Complete!'}</p>
+            <div className="tally" role="img" aria-label={`You have ${own} of ${sold.length}`}>{sold.map(i => <i key={i.kind} className={owns(data, i) ? 'have' : ''} />)}</div>
+            <p className="left">{own} of {sold.length}{missing.length ? <> · <Coins amount={missing.reduce((sum, i) => sum + i.price, 0)} /> to go</> : ' · Complete!'}</p>
+            <p className="gift"><Pixels art={GIFT_ART} size={1} />{missing.length ? 'Gift for the whole set' : 'Your gift'}: {giftOf(id).name}</p>
             <ul>
               {items.map(item => (
                 <li key={item.kind}>
                   <button type="button" className={owns(data, item) ? 'have' : ''} title={item.name} onClick={() => onOpen(item)}
-                    aria-label={`${item.name}, ${owns(data, item) ? 'yours' : `${item.price} coins`}`}><Pixels art={KIND_ART[item.kind]} size={2} /></button>
+                    aria-label={`${item.name}, ${owns(data, item) ? 'yours' : item.gift ? 'a gift for the whole set' : `${item.price} coins`}`}><Pixels art={KIND_ART[item.kind]} size={2} /></button>
                 </li>
               ))}
             </ul>
             <div className="acts">
               <button type="button" aria-pressed={tried === id} onClick={() => onTry(tried === id ? null : id)}>{tried === id ? 'Take off' : 'Try it all on'}</button>
-              {own > 0 && <button type="button" disabled={isWhole || items.every(i => !owns(data, i) || inUse(data, i))} onClick={() => {
+              {items.some(i => owns(data, i)) && <button type="button" disabled={isWhole || items.every(i => !owns(data, i) || inUse(data, i))} onClick={() => {
                 onTry(null);
                 store.update(d => items.reduce(placeItem, d));
               }}>{isWhole ? 'In use' : 'Use what I have'}</button>}
@@ -187,6 +188,8 @@ function Themes({ tried, onTry, onOpen }: { tried: ThemeId | null; onTry: (theme
     </div>
   );
 }
+
+const nameOf = (theme: ThemeId) => THEMES.find(t => t.id === theme)!.name;
 
 // Below the room: coins, and what they buy for it. A click tries something on, or uses it if it is already yours.
 export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
@@ -199,9 +202,9 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
   const [theme, setTheme] = useState<ThemeId | null>(null); // of which all is tried on
   const [tried, setTried] = useState<ShopItem | null>(null);
   const [bought, setBought] = useState<ShopItem | null>(null);
+  const [completed, setCompleted] = useState<ThemeId | null>(null); // with what was just bought
   const trying = tried && !owns(data, tried) ? tried : null;
   const shown = useMemo(() => (trying ? { ...room, [trying.kind]: trying.id } as RoomStyle : theme ? dressed(room, itemsOf(theme)) : room), [room, trying, theme]);
-  const themeName = THEMES.find(t => t.id === theme)?.name;
   const isYou = group === 'you';
   const short = trying ? trying.price - coins : 0;
 
@@ -210,17 +213,33 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
     if (inside) setParts(p => ({ ...p, [tab]: inside }));
     setTheme(null);
     setBought(null);
+    setCompleted(null);
     setTried(item);
+  }
+
+  function buy(item: ShopItem) {
+    const wasComplete = !!item.theme && isComplete(store.get(), item.theme);
+    store.update(d => buyItem(d, item));
+    setBought(item);
+    if (item.theme && !wasComplete && isComplete(store.get(), item.theme)) setCompleted(item.theme);
+  }
+
+  function wear(gift: ShopItem) {
+    store.update(d => placeItem(d, gift));
+    open('you', 'costume');
+    setBought(gift);
   }
 
   function choose(item: ShopItem) {
     setBought(null);
+    setCompleted(null);
     setTried(item);
     if (owns(data, item)) store.update(d => placeItem(d, item));
   }
 
   function pickLook(what: LookPart, id: string) {
     setBought(null);
+    setCompleted(null);
     if (trying?.kind === 'costume' && hidesLook(trying.id, what)) setTried(null);
     store.update(d => setLook(d, what, id));
   }
@@ -246,21 +265,25 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
         <div className={trying || theme ? 'easel trying' : 'easel'}>
           <div className="picture">
             <RoomPreview room={shown} close={isYou} label={trying ? `${isYou ? 'You' : 'Your room'} with ${trying.name}` : isYou ? 'You' : 'Your room'} />
-            {bought && <span key={bought.id} className="sparks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>}
+            {bought && <span key={bought.id} className="sparks" aria-hidden="true">{Array.from({ length: completed ? 40 : 10 }, (_, i) => <i key={i} style={{ '--i': i, '--x': i * 3 % 10 } as CSSProperties} />)}</span>}
           </div>
           <div className="deal" role="status">
             {trying ? (
               <>
-                <span><b>{trying.name}</b><small>{short > 0 ? `${short.toLocaleString('en')} more coins to go` : 'Trying it on'}</small></span>
+                <span><b>{trying.name}</b><small>{trying.gift ? `Complete the ${nameOf(trying.theme!)} theme to unlock: ${soldOf(trying.theme!).filter(i => owns(data, i)).length} of ${soldOf(trying.theme!).length}`
+                  : short > 0 ? `${short.toLocaleString('en')} more coins to go` : 'Trying it on'}</small></span>
                 <button type="button" onClick={() => setTried(null)}>Take off</button>
-                <button type="button" className="buy" disabled={short > 0} aria-label={`Buy ${trying.name} for ${trying.price} coins`} onClick={() => {
-                  store.update(d => buyItem(d, trying));
-                  setBought(trying);
-                }}>Buy <Coins amount={trying.price} /></button>
+                {!trying.gift && <button type="button" className="buy" disabled={short > 0} aria-label={`Buy ${trying.name} for ${trying.price} coins`} onClick={() => buy(trying)}>Buy <Coins amount={trying.price} /></button>}
+              </>
+            ) : completed ? (
+              <>
+                <Pixels art={GIFT_ART} size={3} />
+                <span><b>{nameOf(completed)} complete!</b><small>Your gift: {giftOf(completed).name}</small></span>
+                <button type="button" className="buy" onClick={() => wear(giftOf(completed))}>Wear it</button>
               </>
             ) : theme ? (
               <>
-                <span><b>{themeName} room</b><small>Trying it all on</small></span>
+                <span><b>{nameOf(theme)} room</b><small>Trying it all on</small></span>
                 <button type="button" onClick={() => setTheme(null)}>Take off</button>
               </>
             ) : <span><b>{bought ? `${bought.name} is yours!` : isYou ? 'You' : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : isYou ? part === 'look' ? 'Hair and colors are free.' : 'Pick a costume to try it on first.' : group === 'themes' ? 'Collect a whole theme for a room that matches.' : 'Pick anything to try it on first.'}</small></span>}
@@ -291,10 +314,10 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
                 return (
                   <li key={item.id}>
                     <button type="button" className={used ? 'good used' : 'good'} aria-pressed={trying ? trying === item : used} onClick={() => choose(item)}
-                      aria-label={`${item.name}, ${used ? 'in use' : owned ? 'yours' : `${item.price} coins`}`}>
+                      aria-label={`${item.name}, ${used ? 'in use' : owned ? 'yours' : item.gift ? `a gift for the whole ${nameOf(item.theme!)} theme` : `${item.price} coins`}`}>
                       <Preview item={item} />
                       <b>{item.name}</b>
-                      <span className="tag">{used ? 'In use' : owned ? 'Yours' : <Coins amount={item.price} />}</span>
+                      <span className="tag">{used ? 'In use' : owned ? 'Yours' : item.gift ? <span className="locked"><Pixels art={GIFT_ART} size={1} />Gift</span> : <Coins amount={item.price} />}</span>
                     </button>
                   </li>
                 );

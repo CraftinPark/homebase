@@ -36,7 +36,7 @@
 .deal .buy:hover:not(:disabled) { background: #93d172; }
 .deal .buy:disabled { opacity: .5; cursor: not-allowed; }
 .sparks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.sparks i { position: absolute; left: calc(5% + var(--i) * 10%); bottom: 10%; width: 8px; height: 8px; background: #ffd05e; box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: spark .9s calc(var(--i) * 37ms) steps(9); }
+.sparks i { position: absolute; left: calc(5% + var(--x) * 10%); bottom: 10%; width: 8px; height: 8px; background: #ffd05e; box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: spark .9s calc(var(--i) * 37ms) steps(9); }
 .sparks i:nth-child(3n) { background: #7fbf5f; } .sparks i:nth-child(3n + 1) { background: #6fc3f0; }
 @keyframes spark { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-220px) rotate(180deg); } }
 
@@ -64,6 +64,7 @@
 .good[aria-pressed=true] { outline: 4px solid #f2b84b; outline-offset: 3px; }
 .tag { padding: 3px 10px; color: var(--ink); background: #e9b54e; box-shadow: inset 0 2px #f8d98c, 0 0 0 2px var(--ink); }
 .tag .coins { gap: 5px; }
+.tag .locked { display: inline-flex; align-items: center; gap: 5px; }
 .good .tag:not(:has(.coins)) { background: #cfd8cc; }
 .good.used .tag { color: #fff; background: #3f8f5a; box-shadow: inset 0 2px #6fc088, 0 0 0 2px var(--ink); }
 .weather { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; color: #fff6e4; }
@@ -81,6 +82,7 @@
 .tally { display: flex; gap: 3px; margin-bottom: 6px; }
 .tally i { flex: 1; height: 10px; background: #c6bca6; box-shadow: 0 0 0 1px var(--ink); }
 .tally .have { background: var(--leaf); }
+.theme .gift { display: flex; align-items: center; gap: 6px; }
 .goods .theme ul { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
 .theme li button { display: grid; place-items: center; width: 100%; min-height: 40px; padding: 0; border: 0; background: #d9cfb9; box-shadow: 0 0 0 2px #a0957e; }
 .theme li button svg { opacity: .45; }

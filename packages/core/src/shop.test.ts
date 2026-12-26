@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PIECES, SUITES, THEMES, GROUP_ART, SHOP_GROUPS, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
+import { GIFT_ART, giftOf, isComplete, soldOf, PIECES, SUITES, THEMES, GROUP_ART, SHOP_GROUPS, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
 const PLAIN = { bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic' } as const;
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
 
 it('has whole pictures for every kind', () => {
-  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT, ...Object.values(GROUP_ART)]) {
+  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT, GIFT_ART, ...Object.values(GROUP_ART)]) {
     expect(new Set(rows.map(r => r.length)).size, rows.join('\n')).toBe(1);
     for (const letter of rows.join('').replaceAll('.', '')) expect(colors).toHaveProperty(letter);
   }
@@ -76,7 +76,7 @@ describe('shop', () => {
   it('has one thing of every kind in each theme, each theme dearer than the one before', () => {
     const totals = THEMES.map(({ id }) => {
       for (const { kind } of SHOP_KINDS) expect(SHOP.filter(i => i.theme === id && i.kind === kind)).toHaveLength(1);
-      const all = itemsOf(id).reduce(buyItem, { ...emptyData(), coins: 99_999 });
+      const bought = soldOf(id).reduce(buyItem, { ...emptyData(), coins: 99_999 }), all = placeItem(bought, giftOf(id));
       expect(all.room).toEqual(dressed(emptyData().room, itemsOf(id)));
       expect(upgrade(all)).toEqual(all);
       return 99_999 - all.coins;
@@ -87,6 +87,24 @@ describe('shop', () => {
       expect(prices, kind).toEqual([...prices].sort((a, b) => a - b));
     }
     expect(upgrade({ room: { ...emptyData().room, bed: 'lava' } as never }).room.bed).toBe('classic');
+  });
+  it('gives the costume of a theme for all the rest of it, and never sells it', () => {
+    for (const { id } of THEMES) {
+      const gift = giftOf(id), sold = soldOf(id), rich = { ...emptyData(), coins: 99_999 };
+      expect(gift.kind).toBe('costume');
+      expect(sold).toHaveLength(SHOP_KINDS.length - 1);
+      expect(buyItem(rich, gift)).toBe(rich);
+      const almost = sold.slice(1).reduce(buyItem, rich);
+      expect(owns(almost, gift)).toBe(false);
+      expect(placeItem(almost, gift)).toBe(almost);
+      const whole = buyItem(almost, sold[0]);
+      expect(owns(whole, gift) && isComplete(whole, id)).toBe(true);
+      expect(whole.owned.filter(o => o === `costume:${gift.id}`)).toHaveLength(1);
+      expect(whole.room.costume).toBe('sweater'); // it is put on only when asked
+      // Bought when it was for sale, or the last two things on two devices.
+      expect(owns({ ...rich, owned: [`costume:${gift.id}`] }, gift)).toBe(true);
+      expect(owns({ ...rich, owned: sold.map(i => `${i.kind}:${i.id}`) }, gift)).toBe(true);
+    }
   });
   it('draws all furniture in whole pixels', () => {
     for (const id of Object.keys(SUITES) as (keyof typeof SUITES)[]) for (const kind of Object.keys(PIECES) as (keyof typeof PIECES)[]) {

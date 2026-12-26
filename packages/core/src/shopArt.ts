@@ -33,4 +33,5 @@ export const GROUP_ART: Record<GroupId, Art> = {
   furniture: art('..oooooooo..', '.oggggggggo.', '.oggggggggo.', '.oggggggggo.', 'oooggggggooo', 'oggooooooggo', 'oggogggGoggo', 'oggoGGGGoggo', 'oggooooooggo', 'oGGGGGGGGGGo', 'oooooooooooo', '.oo......oo.'),
   themes: art('.....oo.....', '....oyyo....', '....oyyo....', '...oyyyyo...', 'oooyyyyyyooo', 'oyyyywwyyyyo', '.oyyyyyyyYo.', '..oyyyyyYo..', '..oyyyyyYo..', '.oyyyYYyyYo.', '.oyYoooYyYo.', '.ooo...oooo.'),
 };
+export const GIFT_ART: Art = art('..oo....oo..', '.oyyo..oyyo.', '.oyyyooyyyo.', '..ooyyyyoo..', 'oooooooooooo', 'orrrryyrrrro', 'orrrryyrrrro', 'oooooooooooo', '.orrryyrrRo.', '.orrryyrrRo.', '.oRRRYYRRRo.', '.oooooooooo.');
 export const partArt = (part: ShopPart) => (part === 'look' ? GROUP_ART.you : KIND_ART[part]);

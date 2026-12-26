@@ -8,7 +8,7 @@ import type { FurnitureKind } from './room/pieces';
 import type { ViewId } from './room/scenery';
 import type { SuiteId, ThemeId } from './room/suites';
 
-interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number; theme?: ThemeId } // price 0: everyone has it
+interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number; theme?: ThemeId; gift?: boolean } // price 0: everyone has it, unless it is the gift for a whole theme
 export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId> | ItemOf<'clock', ClockId> | ItemOf<'mat', MatId>
   | ItemOf<FurnitureKind, SuiteId> | ItemOf<'costume', CostumeId>;
 
@@ -81,14 +81,14 @@ export const SHOP: ShopItem[] = [
   { kind: 'music', id: 'space', name: 'Hologram player', price: 700, theme: 'space' },
   { kind: 'costume', id: 'sweater', name: 'Your clothes', price: 0 },
   { kind: 'costume', id: 'raincoat', name: 'Raincoat', price: 100 },
-  { kind: 'costume', id: 'ranger', name: 'Forest ranger', price: 150, theme: 'forest' },
+  { kind: 'costume', id: 'ranger', name: 'Forest ranger', price: 0, theme: 'forest', gift: true },
   { kind: 'costume', id: 'chef', name: 'Chef', price: 150 },
   { kind: 'costume', id: 'santa', name: 'Santa', price: 200 },
   { kind: 'costume', id: 'cat', name: 'Cat onesie', price: 250 },
   { kind: 'costume', id: 'dino', name: 'Dino onesie', price: 250 },
   { kind: 'costume', id: 'wizard', name: 'Wizard', price: 300 },
-  { kind: 'costume', id: 'astronaut', name: 'Astronaut', price: 600, theme: 'space' },
-  { kind: 'costume', id: 'royal', name: 'Royal', price: 400, theme: 'medieval' },
+  { kind: 'costume', id: 'astronaut', name: 'Astronaut', price: 0, theme: 'space', gift: true },
+  { kind: 'costume', id: 'royal', name: 'Royal', price: 0, theme: 'medieval', gift: true },
 ];
 
 export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
@@ -128,15 +128,24 @@ export const dressed = (room: RoomStyle, items: ShopItem[]): RoomStyle => ({ ...
 
 const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;
 
-export const owns = (data: Data, item: ShopItem) => item.price === 0 || data.owned.includes(keyOf(item));
+// A theme is complete without its gift, which can't be bought: it comes with the last of the others.
+export const soldOf = (theme: ThemeId) => itemsOf(theme).filter(i => !i.gift);
+export const giftOf = (theme: ThemeId) => itemsOf(theme).find(i => i.gift)!;
+export const isComplete = (data: Data, theme: ThemeId) => soldOf(theme).every(i => data.owned.includes(keyOf(i)));
+
+// The gift also counts when the last things of its theme were bought on two devices. Who bought it when it was for sale keeps it.
+export const owns = (data: Data, item: ShopItem) =>
+  data.owned.includes(keyOf(item)) || (item.gift ? isComplete(data, item.theme!) : item.price === 0);
 export const inUse = (data: Data, item: ShopItem) => data.room[item.kind] === item.id;
 
 // Puts something you own in the room, or on.
 export const placeItem = (data: Data, item: ShopItem): Data =>
   (owns(data, item) ? { ...data, room: { ...data.room, [item.kind]: item.id } } : data);
 
-// Pays for an item and puts it in the room. Changes nothing if it is already yours or costs too much.
+// Pays for an item and puts it in the room. Changes nothing if it is already yours, costs too much or is a gift.
 export function buyItem(data: Data, item: ShopItem): Data {
-  if (owns(data, item) || coinsOf(data) < item.price) return data;
-  return placeItem({ ...data, coins: data.coins - item.price, owned: [...data.owned, keyOf(item)] }, item);
+  if (item.gift || owns(data, item) || coinsOf(data) < item.price) return data;
+  const next = placeItem({ ...data, coins: data.coins - item.price, owned: [...data.owned, keyOf(item)] }, item);
+  const gift = item.theme && isComplete(next, item.theme) && keyOf(giftOf(item.theme));
+  return gift && !next.owned.includes(gift) ? { ...next, owned: [...next.owned, gift] } : next;
 }

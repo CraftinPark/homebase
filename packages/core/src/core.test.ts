@@ -481,11 +481,15 @@ describe('world', () => {
       }
     }
   });
-  it('lets light in through the window in beams that stay apart', () => {
-    const [left, right] = lightingAt(skyAt(new Date(2026, 11, 25, 12)), { x: 0, y: 0 }, 0, true).beams.map(b => b.points);
-    // Corners: top left, top right, bottom right, bottom left.
-    expect(right[0][0]).toBeGreaterThan(left[1][0]);
-    expect(right[3][0]).toBeGreaterThan(left[2][0]);
+  it('lets light in through each pane, with the shadows of both bars between', () => {
+    const beams = lightingAt(skyAt(new Date(2026, 11, 25, 12)), { x: 0, y: 0 }, 0, true).beams.map(b => b.points);
+    const [farLeft, nearLeft, farRight, nearRight] = beams;
+    for (const [left, right] of [[farLeft, farRight], [nearLeft, nearRight]]) {
+      expect(right[0][0] - left[1][0]).toBeCloseTo(2);
+      expect(right[3][0] - left[2][0]).toBeCloseTo(2);
+    }
+    for (const [near, far] of [[nearLeft, farLeft], [nearRight, farRight]]) expect(far[0][1] - near[3][1]).toBe(3);
+    expect([nearLeft[0][1], farLeft[3][1]]).toEqual([50, 128]);
   });
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
     const brightness = (hour: number, ceiling: boolean) => {

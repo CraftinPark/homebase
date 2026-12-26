@@ -92,6 +92,14 @@ export const WINDOW_Y = 8;
 // Its four panes. The light in the room doesn't change what is outside.
 const PANES = [2, 23].flatMap(x => [[2, 12], [15, 13]].map(([y, h]) => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h, color: '#ffffff' })));
 
+// Where the light through each pane falls on the floor, three times as long as the pane is high. The bottom of the window
+// lands next to the wall, and the bars leave their shadows between the panes.
+const BEAMS = PANES.map(({ x, y, w, h }) => {
+  const near = 50 + (WINDOW_Y + 28 - y - h) * 3, far = near + h * 3;
+  const at = (floor: number) => x - (floor - 50) * 22 / 78;
+  return [[at(near), near], [at(near) + w, near], [at(far) + w, far], [at(far), far]] as [number, number][];
+});
+
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
 export interface Box { x: number; y: number; w: number; h: number; color: string }
 export interface Beam { color: string; points: [number, number][] }
@@ -135,11 +143,11 @@ export function lightingAt(
       { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) * (0.6 + 0.4 * sun) },
     ],
     panes: PANES,
-    // Sun or moonlight falling through the window onto the floor. It comes from so far away that both beams stay as wide as
-    // their panes, with the shadow of the bar between them.
-    beams: [WINDOW_X + 2, WINDOW_X + 23].map(x => ({
+    // Sun or moonlight falling through the window onto the floor. It comes from so far away that the beams stay as wide as
+    // their panes.
+    beams: BEAMS.map(points => ({
       color: sky.dark > 0.5 ? `rgba(120,150,255,${0.09 * moonlight(sky)})` : `rgba(255,226,150,${0.17 * (1 - sky.dark) * sun})`,
-      points: [[x, 50], [x + 19, 50], [x - 3, 128], [x - 22, 128]] as [number, number][],
+      points,
     })),
     glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
     dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({

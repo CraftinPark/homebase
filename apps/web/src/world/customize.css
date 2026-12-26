@@ -39,9 +39,11 @@
 @keyframes spark { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-220px) rotate(180deg); } }
 
 /* Each kind has its own color, which its tab shares with the shelf below. */
-.wall { --tint: #c39bf0; --deep: #7a55ad; } .floor { --tint: #f0b070; --deep: #a8683a; } .mat { --tint: #ff958a; --deep: #b8494a; }
-.outside { --tint: #86cdf5; --deep: #3f7fb0; } .clock { --tint: #ffd76a; --deep: #b98528; } .costume { --tint: #93dc9c; --deep: #43885a; }
-.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 0 4px; }
+.kind-wall { --tint: #c39bf0; --deep: #7a55ad; } .kind-floor { --tint: #f0b070; --deep: #a8683a; } .kind-mat { --tint: #ff958a; --deep: #b8494a; }
+.kind-outside { --tint: #86cdf5; --deep: #3f7fb0; } .kind-clock { --tint: #ffd76a; --deep: #b98528; } .kind-costume { --tint: #93dc9c; --deep: #43885a; }
+.kind-themes { --tint: #ffb3d1; --deep: #b04f86; } .kind-bed { --tint: #9fb4f5; --deep: #5268b8; } .kind-books { --tint: #e8a98a; --deep: #9c5238; }
+.kind-board { --tint: #e9cf9a; --deep: #96703a; } .kind-desk { --tint: #c9b2a0; --deep: #7b5b4a; } .kind-fridge { --tint: #8fdcd2; --deep: #3c8580; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; padding: 0 4px; }
 .tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 8px 2px 6px; margin-top: 8px; border: 0; color: var(--ink); background: var(--deep); box-shadow: 0 0 0 4px var(--ink); }
 .tabs button:hover { background: var(--tint); }
 .tabs button[aria-pressed=true] { margin-top: 0; padding-bottom: 14px; font-weight: 700; background: var(--tint); }
@@ -64,6 +66,24 @@
 .weather span { flex: 1 1 200px; font-size: 12px; color: inherit; }
 .weather a { color: inherit; }
 
+.themes { display: grid; gap: 16px; }
+.theme { padding: 12px; color: var(--ink); background: linear-gradient(var(--leaf), var(--leaf)) 0 0 / 100% 6px no-repeat var(--paper); box-shadow: 0 0 0 3px var(--ink); }
+.theme.forest { --leaf: #6f9a4a; } .theme.medieval { --leaf: #a8343a; } .theme.space { --leaf: #4c55b8; }
+.goods .theme h2 { margin: 8px 0 0; font-size: 24px; line-height: 28px; }
+.theme p { margin: 0 0 8px; line-height: 18px; }
+.theme .left { display: flex; flex-wrap: wrap; gap: 4px; }
+.tally { display: flex; gap: 3px; margin-bottom: 6px; }
+.tally i { flex: 1; height: 10px; background: #dcc9a4; box-shadow: 0 0 0 1px var(--ink); }
+.tally .have { background: var(--leaf); }
+.goods .theme ul { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.theme li button { display: grid; place-items: center; width: 100%; min-height: 40px; padding: 0; border: 0; background: #ead9b6; box-shadow: 0 0 0 2px #b8a27a; }
+.theme li button svg { opacity: .45; }
+.theme li button.have, .theme li button:hover { background: #fff; box-shadow: 0 0 0 2px var(--ink); }
+.theme li button.have svg, .theme li button:hover svg { opacity: 1; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.acts button { min-height: 40px; padding: 4px 14px; color: var(--ink); background: #ffd76a; border-color: var(--ink); }
+.acts button + button { background: var(--paper); }
+.acts button:disabled { opacity: .55; }
 .goods h2 { margin: 0 0 8px; font-size: 12px; line-height: 16px; color: var(--ink); }
 .look { margin-bottom: 20px; }
 .look button { min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--ink); }
@@ -96,8 +116,10 @@
   .deal button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 4px 6px; }
   .deal .buy { order: -1; } .deal > span { order: -2; }
   .tabs button, .good { scroll-margin-top: 190px; }
-  .tabs { grid-template-columns: repeat(6, auto); }
+  .tabs { gap: 8px 5px; padding: 0 2px; }
+  .tabs button { padding-inline: 0; }
   .goods { padding: 12px; }
+  .goods .theme ul { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .swatches button { height: 36px; }
   .look button { scroll-margin-top: 200px; }
   .goods ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

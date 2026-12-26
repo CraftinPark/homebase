@@ -157,6 +157,57 @@ export const CLOCKS = {
       digits(r, date, '#ff7ad0', '#4a2550', 4, 4);
     },
   },
+  // A slice of a trunk, with its rings.
+  forest: {
+    w: 21, h: 21,
+    paint(r, date) {
+      disc(r, '#46301f', 10, 11, 9);
+      disc(r, '#d0a56e', 10, 11, 8);
+      disc(r, '#b98d58', 10, 11, 6);
+      disc(r, '#dcb47e', 10, 11, 5);
+      disc(r, '#c59a64', 10, 11, 2);
+      for (const [x, y] of [[10, 4], [17, 11], [10, 18], [3, 11]]) r('#5a3d28', x, y, 1, 1);
+      hands(r, date, '#3b2618', 10, 11, 3, 5);
+      r('#6f9a4a', 3, 1, 5, 3); // leaves
+      r('#9cc466', 4, 1, 3, 1);
+      r('#6f9a4a', 1, 3, 3, 3);
+      r('#d2553f', 6, 4, 2, 2);
+    },
+  },
+  // A shield.
+  medieval: {
+    w: 19, h: 23,
+    paint(r, date) {
+      for (let y = 0; y < 23; y++) {
+        const half = y < 13 ? 9 : Math.round(9 * Math.sqrt(1 - ((y - 12) / 11) ** 2));
+        r('#e0ae48', 9 - half, y, half * 2 + 1, 1);
+        if (y > 0 && half > 1) {
+          r('#a8343a', 10 - half, y, half - 1, 1);
+          r('#2f3f6b', 9, y, half, 1);
+        }
+      }
+      disc(r, '#4b4d5a', 9, 10, 7);
+      disc(r, '#f0e2c4', 9, 10, 6);
+      for (const [x, y] of [[9, 5], [14, 10], [9, 15], [4, 10]]) r('#8a6a2c', x, y, 1, 1);
+      hands(r, date, '#2b2c36', 9, 10, 3, 5);
+      r('#e0ae48', 9, 10, 1, 1);
+    },
+  },
+  // A hologram, with a moon that goes around it once in a minute.
+  space: {
+    w: 33, h: 17, glow: '110,215,255',
+    paint(r, date) {
+      r('#dde4f1', 4, 1, 25, 15);
+      r('#dde4f1', 2, 3, 29, 11);
+      r('#aab5cc', 4, 15, 25, 1);
+      r('#141833', 4, 3, 25, 11);
+      r('#141833', 3, 4, 27, 9);
+      r('#2b3568', 5, 12, 23, 1);
+      digits(r, date, '#8ff0ff', '#2b4a6c', 6, 5);
+      const turn = date.getSeconds() / 60 * Math.PI * 2;
+      r('#ff9a56', Math.round(15.5 + Math.sin(turn) * 15), Math.round(7.5 - Math.cos(turn) * 7), 2, 2);
+    },
+  },
 } satisfies Record<string, Clock>;
 
 export type ClockId = keyof typeof CLOCKS;

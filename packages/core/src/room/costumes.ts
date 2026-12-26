@@ -1,6 +1,6 @@
 import type { Sprite } from './sprites';
 
-export type CostumeId = 'sweater' | 'raincoat' | 'chef' | 'santa' | 'cat' | 'dino' | 'wizard' | 'astronaut' | 'royal';
+export type CostumeId = 'sweater' | 'raincoat' | 'chef' | 'santa' | 'cat' | 'dino' | 'wizard' | 'astronaut' | 'royal' | 'ranger';
 export type Side = 'down' | 'up' | 'right'; // the left is the right one mirrored
 
 interface Part { rows: Sprite; x: number; y: number }
@@ -32,6 +32,13 @@ export const COSTUMES: Record<CostumeId, Costume> = {
     hood: true,
     hat: hood([], [], []),
     front: { down: part(0, 0, '..dd..', '..xd..', '..dd..', '..xd..') },
+  },
+  ranger: {
+    colors: { k: '#5f8a45', K: '#86b05c', d: '#3f6334', p: '#7a5638', q: '#5a3e2a', w: '#5a3e2a', v: '#432d1f', x: '#9cc466', y: '#8b6646', z: '#e0ae48', r: '#d2553f' },
+    hood: true,
+    hat: hood(['........xx..', '.......xxd..'], ['..xx........', '..dxx.......'], ['....xx......', '....dxx.....']),
+    front: { down: part(0, 0, '.y..y.', '..yy..', 'yyzzyy', '......'), right: part(0, 2, 'yyyyyy'), up: part(0, 2, 'yyyyyy') },
+    back: { up: part(1, 0, 'x.r.', 'yyyy', 'yyyy', 'yyyy'), right: part(-2, 0, 'xr.', 'yyy', 'yyy', 'yyy') }, // a quiver
   },
   chef: {
     colors: { k: '#f4f1ea', K: '#ffffff', d: '#c9c5c4', p: '#5a6480', q: '#434b63', w: '#3a3440', v: '#29242e', x: '#e0564a', y: '#8c8791' },

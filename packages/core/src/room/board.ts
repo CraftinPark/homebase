@@ -3,7 +3,7 @@ import { noteColor, sortTodos, type NoteColor } from '../todos';
 import type { Box } from './space';
 import type { Rect } from './sprites';
 
-// The cork board in the room shows the to-dos: a note for each open one, and the finished ones on a pile in the corner.
+// The board in the room, which is in suites.ts, shows the to-dos: a note for each open one, and the finished ones on a pile in the corner.
 export const BOARD_W = 34, BOARD_H = 21;
 
 interface TinyNote extends Box { color: NoteColor; lines: { w: number; done: boolean }[]; pin: string }
@@ -43,16 +43,10 @@ const PAPER: Record<NoteColor, [paper: string, ink: string, edge: string]> = {
   yellow: ['#fff0b3', '#a88d45', '#d8c27a'], green: ['#cdeedd', '#6a9d86', '#98c4ae'], pink: ['#ffd6d9', '#b97882', '#dba3aa'], blue: ['#d6defc', '#7a87bd', '#a5b0dc'],
 };
 
-export function paintBoard(r: Rect, x: number, y: number, { notes, pile }: RoomTodos) {
-  r('#5b3622', x, y, BOARD_W, BOARD_H);
-  r('#8a5a36', x, y, BOARD_W, BOARD_H - 1);
-  r('#a56c42', x, y, BOARD_W, 1);
-  r('#c28d58', x + 2, y + 2, 30, 17);
-  r('#8f6238', x + 2, y + 2, 30, 1); // the frame's shadow
-  for (const [dx, dy] of [[5, 6], [12, 5], [22, 4], [30, 9], [3, 15], [9, 11], [13, 17], [17, 9], [21, 13], [26, 7], [30, 17]]) r('#d3a06a', x + dx, y + dy, 1, 1);
+export function paintNotes(r: Rect, x: number, y: number, { notes, pile }: RoomTodos, shade: string) {
   for (const { x: dx, y: dy, w, h, color, lines, pin } of notes) {
     const [paper, ink, edge] = PAPER[color], left = x + dx, top = y + dy;
-    r('#8f6238', left + 1, top + h, w - 1, 1);
+    r(shade, left + 1, top + h, w - 1, 1);
     r(paper, left, top, w, h);
     lines.forEach((line, i) => r(line.done ? edge : ink, left + 1, top + 2 + i * 2, line.w, 1));
     r(pin, left + Math.floor(w / 2), top, 1, 1);

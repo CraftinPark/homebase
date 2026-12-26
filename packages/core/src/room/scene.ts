@@ -53,14 +53,14 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
   const standing = [{ x: hero.x, y: hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
-  decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now);
+  decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now, room.wall);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
     base: o.front,
     paint: () => furniture[o.name](rect, o.x, o.y, {
-      books, todos, lights, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
+      books, todos, lights, room, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
   items.push({
@@ -81,12 +81,12 @@ type Pixels = Map<string, [number, number]>;
 const pixelKey = (x: number, y: number) => `${x},${y}`;
 
 // The pixels of an object, without its shadows and steam.
-function shapeOf(thing: Thing, { books, todos, lights, player, now }: Scene): Pixels {
+function shapeOf(thing: Thing, { books, todos, lights, room, player, now }: Scene): Pixels {
   const shape: Pixels = new Map();
   furniture[thing.name]((color, x, y, w, h) => {
     if (color.startsWith('rgba')) return;
     for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(pixelKey(px, py), [px, py]);
-  }, thing.x, thing.y, { books, todos, lights, player, now });
+  }, thing.x, thing.y, { books, todos, lights, room, player, now });
   return shape;
 }
 

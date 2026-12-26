@@ -1,6 +1,7 @@
 import { guessPlace, moonAt, sunAt, type Body } from '../astronomy';
 import type { LightName } from '../pages';
 import { clockGlow, type ClockId } from './clocks';
+import { SUITES, type SuiteId } from './suites';
 import { FAIR, coverOf, type Weather } from '../weather';
 
 const parse = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -121,14 +122,14 @@ export interface Lighting {
 
 // `music` is the power of the record player.
 export function lightingAt(
-  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = 0, lights = lightsAt(sky), clock: ClockId = 'digital',
+  sky: Sky, hero: { x: number; y: number }, now: number, calm: boolean, music = 0, lights = lightsAt(sky), clock: ClockId = 'digital', suites: { bed?: SuiteId; desk?: SuiteId } = {},
 ): Lighting {
   const time = calm ? 0 : now;
   const sun = 1 - 0.85 * coverOf(sky.weather);
   const gloom = gloomAt(sky, lights.ceiling > 0);
   const clockColor = clockGlow(clock);
   const lamps = [
-    ...LAMPS,
+    ...LAMPS.map(lamp => ({ ...lamp, color: SUITES[suites[lamp.name === 'desklamp' ? 'desk' : 'bed'] ?? 'classic'].light ?? lamp.color })),
     ...(clockColor ? [{ x: CLOCK_X, y: CLOCK_Y, radius: 24, color: clockColor, light: 0.4, glow: 0.3, always: 0.4 }] : []),
     ...(music ? [{ ...MUSIC_LAMP, light: MUSIC_LAMP.light * music, glow: MUSIC_LAMP.glow * music }] : []),
   ];

@@ -1,6 +1,6 @@
 import {
-  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, hidesLook, inUse, paintHero, setLook,
-  lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type ShopItem,
+  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, THEME_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, dressed, hidesLook, inUse, itemsOf, paintHero, setLook,
+  lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type ShopItem, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { Pixels } from '../Pixels';
@@ -28,8 +28,9 @@ function Coins({ amount }: { amount: number }) {
 
 function Preview({ item }: { item: ShopItem }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { room: { wall, floor }, look } = useData();
-  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : item.kind === 'costume' ? [48, 36] : [64, 48];
+  const { room, look } = useData(), { wall, floor } = room;
+  const piece = item.kind in PIECES ? PIECES[item.kind as keyof typeof PIECES] : null;
+  const [width, height] = piece ? [piece.w, piece.h] : item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : item.kind === 'costume' ? [48, 36] : [64, 48];
   useEffect(() => {
     const painter = canvasPainter(canvas.current!.getContext('2d')!), { rect } = painter;
     if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), 0);
@@ -45,8 +46,10 @@ function Preview({ item }: { item: ShopItem }) {
       FLOOR_PAINT[floor]((color, x, y, w, h) => rect(color, x, wallHeight + y, w, h), width, height - wallHeight);
       rect('rgba(30,18,40,.3)', width / 2 - 6, height - 5, 12, 2);
       paintHero(painter, { look, costume: item.id, dir: 'down', x: width / 2, y: height - 5, frame: 0, now: 0, calm: true });
-    } else (item.kind === 'wall' ? WALL_PAINT[item.id] : FLOOR_PAINT[item.id])(rect, width, height);
-  }, [item, width, height, wall, floor, look]);
+    } else if (item.kind === 'wall') WALL_PAINT[item.id](rect, width, height);
+    else if (item.kind === 'floor') FLOOR_PAINT[item.id](rect, width, height);
+    else paintPiece(rect, item.kind, { ...room, [item.kind]: item.id });
+  }, [item, width, height, room, wall, floor, look]);
   return <canvas ref={canvas} width={width} height={height} aria-hidden="true" />;
 }
 
@@ -136,7 +139,7 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
       else g.setTransform(1, 0, 0, 1, EDGE, EDGE);
       g.imageSmoothingEnabled = false;
       paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, lights, now, calm });
-      drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock));
+      drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock, room));
     }
     const watch = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -153,17 +156,62 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
   return <canvas ref={canvas} width={WORLD_W + EDGE * 2} height={WORLD_H + EDGE * 2} role="img" aria-label={label} />;
 }
 
+// The sets of things that match, and how far you are with each.
+function Themes({ tried, onTry, onOpen }: { tried: ThemeId | null; onTry: (theme: ThemeId | null) => void; onOpen: (item: ShopItem) => void }) {
+  const data = useData();
+  return (
+    <div className="themes">
+      {THEMES.map(({ id, name, about }) => {
+        const items = itemsOf(id), missing = items.filter(i => !owns(data, i)), own = items.length - missing.length;
+        const isWhole = items.every(i => inUse(data, i));
+        return (
+          <section key={id} className={`theme ${id}`} aria-label={`${name} theme`}>
+            <h2>{name}</h2>
+            <p>{about}</p>
+            <div className="tally" role="img" aria-label={`You have ${own} of ${items.length}`}>{items.map(i => <i key={i.kind} className={owns(data, i) ? 'have' : ''} />)}</div>
+            <p className="left">{own} of {items.length}{missing.length ? <> · <Coins amount={missing.reduce((sum, i) => sum + i.price, 0)} /> to go</> : ' · Complete!'}</p>
+            <ul>
+              {items.map(item => (
+                <li key={item.kind}>
+                  <button type="button" className={owns(data, item) ? 'have' : ''} title={item.name} onClick={() => onOpen(item)}
+                    aria-label={`${item.name}, ${owns(data, item) ? 'yours' : `${item.price} coins`}`}><Pixels art={KIND_ART[item.kind]} size={2} /></button>
+                </li>
+              ))}
+            </ul>
+            <div className="acts">
+              <button type="button" aria-pressed={tried === id} onClick={() => onTry(tried === id ? null : id)}>{tried === id ? 'Take off' : 'Try it all on'}</button>
+              {own > 0 && <button type="button" disabled={isWhole || items.every(i => !owns(data, i) || inUse(data, i))} onClick={() => {
+                onTry(null);
+                store.update(d => items.reduce(placeItem, d));
+              }}>{isWhole ? 'In use' : 'Use what I have'}</button>}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 // Below the room: coins, and what they buy for it. A click tries something on, or uses it if it is already yours.
 export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
   const data = useData();
   const { coins, room } = data;
-  const [kind, setKind] = useState(SHOP_KINDS[0].kind);
+  const [kind, setKind] = useState<ShopItem['kind'] | 'themes'>('themes');
+  const [theme, setTheme] = useState<ThemeId | null>(null); // of which all is tried on
   const [tried, setTried] = useState<ShopItem | null>(null);
   const [bought, setBought] = useState<ShopItem | null>(null);
   const trying = tried && !owns(data, tried) ? tried : null;
-  const shown = useMemo(() => (trying ? { ...room, [trying.kind]: trying.id } as RoomStyle : room), [room, trying]);
+  const shown = useMemo(() => (trying ? { ...room, [trying.kind]: trying.id } as RoomStyle : theme ? dressed(room, itemsOf(theme)) : room), [room, trying, theme]);
+  const themeName = THEMES.find(t => t.id === theme)?.name;
   const isYou = kind === 'costume';
   const short = trying ? trying.price - coins : 0;
+
+  function open(tab: typeof kind, item: ShopItem | null = null) {
+    setKind(tab);
+    setTheme(null);
+    setBought(null);
+    setTried(item);
+  }
 
   function choose(item: ShopItem) {
     setBought(null);
@@ -195,7 +243,7 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
         </div>
       </header>
       <div className="workshop">
-        <div className={trying ? 'easel trying' : 'easel'}>
+        <div className={trying || theme ? 'easel trying' : 'easel'}>
           <div className="picture">
             <RoomPreview room={shown} close={isYou} label={trying ? `${isYou ? 'You' : 'Your room'} with ${trying.name}` : isYou ? 'You' : 'Your room'} />
             {bought && <span key={bought.id} className="sparks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>}
@@ -210,23 +258,26 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
                   setBought(trying);
                 }}>Buy <Coins amount={trying.price} /></button>
               </>
-            ) : <span><b>{bought ? `${bought.name} is yours!` : isYou ? 'You' : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : isYou ? 'Hair and colors are free. Try on any costume.' : 'Pick anything to try it on first.'}</small></span>}
+            ) : theme ? (
+              <>
+                <span><b>{themeName} room</b><small>Trying it all on</small></span>
+                <button type="button" onClick={() => setTheme(null)}>Take off</button>
+              </>
+            ) : <span><b>{bought ? `${bought.name} is yours!` : isYou ? 'You' : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : isYou ? 'Hair and colors are free. Try on any costume.' : kind === 'themes' ? 'Collect a whole theme for a room that matches.' : 'Pick anything to try it on first.'}</small></span>}
           </div>
         </div>
-        <div className={`stall ${kind}`}>
+        <div className={`stall kind-${kind}`}>
           <div className="tabs" role="group" aria-label="What to change">
+            <button type="button" className="kind-themes" aria-pressed={kind === 'themes'} onClick={() => open('themes')}><Pixels art={THEME_ART} size={2} />Themes</button>
             {SHOP_KINDS.map(k => (
-              <button key={k.kind} type="button" className={k.kind} aria-pressed={k.kind === kind} onClick={() => {
-                setKind(k.kind);
-                setTried(null);
-                setBought(null);
-              }}><Pixels art={KIND_ART[k.kind]} size={2} />{k.label}</button>
+              <button key={k.kind} type="button" className={`kind-${k.kind}`} aria-pressed={k.kind === kind} onClick={() => open(k.kind)}><Pixels art={KIND_ART[k.kind]} size={2} />{k.label}</button>
             ))}
           </div>
           <div className="goods">
+            {kind === 'themes' && <Themes tried={theme} onTry={setTheme} onOpen={item => open(item.kind, item)} />}
             {kind === 'outside' && <WeatherSwitch />}
             {isYou && <><LookPicker onPick={pickLook} /><h2>Costumes</h2></>}
-            <ul>
+            {kind !== 'themes' && <ul>
               {SHOP.filter(i => i.kind === kind).map(item => {
                 const owned = owns(data, item), used = inUse(data, item);
                 return (
@@ -240,7 +291,7 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </div>
         </div>
       </div>

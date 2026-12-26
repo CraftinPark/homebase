@@ -26,6 +26,8 @@ export * from './room/clocks';
 export * from './room/decoration';
 export * from './room/mats';
 export * from './room/scenery';
+export * from './room/suites';
+export * from './room/pieces';
 export { DIRS, Space, distance, type Body, type Box, type Dir, type Point } from './room/space';
 export { SPACE, START, THINGS, WALL_H, WORLD_H, WORLD_W, thingAt, thingNamed, type Thing, type ThingName } from './room/world';
 export * from './room/walker';

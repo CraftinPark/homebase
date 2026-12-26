@@ -12,6 +12,11 @@ export const KIND_ART: Record<ShopItem['kind'], Art> = {
   mat: art('............', '............', 'w.oooooooo.w', '.orrrrrrrro.', 'woryyyyyyrow', '.oryrrrryro.', 'woryrwwryrow', '.oryrrrryro.', 'woryyyyyyrow', '.oRRRRRRRRo.', 'w.oooooooo.w', '............'),
   outside: art('oooooooooooo', 'otttttttttto', 'otbbbttbyyto', 'otbwbttbyyto', 'otwwwttbbbto', 'otttttttttto', 'otbbbttbbbto', 'otbbgttgbbto', 'otgggttgggto', 'otGGGttGGGto', 'otttttttttto', 'oooooooooooo'),
   clock: art('...oooooo...', '..oyyyyyyo..', '.oywwwwwwyo.', 'oywwwowwwwyo', 'oywwwowwwwyo', 'oywwwowwwwyo', 'oywwwoooowyo', 'oywwwwwwwwyo', 'oywwwwwwwwyo', '.oYwwwwwwYo.', '..oYYYYYYo..', '...oooooo...'),
+  bed: art('............', 'oo..........', 'oto.........', 'oto......oo.', 'otooooooooto', 'otwwobbbboto', 'otwwobbbboto', 'otoooBBBBoto', 'ottttttttTto', 'oTTTTTTTTTTo', 'oo........oo', '............'),
+  books: art('oooooooooooo', 'otttttttttto', 'otrobyogorto', 'otrobyogorto', 'otrobyogorto', 'otttttttttto', 'otgoryobopto', 'otgoryobopto', 'otgoryobopto', 'otttttttttto', 'oTTTTTTTTTTo', 'oooooooooooo'),
+  board: art('oooooooooooo', 'otttttttttto', 'otYYYYYYYYto', 'otYyyYbbbYto', 'otYyyYbbbYto', 'otYyyYbbbYto', 'otYYYYYYYYto', 'otYrrrYggYto', 'otYrrrYggYto', 'otYYYYYYYYto', 'otttttttttto', 'oooooooooooo'),
+  desk: art('............', '.......ooo..', '......oyyyo.', '......oyyyo.', '.wwwo...o...', '.wwwo..ooo..', 'oooooooooooo', 'otttttttttto', 'oooooooooooo', 'oto...otttto', 'oto...otyTto', 'ooo...oooooo'),
+  fridge: art('..oooooooo..', '..obbbbbbo..', '..obwbbbbo..', '..obwbbbbo..', '..oooooooo..', '..obbbbbbo..', '..obwbyybo..', '..obwbyybo..', '..obwbbbbo..', '..obbbbbBo..', '..oBBBBBBo..', '..oo....oo..'),
   costume: art('...oooooo...', '..otttttto..', '.ottttttttTo', '.otttwwtttTo', '.otwwwwwwtTo', '.otwowwowtTo', '.otwowwowtTo', '..owwrrwwoo.', '...oooooo...', '..obbbbbbo..', '.obbbbbbbBo.', '.oooooooooo.'),
 };
 
@@ -20,3 +25,6 @@ export const PAINT_POT: Art = art(
   '.............oo.', '............oYyo', '...........oYyo.', '..........oYyo..', '...oooooooowwo..', '..owwwwwwowwo...', '.orrrrrrrorro...', '.oorrrrrrrroo...',
   '.oboorrrrooBo...', '.obrboooorbBo...', '.obrbbbbbrbBo...', '.obrbbbbbbbBo...', '.obbbwwwbbbBo...', '.obbbbbbbbbBo...', '..obbbbbbbBo....', '...oooooooo.....',
 );
+
+// A sparkle for the themes.
+export const THEME_ART: Art = art('.....oo.....', '....oyyo....', '....oyyo....', '...oyyyyo...', 'oooyyyyyyooo', 'oyyyywwyyyyo', '.oyyyyyyyYo.', '..oyyyyyYo..', '..oyyyyyYo..', '.oyyyYYyyYo.', '.oyYoooYyYo.', '.ooo...oooo.');

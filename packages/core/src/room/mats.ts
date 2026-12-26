@@ -75,6 +75,64 @@ export const MAT_PAINT = {
       r('#f2d58a', x, y - 1, 1, 3);
     }
   },
+  // A big leaf, with its stalk to the right.
+  forest(r) {
+    const leaf = (color: string, less: number) => {
+      for (let x = 0; x < 88 - less * 2; x++) {
+        const t = x / (87 - less * 2), half = Math.round((23 - less) * Math.sin(Math.PI * t ** 0.8) ** 0.8 - x % 8 / 5);
+        if (half > 0) r(color, less + x, 24 - half, 1, half * 2);
+      }
+    };
+    leaf('#3f6637', 0);
+    leaf('#5f8f4c', 2);
+    r('#3f6637', 84, 23, 12, 2);
+    r('#a3c878', 6, 23, 80, 2);
+    for (let x = 16; x < 76; x += 11) for (let i = 1; i < 15 - Math.abs(x - 40) / 5; i++) {
+      r('#86b364', x - Math.floor(i * 0.7) + 6, 23 - i, 1, 1);
+      r('#86b364', x - Math.floor(i * 0.7) + 6, 24 + i, 1, 1);
+    }
+  },
+  // Red with gold, and a shield in the middle.
+  medieval(r) {
+    for (let y = 1; y < 48; y += 2) {
+      r('#e0ae48', 0, y, 3, 1);
+      r('#e0ae48', 93, y, 3, 1);
+    }
+    r('#6f2029', 2, 0, 92, 48);
+    r('#e0ae48', 4, 3, 88, 42);
+    r('#9c2f35', 5, 4, 86, 40);
+    r('#2f3f6b', 9, 8, 78, 32);
+    r('#e0ae48', 10, 9, 76, 30);
+    r('#9c2f35', 11, 10, 74, 28);
+    for (const x of [22, 74]) for (const y of [16, 24, 32]) for (let i = -3; i <= 3; i++) r('#c9883e', x - 3 + Math.abs(i), y + i, 7 - Math.abs(i) * 2, 1);
+    for (let y = 0; y < 22; y++) {
+      const half = y < 12 ? 10 : Math.round(10 * Math.sqrt(1 - ((y - 11) / 11) ** 2));
+      if (half < 2) continue;
+      r('#e0ae48', 48 - half, 13 + y, half * 2, 1);
+      if (y > 0 && half > 2) {
+        r('#2f3f6b', 49 - half, 13 + y, half - 1, 1);
+        r('#f0e2c4', 48, 13 + y, half - 1, 1);
+      }
+    }
+    r('#e0ae48', 40, 21, 16, 2);
+  },
+  // A landing pad.
+  space(r) {
+    for (let y = 0; y < 48; y++) {
+      const cut = Math.max(0, 8 - y, y - 39);
+      r('#aab5cc', cut, y, 96 - cut * 2, 1);
+      if (y > 1 && y < 46) r('#2b3154', cut + 2, y, 92 - cut * 2, 1);
+    }
+    oval(r, '#5fe6ff', 34, 19);
+    oval(r, '#2b3154', 32, 17);
+    oval(r, '#6a62c4', 22, 12);
+    oval(r, '#343b66', 20, 11);
+    r('#dde4f1', 42, 18, 3, 12);
+    r('#dde4f1', 51, 18, 3, 12);
+    r('#dde4f1', 45, 23, 6, 2);
+    for (const [x, turn] of [[7, 1], [84, -1]]) for (let i = 0; i < 7; i++) r('#ff9a56', x + turn * (3 - Math.abs(i - 3)), 21 + i, 3, 1);
+    for (const [x, y] of [[12, 6], [83, 6], [12, 41], [83, 41]]) r('#5fe6ff', x, y, 2, 1);
+  },
 } satisfies Record<string, (r: Rect) => void>;
 
 export type MatId = keyof typeof MAT_PAINT;

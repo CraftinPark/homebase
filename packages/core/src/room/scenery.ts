@@ -166,6 +166,91 @@ export const VIEW_PAINT = {
       r(sky.dark > 0.5 ? '#fff2b0' : '#f2c14e', x, y, 2, 1);
     }
   },
+
+  forest(r, sky, now) {
+    const c = shades(sky);
+    const far = c('#a5c8ac', '#26385a'), middle = c('#6c9f78', '#1b2f45'), close = c('#3f7050', '#12222c');
+    r(far, 0, 17, VIEW_W, 9);
+    for (const [x, height] of [[3, 8], [8, 10], [13, 7], [18, 9], [24, 11], [29, 8], [34, 10], [38, 7]]) pine(r, x, 18, height, far);
+    r(middle, 0, 20, VIEW_W, 6);
+    for (const [x, height] of [[6, 10], [11, 8], [27, 9], [32, 12], [37, 9]]) pine(r, x, 21, height, middle);
+    r(c('#86b56a', '#182c36'), 0, 22, VIEW_W, 4); // a clearing
+    r(c('#9cc67c', '#1e3540'), 11, 23, 15, 1);
+    for (const [x, height] of [[1, 15], [5, 11], [35, 13], [39, 17]]) pine(r, x, 24, height, close);
+    if (sky.dark < 0.5) { // a deer that looks up now and then
+      const up = Math.sin(now / 3000) > -0.2;
+      r('#a9744a', 19, 20, 4, 2);
+      r('#a9744a', 19, 22, 1, 2);
+      r('#a9744a', 22, 22, 1, 2);
+      r('#a9744a', 23, up ? 18 : 21, 1, 2);
+      r('#a9744a', 23, up ? 18 : 22, 2, 1);
+      if (up) r('#6b4530', 23, 16, 1, 2);
+    } else for (let i = 0; i < 6; i++) { // fireflies
+      if (Math.sin(now / 800 + i * 2.1) > 0) r('#e6f58a', 10 + i * 4 + Math.round(Math.sin(now / 2300 + i) * 2), 19 + (i * 5) % 5, 1, 1);
+    }
+  },
+
+  medieval(r, sky, now) {
+    const c = shades(sky);
+    peak(r, 5, 13, 1.6, c('#a8bccb', '#28335a'), c('#97adbf', '#222c50'));
+    peak(r, 37, 12, 1.4, c('#a8bccb', '#28335a'), c('#97adbf', '#222c50'));
+    r(c('#8fbb74', '#1e3340'), 0, 20, VIEW_W, 6);
+    r(c('#8fbb74', '#1e3340'), 8, 18, 26, 2);
+    // A castle on a hill, with flags in the wind.
+    const stone = c('#b9b3ab', '#3a3f60'), shade = c('#98928c', '#2c3050'), roof = c('#a8433f', '#3a2444');
+    r(stone, 12, 13, 19, 6);
+    for (let x = 12; x < 31; x += 2) r(stone, x, 12, 1, 1);
+    [[9, 8, 5], [24, 5, 5], [31, 9, 4]].forEach(([x, y, w], i) => {
+      r(stone, x, y, w, 19 - y);
+      r(shade, x + w - 1, y, 1, 19 - y);
+      for (let k = 0; k < 3; k++) r(roof, x - 1 + k, y - 1 - k, w + 2 - k * 2, 1);
+      r(isLit(sky, now, i) ? LIT : c('#5b5560', '#1a1c34'), x + 1, y + 3, 1, 2);
+      const mast = x + Math.floor(w / 2);
+      r(shade, mast, y - 6, 1, 3);
+      r(c('#e0ae48', '#6a5a58'), mast + 1, y - 6, Math.sin(now / 500 + i) > 0 ? 3 : 2, 1);
+    });
+    r(c('#5a3d2a', '#1c1628'), 16, 15, 3, 4);
+    r(c('#d8c49a', '#2f3650'), 16, 19, 4, 2);
+    r(c('#d8c49a', '#2f3650'), 14, 21, 4, 2);
+    r(c('#d8c49a', '#2f3650'), 11, 23, 5, 3);
+    r(c('#5d9150', '#15262f'), 31, 22, 5, 3);
+    r(c('#5d9150', '#15262f'), 3, 22, 4, 3);
+  },
+
+  // Out of a spaceship, where it is always night.
+  space(r, _, now) {
+    for (let y = 0; y < VIEW_H; y++) r(mix('#0b0d24', '#2a1b4d', y / (VIEW_H - 1)), 0, y, VIEW_W, 1);
+    for (let i = 0; i < 26; i++) {
+      const x = Math.floor(i * 17.3 + now / (900 + i % 3 * 700)) % VIEW_W, y = i * 11 % VIEW_H;
+      r(`rgba(255,255,255,${(0.35 + 0.3 * (i % 3) * (0.7 + 0.3 * Math.sin(now / 700 + i))).toFixed(2)})`, x, y, 1, 1);
+    }
+    // A planet with a ring, and its moon that goes around it.
+    const angle = now / 9000, mx = Math.round(27 + Math.cos(angle) * 14), my = Math.round(11 + Math.sin(angle) * 5), behind = Math.sin(angle) < 0;
+    const moon = () => { r('#d8d3e6', mx, my, 2, 2); r('#a49fbd', mx + 1, my + 1, 1, 1); };
+    if (behind) moon();
+    for (let y = -6; y < 6; y++) {
+      const half = Math.round(6 * Math.sqrt(1 - ((y + 0.5) / 6) ** 2));
+      r(['#ffb27a', '#f08f6a', '#ffc592'][Math.floor((y + 6) / 2) % 3], 28 - half, 11 + y, half * 2, 1);
+      r('rgba(60,20,70,.35)', 28 + Math.floor(half / 3), 11 + y, half - Math.floor(half / 3), 1);
+    }
+    r('#cbb8ff', 18, 13, 5, 1);
+    r('#cbb8ff', 20, 12, 3, 1);
+    r('#cbb8ff', 22, 13, 13, 1);
+    r('#8f7fd0', 21, 14, 14, 1);
+    r('#cbb8ff', 33, 12, 5, 1);
+    if (!behind) moon();
+    // The ground of a small blue world below.
+    for (let y = 0; y < 5; y++) r(['#8fe0ff', '#4fa8e0', '#3f8fd0', '#3f8fd0', '#357dbd'][y], 0, 21 + y, 5 + y * 4, 1);
+    r('#7fd08a', 2, 23, 5, 1);
+    r('#7fd08a', 6, 24, 6, 1);
+    const flight = now % 26_000 / 5000; // a rocket passes
+    if (flight < 1) {
+      const x = Math.round(flight * 48) - 6, y = Math.round(19 - flight * 14);
+      r('#ff9a56', x - 2, y, 2, 1);
+      r('#eef2fa', x, y, 4, 1);
+      r('#ef6a5b', x + 4, y, 1, 1);
+    }
+  },
 } satisfies Record<string, Scenery>;
 
 export type ViewId = keyof typeof VIEW_PAINT;

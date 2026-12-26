@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
+import { PIECES, SUITES, THEMES, THEME_ART, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
+const PLAIN = { bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic' } as const;
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
 
 it('has whole pictures for every kind', () => {
-  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT]) {
+  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT, THEME_ART]) {
     expect(new Set(rows.map(r => r.length)).size, rows.join('\n')).toBe(1);
     for (const letter of rows.join('').replaceAll('.', '')) expect(colors).toHaveProperty(letter);
   }
@@ -27,13 +28,13 @@ describe('shop', () => {
   it('switches between owned items for free', () => {
     const bought = buyItem(emptyData(), brick);
     const d = placeItem(bought, lavender);
-    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' });
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', ...PLAIN, costume: 'sweater' });
     expect(placeItem(d, brick)).toEqual(bought);
   });
   it('gives data from before the shop its coins, and replaces unknown decorations', () => {
-    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' } });
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', ...PLAIN, costume: 'sweater' } });
     expect(upgrade({ coins: 0 }).coins).toBe(0);
-    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' });
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital', mat: 'classic', ...PLAIN, costume: 'sweater' });
   });
   it('fills exactly the area of each wall and floor', () => {
     for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {
@@ -67,6 +68,31 @@ describe('shop', () => {
         for (const row of rows) expect(row.length === 20 && [...row].every(ch => ch === '.' || ch in COLORS), `${id} ${dir} ${frame}`).toBe(true);
         expect(edge, `${id} ${dir} ${frame}`).toMatch(/^[.o]*$/);
       }
+    }
+  });
+  it('has one thing of every kind in each theme, each theme dearer than the one before', () => {
+    const totals = THEMES.map(({ id }) => {
+      for (const { kind } of SHOP_KINDS) expect(SHOP.filter(i => i.theme === id && i.kind === kind)).toHaveLength(1);
+      const all = itemsOf(id).reduce(buyItem, { ...emptyData(), coins: 99_999 });
+      expect(all.room).toEqual(dressed(emptyData().room, itemsOf(id)));
+      expect(upgrade(all)).toEqual(all);
+      return 99_999 - all.coins;
+    });
+    expect(totals).toEqual([...totals].sort((a, b) => a - b));
+    for (const { kind } of SHOP_KINDS) {
+      const prices = THEMES.map(t => SHOP.find(i => i.theme === t.id && i.kind === kind)!.price);
+      expect(prices, kind).toEqual([...prices].sort((a, b) => a - b));
+    }
+    expect(upgrade({ room: { ...emptyData().room, bed: 'lava' } as never }).room.bed).toBe('classic');
+  });
+  it('draws all furniture in whole pixels', () => {
+    for (const id of Object.keys(SUITES) as (keyof typeof SUITES)[]) for (const kind of Object.keys(PIECES) as (keyof typeof PIECES)[]) {
+      const { w, h } = PIECES[kind];
+      paintPiece((color, x, y, pw, ph) => {
+        if (!/^(#[0-9a-f]{6}|rgba\([\d,.]+\))$/.test(color) || ![x, y, pw, ph].every(Number.isInteger) || pw < 1 || ph < 1 || x < 0 || y < 0 || x + pw > w || y + ph > h) {
+          throw new Error(`${id} ${kind}: ${color} ${x},${y} ${pw}x${ph}`);
+        }
+      }, kind, { ...emptyData().room, [kind]: id });
     }
   });
   it('has every hair whole, with every costume, and none of it cut off', () => {

@@ -1,10 +1,12 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
 import type { Body } from '../astronomy';
 import { coverOf } from '../weather';
-import { paintBoard, type RoomTodos } from './board';
+import { paintNotes, type RoomTodos } from './board';
+import type { RoomStyle, WallId } from './decoration';
 import { fade, mix, type Lights, type Sky } from './light';
 import { armAt, type RecordPlayer } from './player';
 import { VIEW_H, VIEW_PAINT, VIEW_W, type ViewId } from './scenery';
+import { SUITES } from './suites';
 import { paintFalling, paintFog, paintLightning, veilLand } from './weatherArt';
 import type { ThingName } from './world';
 
@@ -53,38 +55,26 @@ interface Extra {
   todos: RoomTodos;
   player: RecordPlayer;
   lights: Lights;
+  room: RoomStyle; // the bed, books, board, desk and fridge look as chosen in it; those are in suites.ts
   now: number;
 }
 export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra: Extra) => void> = {
-  shelf(r, x, y, { books }) {
-    r('#4a2b1b', x, y - 26, 48, 41);
-    r('#7a4a2b', x + 1, y - 25, 46, 37);
-    r('#94603a', x + 1, y - 25, 1, 37); // light on the left edge of each side
-    r('#94603a', x + 45, y - 25, 1, 37);
-    // A molding along the top, and a base with an arch cut out.
-    r('#a56c42', x, y - 32, 48, 5); // its top, seen from above, as deep as the bookcase
-    r('#b57a4c', x, y - 27, 48, 1);
-    r('#94603a', x, y - 26, 48, 1);
-    r('#4a2b1b', x + 1, y - 25, 46, 1);
-    r('#7a4a2b', x + 1, y + 12, 46, 2);
-    r('#2a1812', x + 6, y + 13, 36, 2);
+  shelf(r, x, y, { books, room, now }) {
+    const suite = SUITES[room.books];
+    suite.shelf(r, x, y, { on: false, now });
     for (let row = 0; row < 3; row++) {
       const left = x + 3, bottom = y - 13 + row * 12;
       // Seen a little from above: the dark back, then the top of the plank, on which the books stand.
-      r('#2e1a12', left, bottom - 10, TINY_ROW, 7);
-      r('#5e3823', left, bottom - 3, TINY_ROW, 3);
+      r(suite.back, left, bottom - 10, TINY_ROW, 7);
+      r(suite.plank, left, bottom - 3, TINY_ROW, 3);
       paintBooks(r, books.shelf[row], left, bottom - 1);
     }
   },
   // A low table with books that lean on the bookcase to its left, a small block at their other end, and stacks of books to read
   // on the right.
-  booktable(r, x, y, { books }) {
-    r('#5b3622', x + 2, y + 2, 4, 13);
-    r('#5b3622', x + 26, y + 2, 4, 13);
-    r('#7a4a2b', x + 6, y + 2, 20, 3);
-    r('rgba(20,16,30,.25)', x + 2, y + 2, 28, 1); // under its top
-    r('#94603a', x, y - 5, 32, 7);
-    r('#b57a4c', x, y - 5, 32, 2);
+  booktable(r, x, y, { books, room, now }) {
+    const { table, bookend: [side, top] } = SUITES[room.books];
+    table(r, x, y, { on: false, now });
     const bottom = y - 4;
     for (const stack of books.stacks) paintStack(r, stack, x, bottom);
     const last = books.table[books.table.length - 1];
@@ -92,8 +82,8 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     const right = x + last.x + last.w;
     r('rgba(20,16,30,.3)', x, bottom, right + 2 - x, 1);
     paintBooks(r, books.table, x, bottom);
-    r('#6b4128', right, bottom - 4, 2, 4);
-    r('#7a4a2b', right, bottom - 4, 2, 1);
+    r(side, right, bottom - 4, 2, 4);
+    r(top, right, bottom - 4, 2, 1);
   },
   // A dark gray record player, like a hi-fi, on a small cabinet. When it is on, the record turns, and the bars for bass, mid and high follow
   // the sound.
@@ -126,17 +116,8 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#e4e6ee', x + 18, y - 12, 2, 2);
     for (const [ax, ay] of armAt(power)) r('#e4e6ee', x + ax, y + ay, 1, 1);
   },
-  desk(r, x, y, { now }) {
-    r('#5b3622', x + 1, y + 2, 4, 13);
-    r('#5b3622', x + 31, y + 2, 16, 13);
-    r('#7a4a2b', x + 32, y + 4, 14, 4);
-    r('#7a4a2b', x + 32, y + 9, 14, 4);
-    r('#e8b04a', x + 38, y + 5, 2, 1);
-    r('#e8b04a', x + 38, y + 10, 2, 1);
-    r('#94603a', x, y - 6, 48, 8);
-    r('#b57a4c', x, y - 6, 48, 2);
-    r('rgba(20,16,30,.25)', x + 1, y + 2, 4, 1); // under the desk's top
-    r('rgba(20,16,30,.25)', x + 31, y + 2, 16, 2);
+  desk(r, x, y, { room, now }) {
+    SUITES[room.desk].desk(r, x, y, { on: false, now });
     // An open book: the cover, two pages that rise beside the fold, and lines of text.
     r('rgba(38,20,48,.26)', x + 12, y - 5, 22, 7);
     r('#8c3f4d', x + 12, y - 6, 22, 7);
@@ -160,58 +141,23 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r(`rgba(255,255,255,${(0.5 * Math.sin(t * Math.PI)).toFixed(3)})`, x + 5 + Math.round(Math.sin(t * 5 + i * 2)), y - 11 - Math.round(t * 7), 1, 2);
     }
   },
-  desklamp(r, x, y, { lights }) {
-    r('rgba(38,20,48,.26)', x + 6, y - 4, 6, 1);
-    r('#2b2440', x + 6, y - 5, 6, 1);
-    r('#2b2440', x + 9, y - 14, 1, 9);
-    r(lights.desklamp ? '#e8b04a' : '#a87d3a', x + 5, y - 18, 7, 4);
-    r(lights.desklamp ? '#fff2c0' : '#7d6138', x + 5, y - 14, 7, 1);
+  desklamp(r, x, y, { room, lights, now }) {
+    SUITES[room.desk].desklamp(r, x, y, { on: lights.desklamp > 0, now });
   },
   // The switch for the ceiling light: up is on.
   switch(r, x, y, { lights }) {
     paintSwitch(r, x + 6, y - 4, lights.ceiling > 0);
   },
-  lamp(r, x, y, { lights }) {
-    r('#2b2440', x + 4, y + 12, 8, 2);
-    r('#2b2440', x + 7, y - 14, 2, 26);
-    const shade = lights.lamp ? '#f0d9a0' : '#b5a27a';
-    r(shade, x + 4, y - 24, 8, 2);
-    r(shade, x + 3, y - 22, 10, 4);
-    r(lights.lamp ? '#fff2c0' : '#a08d68', x + 2, y - 18, 12, 4);
+  lamp(r, x, y, { room, lights, now }) {
+    SUITES[room.bed].lamp(r, x, y, { on: lights.lamp > 0, now });
   },
   // A small lamp on a nightstand right against the bed, which hides all but its top.
-  bedlamp(r, x, y, { lights }) {
-    r('#94603a', x + 4, y + 5, 13, 11);
-    r('#b57a4c', x + 4, y + 5, 13, 1);
-    r('#7a4a2b', x + 16, y + 6, 1, 10);
-    r('#2b2440', x + 8, y + 10, 4, 1);
-    r('#2b2440', x + 9, y + 6, 2, 4);
-    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 7, y, 6, 3);
-    r(lights.bedlamp ? '#e8b04a' : '#a87d3a', x + 6, y + 3, 8, 2);
-    r(lights.bedlamp ? '#fff2c0' : '#7d6138', x + 6, y + 5, 8, 1);
+  bedlamp(r, x, y, { room, lights, now }) {
+    SUITES[room.bed].bedlamp(r, x, y, { on: lights.bedlamp > 0, now });
   },
   // Its head is against the left wall. Seen a little from above: the top of the mattress, then its side.
-  bed(r, x, y) {
-    r('#3a2218', x + 1, y + 28, 3, 3);
-    r('#3a2218', x + 43, y + 28, 3, 3);
-    r('#5b3622', x + 3, y + 24, 42, 5);
-    r('#7a4a2b', x + 3, y + 24, 42, 1);
-    r('#f3ead8', x + 4, y - 1, 40, 19);
-    r('#cfc3ac', x + 4, y + 18, 40, 6);
-    r('#d8ccb6', x + 6, y + 3, 10, 13);
-    r('#ffffff', x + 6, y + 2, 10, 12);
-    // The blanket hangs over the side, with its edge folded back.
-    r('#5a6fb5', x + 19, y - 1, 25, 19);
-    r('#48599a', x + 19, y + 18, 25, 5);
-    r('#7387cc', x + 19, y - 1, 4, 19);
-    r('#5f72b6', x + 19, y + 18, 4, 5);
-    // The headboard, and a lower board at the foot.
-    r('#5b3622', x, y - 10, 4, 39);
-    r('#7a4a2b', x, y - 10, 3, 27);
-    r('#94603a', x, y - 10, 4, 1);
-    r('#5b3622', x + 44, y - 3, 3, 32);
-    r('#7a4a2b', x + 44, y - 3, 2, 21);
-    r('#94603a', x + 44, y - 3, 3, 1);
+  bed(r, x, y, { room, now }) {
+    SUITES[room.bed].bed(r, x, y, { on: false, now });
   },
   // Food above, and water below.
   bowls(r, x, y) {
@@ -227,32 +173,14 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r(dark, x + 4, top + 4, 9, 1);
     }
   },
-  // A cork board with the to-dos.
-  board(r, x, y, { todos }) {
-    paintBoard(r, x, y, todos);
+  // A board with the to-dos.
+  board(r, x, y, { todos, room, now }) {
+    const { board, noteShade } = SUITES[room.board];
+    board(r, x, y, { on: false, now });
+    paintNotes(r, x, y, todos, noteShade);
   },
-  // A small retro fridge.
-  fridge(r, x, y) {
-    r('#2b2440', x + 5, y + 13, 3, 2);
-    r('#2b2440', x + 24, y + 13, 3, 2);
-    r('#4f8f8c', x + 3, y - 26, 26, 39);
-    r('#4f8f8c', x + 4, y - 27, 24, 1);
-    r('#a5dcd3', x + 4, y - 26, 24, 2); // its top
-    r('#7cc4bb', x + 4, y - 24, 23, 11); // the freezer's door
-    r('#7cc4bb', x + 4, y - 11, 23, 23);
-    r('#a5dcd3', x + 4, y - 24, 1, 11);
-    r('#a5dcd3', x + 4, y - 11, 1, 23);
-    r('#3a6d6b', x + 4, y - 13, 24, 2);
-    for (const [hy, height] of [[-21, 6], [-8, 9]]) {
-      r('#e8eef2', x + 7, y + hy, 1, height);
-      r('#8f96a6', x + 8, y + hy, 1, height);
-    }
-    // A note and two magnets.
-    r('#f4eadb', x + 14, y - 6, 7, 8);
-    r('#e2574f', x + 17, y - 7, 2, 2);
-    r('#b9a98f', x + 15, y - 3, 5, 1);
-    r('#b9a98f', x + 15, y - 1, 4, 1);
-    r('#ffd76a', x + 23, y - 4, 2, 2);
+  fridge(r, x, y, { room, now }) {
+    SUITES[room.fridge].fridge(r, x, y, { on: false, now });
   },
 };
 
@@ -271,6 +199,7 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, now: number)
     const left = Math.max(0, px), top = Math.max(0, py), right = Math.min(VIEW_W, px + w), bottom = Math.min(VIEW_H, py + h);
     if (right > left && bottom > top) rect(color, left, top, right - left, bottom - top);
   };
+  if (outside === 'space') return VIEW_PAINT.space(r, sky, now); // no sky or weather there
   for (let i = 0; i < VIEW_H; i++) r(mix(sky.top, sky.bottom, i / (VIEW_H - 1)), 0, i, VIEW_W, 1);
 
   STARS.forEach(([sx, sy], i) => {
@@ -346,12 +275,16 @@ export function paintOutside(rect: Rect, outside: ViewId, sky: Sky, now: number)
   if (weather.fog) paintFog(r, sky, now);
 }
 
+// The window's frame and sill go with the wall.
+const FRAMES: Partial<Record<WallId, [frame: string, sill: string]>> = { forest: ['#6b4c36', '#8b6646'], medieval: ['#4a3020', '#6b452c'], space: ['#c3cde0', '#eef2fa'] };
+
 export const decor = {
-  window(r: Rect, x: number, y: number, outside: ViewId, sky: Sky, now: number) {
-    r('#7a4a2b', x, y, 44, 30);
+  window(r: Rect, x: number, y: number, outside: ViewId, sky: Sky, now: number, wall: WallId = 'lavender') {
+    const [frame, sill] = FRAMES[wall] ?? ['#7a4a2b', '#94603a'];
+    r(frame, x, y, 44, 30);
     paintOutside((color, px, py, w, h) => r(color, x + 2 + px, y + 2 + py, w, h), outside, sky, now);
-    r('#7a4a2b', x + 21, y + 2, 2, 26);
-    r('#7a4a2b', x + 2, y + 14, 40, 2);
-    r('#94603a', x - 2, y + 30, 48, 2);
+    r(frame, x + 21, y + 2, 2, 26);
+    r(frame, x + 2, y + 14, 40, 2);
+    r(sill, x - 2, y + 30, 48, 2);
   },
 };

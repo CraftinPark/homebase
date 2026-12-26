@@ -6,6 +6,7 @@ import { DEFAULT_LOOK, cleanLook, type Look, type LookPart } from './room/look';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { MAT_PAINT } from './room/mats';
 import { VIEW_PAINT } from './room/scenery';
+import { SUITES } from './room/suites';
 
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
@@ -65,7 +66,7 @@ export const TEST_COINS = 1000; // to start with, until there is a way to earn c
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK,
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK,
 });
 
 // Always in the same order, so that syncing sees no change where there is none.
@@ -96,6 +97,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.outside in VIEW_PAINT) room.outside = data.room.outside;
   if (data.room.clock in CLOCKS) room.clock = data.room.clock;
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
+  for (const part of ['bed', 'books', 'board', 'desk', 'fridge'] as const) if (data.room[part] in SUITES) room[part] = data.room[part];
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
   return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look) };
 }

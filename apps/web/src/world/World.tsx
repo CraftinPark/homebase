@@ -197,7 +197,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     savePets(now);
     const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, lights, now, calm };
     paintWorld(painter, scene);
-    drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
+    drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock, scene.room));
     const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.

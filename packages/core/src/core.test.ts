@@ -506,7 +506,9 @@ describe('world', () => {
     }
     // By day there is still daylight.
     expect(brightness(12, false)).toBeGreaterThan(0.7);
-    expect(brightness(0, false)).toBeLessThan(0.5);
+    // At night it is dim, but things can still be seen.
+    expect(brightness(0, false)).toBeGreaterThan(0.5);
+    expect(brightness(0, false)).toBeLessThan(0.6);
   });
   it('has a sky for every minute of the day', () => {
     for (let m = 0; m < 1440; m++) {

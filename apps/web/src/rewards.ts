@@ -1,5 +1,6 @@
 import { coinsOf, levelOf, xpOf, type Data } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
+import { playCoin, playLevelUp, playXp } from './sounds';
 import { store } from './store';
 
 // Shows what was just earned: it flies from where it was earned into the counters at the top, which go up as it lands. The
@@ -20,6 +21,7 @@ const LEVEL_UP_MS = 4500;
 let levelUpTimer = 0;
 function showLevel(level: number) {
   set({ levelUp: level });
+  playLevelUp();
   clearTimeout(levelUpTimer);
   levelUpTimer = window.setTimeout(() => set({ levelUp: null }), LEVEL_UP_MS);
 }
@@ -45,6 +47,7 @@ function fly(kind: 'coins' | 'xp', amount: number, count: number, from: { x: num
     ], { duration: 900, delay: delay + i * 60, fill: 'backwards' });
     animation.onfinish = animation.oncancel = () => {
       bit.remove();
+      (kind === 'coins' ? playCoin : playXp)(i);
       set({ [kind]: way[kind] - part });
       target.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], { duration: 140 });
       if (i === count - 1) onLast();
@@ -70,6 +73,7 @@ export function reward(change: (data: Data) => Data, from: { x: number; y: numbe
   const level = levelOf(xpOf(after)).level, isUp = level > levelOf(xpOf(before)).level;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     store.update(change);
+    for (let i = 0; i < Math.min(coins, 4); i++) playCoin(i, 0.2 + i * 0.07);
     if (isUp) showLevel(level);
     return;
   }

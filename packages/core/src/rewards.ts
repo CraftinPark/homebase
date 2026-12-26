@@ -13,7 +13,7 @@ export const xpOf = (data: Data) => sum(data, 'xp');
 export const earn = (data: Data, earning: Earning): Data =>
   (data.earned.some(e => e.id === earning.id) ? data : { ...data, earned: [...data.earned, earning] });
 
-const GIFT = 'gift-';
+const GIFT = 'daily-'; // it was 'gift-' at first; the new name let the first one be opened again
 // One each day. Not again on a day before the last one, such as after a flight to the west.
 export const hasGift = (data: Data, day = today()) => !data.earned.some(e => e.id.startsWith(GIFT) && e.id >= GIFT + day);
 export const openGift = (data: Data, day = today()): Data => (hasGift(data, day) ? earn(data, { id: GIFT + day, ...DAILY_GIFT }) : data);

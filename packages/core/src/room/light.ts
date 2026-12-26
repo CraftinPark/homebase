@@ -135,7 +135,7 @@ export function lightingAt(
   ];
   const lamp = lamps.map((p, i) => (p.name ? lights[p.name] : Math.max(gloom, p.always ?? 0)) * (1 + 0.03 * Math.sin(time / 700 + i * 2)));
   return {
-    ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(sky.room, '#8a8a98', 0.5 * (1 - sky.dark)),
+    ambient: lights.ceiling ? mix(sky.room, '#fff6ea', Math.min(1, sky.dark * 2)) : mix(mix(sky.room, '#8a8a98', 0.35 * (1 - sky.dark)), '#a29eba', 0.6 * sky.dark), // never so dark that things are hard to see
     pools: [
       ...lamps.map((p, i) => ({ ...p, alpha: p.light * lamp[i] })),
       // A soft light goes with the hero, so that they stand out at night.

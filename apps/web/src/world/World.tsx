@@ -9,6 +9,7 @@ import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
 import { pets, savePets } from '../pets';
 import { reward } from '../rewards';
+import { playOpen } from '../sounds';
 import { store, useData } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -120,6 +121,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   function takeGift() {
     if (!hasGiftNow() || isBusy() || isLeaving()) return;
     giftOpened = performance.now();
+    playOpen(); // in the click itself, which allows the sound
     const b = canvas.getBoundingClientRect(), px = b.width / canvas.width * scale;
     reward(d => openGift(d), { x: b.left + (GIFT.x + EDGE - (left ?? 0)) * px, y: b.top + (GIFT.y + EDGE - GIFT.h / 2) * px });
   }

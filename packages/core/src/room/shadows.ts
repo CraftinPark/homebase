@@ -42,8 +42,9 @@ const WALL_SHADOWS: Partial<Record<SourceName, Box[]>> = {
     { x: 192, y: 25, w: 6, h: 23 }, // fridge
     { x: WINDOW_X - 3, y: WINDOW_Y + 31, w: 47, h: 3 }, // window sill
     { x: 229, y: 29, w: 4, h: 7 }, // switch
+    { x: 53, y: 12, w: 34, h: 21 }, // board
   ],
-  ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }],
+  ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }, { x: 54, y: 12, w: 34, h: 21 }],
   desklamp: [{ x: 221, y: 24, w: 12, h: 24 }], // fridge
 };
 

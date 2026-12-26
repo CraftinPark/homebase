@@ -225,6 +225,24 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r(dark, x + 4, top + 4, 9, 1);
     }
   },
+  // A cork board with pinned notes, like the To-do page.
+  board(r, x, y) {
+    r('#5b3622', x, y, 34, 21);
+    r('#8a5a36', x, y, 34, 20);
+    r('#a56c42', x, y, 34, 1);
+    r('#c28d58', x + 2, y + 2, 30, 17);
+    r('#8f6238', x + 2, y + 2, 30, 1); // the frame's shadow
+    for (const [dx, dy] of [[12, 5], [22, 4], [30, 9], [3, 15], [13, 17], [21, 13], [30, 17]]) r('#d3a06a', x + dx, y + dy, 1, 1);
+    for (const [dx, dy, w, h, paper, ink, pin] of [
+      [4, 4, 7, 8, '#fff0b3', '#b39b58', '#e0504f'], [14, 5, 7, 7, '#cdeedd', '#7fae98', '#e0504f'], [24, 4, 6, 7, '#ffd6d9', '#c48a92', '#5a8fd0'],
+      [6, 14, 6, 4, '#d6defc', '#8b97c9', '#e0504f'], [15, 14, 5, 4, '#fff0b3', '#b39b58', '#5a8fd0'], [23, 13, 7, 5, '#cdeedd', '#7fae98', '#e0504f'],
+    ] as const) {
+      r('#8f6238', x + dx + 1, y + dy + 1, w, h);
+      r(paper, x + dx, y + dy, w, h);
+      for (let line = 2; line < h - 1; line += 2) r(ink, x + dx + 1, y + dy + line, w - 2 - line % 4 / 2, 1);
+      r(pin, x + dx + Math.floor(w / 2), y + dy, 1, 1);
+    }
+  },
   // A small retro fridge.
   fridge(r, x, y) {
     r('#2b2440', x + 5, y + 13, 3, 2);

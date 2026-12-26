@@ -8,7 +8,8 @@ import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import type { Look } from './look';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintBattery, type RoomRest } from './battery';
-import { paintHero, paintSleeper } from './hero';
+import { BEDSIDE, isOnBed, paintGettingIn, paintInBed } from './bedtime';
+import { paintHero } from './hero';
 import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
 import type { Figure } from './pets/pet';
@@ -52,7 +53,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
   const sources = shadowSources(sky, lights);
   paintShadows(rect, room.clock, sources);
   // Also on the floor, so before all furniture.
-  const standing = rest.asleep ? [] : [{ x: hero.x, y: hero.y, wide: 11, high: 21 }];
+  const standing = isOnBed(rest.bedtime) ? [] : [{ x: rest.bedtime ? BEDSIDE.x : hero.x, y: rest.bedtime ? BEDSIDE.y : hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now, room.wall);
@@ -66,10 +67,11 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
       books, todos, lights, room, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
-  const bed = thingNamed('bed');
-  items.push(rest.asleep
-    ? { base: bed.front + 0.2, paint: () => paintSleeper(p, { look, x: bed.x, y: bed.y, now, calm }) } // under a cat on the bed
-    : { base: hero.y, paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) });
+  if (rest.bedtime) {
+    const bedtime = { t: rest.bedtime, look, costume: room.costume, suite: room.bed, now, calm };
+    items.push({ base: thingNamed('bed').front + 0.2, paint: () => paintInBed(p, bedtime) }); // under a cat on the bed
+    if (!isOnBed(rest.bedtime)) items.push({ base: BEDSIDE.y, paint: () => paintGettingIn(p, bedtime) });
+  } else items.push({ base: hero.y, paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) });
   for (const { base, paint, perched, shadow: below } of pets) items.push({
     base,
     paint: () => {

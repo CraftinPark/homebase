@@ -138,7 +138,7 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
       if (close) g.setTransform(CLOSE, 0, 0, CLOSE, g.canvas.width / 2 - HERO.x * CLOSE, g.canvas.height * 0.72 - HERO.y * CLOSE);
       else g.setTransform(1, 0, 0, 1, EDGE, EDGE);
       g.imageSmoothingEnabled = false;
-      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, rest: { asleep: false, level: levelAt(store.get().rest, Date.now()) }, lights, now, calm });
+      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, rest: { bedtime: 0, level: levelAt(store.get().rest, Date.now()) }, lights, now, calm });
       drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock, room));
     }
     const watch = new IntersectionObserver(([entry]) => {

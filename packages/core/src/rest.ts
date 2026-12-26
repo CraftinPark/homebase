@@ -2,6 +2,7 @@ import type { Data } from './data';
 
 // The battery in the room: it fills while you sleep, also with the app closed, and drains slowly while you are up.
 export const HOURS_TO_FILL = 6, HOURS_TO_DRAIN = 16;
+export const FULL_CHARGE = 100_000_000; // what a full battery counts to, so that you can watch it go up
 const HOUR = 3_600_000;
 
 export interface Rest { asleep: boolean; at: number; level: number } // since when, in ms, and how full it was then, from 0 to 1

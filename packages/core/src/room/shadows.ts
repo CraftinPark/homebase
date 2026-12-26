@@ -56,7 +56,7 @@ export interface Source { name: SourceName; alpha: number }
 export function shadowSources(sky: Sky, lights: Lights): Source[] {
   const day = (1 - sky.dark) * (1 - 0.7 * coverOf(sky.weather));
   const sources: Source[] = [
-    { name: 'window', alpha: Math.max(0.3 * day, lights.ceiling ? 0 : 0.2 * moonlight(sky)) }, // the room light outshines the moon
+    { name: 'window', alpha: Math.max(0.3 * day, (1 - lights.ceiling) * 0.2 * moonlight(sky)) }, // the room light outshines the moon
     { name: 'ceiling', alpha: lights.ceiling * (0.26 - 0.14 * day) },
     ...(Object.keys(NEAR) as LightName[]).map(name => ({ name, alpha: 0.42 * lights[name] })),
   ];

@@ -5,12 +5,13 @@ import type { Rect } from './sprites';
 export const BATTERY = { x: 8, y: 2, w: 31, h: 12 };
 const CELLS = 6, CELL_W = 3, CELL_H = 6;
 
-export interface RoomRest { asleep: boolean; level: number } // how full it is now
+export interface RoomRest { bedtime: number; level: number } // how far going to bed is, in ms (bedtime.ts), and how full it is now
+const charging = (bedtime: number) => Math.min(1, bedtime / 3000);
 
 const colorOf = (level: number) => (level < 1 / 6 ? '#e2574f' : level < 0.5 ? '#ffc94d' : '#6fe08a');
 const LIGHT: Record<string, string> = { '#e2574f': '226,87,79', '#ffc94d': '255,201,77', '#6fe08a': '111,224,138' };
 
-export function paintBattery(r: Rect, { asleep, level }: RoomRest, now: number) {
+export function paintBattery(r: Rect, { bedtime, level }: RoomRest, now: number) {
   const { x, y, w, h } = BATTERY, color = colorOf(level);
   r('#2b2833', x, y, w - 2, h);
   r('#6b6878', x + 1, y + 1, w - 4, h - 2);
@@ -28,15 +29,15 @@ export function paintBattery(r: Rect, { asleep, level }: RoomRest, now: number) 
       r(color, left, top + CELL_H - high, CELL_W, high);
       r('rgba(255,255,255,.45)', left, top + CELL_H - high, CELL_W, 1);
     }
-    if (asleep && part < 1 && filled >= i) r(`rgba(${LIGHT[color]},${(0.3 + 0.3 * Math.sin(now / 500)).toFixed(2)})`, left, top, CELL_W, CELL_H);
+    if (bedtime && part < 1 && filled >= i) r(`rgba(${LIGHT[color]},${(charging(bedtime) * (0.3 + 0.3 * Math.sin(now / 500))).toFixed(2)})`, left, top, CELL_W, CELL_H);
   }
 }
 
 // Its light on the wall, which breathes while it charges.
-export function batteryGlow({ asleep, level }: RoomRest, now: number): Glow {
+export function batteryGlow({ bedtime, level }: RoomRest, now: number): Glow {
   const { x, y, w, h } = BATTERY;
   return {
     x: x + w / 2, y: y + h / 2, radius: 34, color: LIGHT[colorOf(level)],
-    alpha: 0.12 + 0.2 * level + (asleep ? 0.16 + 0.08 * Math.sin(now / 900) : 0),
+    alpha: 0.12 + 0.2 * level + charging(bedtime) * (0.16 + 0.08 * Math.sin(now / 900)),
   };
 }

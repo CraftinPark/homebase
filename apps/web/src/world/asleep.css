@@ -1,9 +1,21 @@
-/* While the hero sleeps. */
-.asleep .room-side, .asleep .help, .asleep .customize { display: none; }
-.asleep .to-customize { visibility: hidden; } /* its space stays, so that the room does not move */
+/* Going to bed: what is around the room fades away with its lights, and comes back when getting up. */
+.room-side, .help, .to-customize { transition: opacity 1.2s, visibility 1.2s; }
+.asleep :is(.room-side, .help, .to-customize) { opacity: 0; visibility: hidden; transition-duration: 2.5s; }
+.asleep .customize { visibility: hidden; }
+main:has(.asleep) { overflow: hidden; scrollbar-gutter: stable; } /* the space of the scrollbar stays, so that the room does not move */
+.world::before { content: ''; position: fixed; inset: 0; background: #08070c; opacity: 0; pointer-events: none; transition: opacity 1.5s; }
+.asleep::before { opacity: .85; transition: opacity 5s 1s; }
+.first-screen { position: relative; }
+nav { position: relative; z-index: 1; transition: opacity 1.5s; } /* over the darkness, which covers the window */
+#root:has(.asleep) nav { opacity: .3; transition: opacity 5s 1s; }
+#root:has(.asleep) nav:is(:hover, :focus-within) { opacity: 1; transition: opacity .3s; }
 .asleep .room canvas { cursor: default; }
-.sleep-panel { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; min-height: 72px; margin: 0 16px auto; }
-.sleep-panel b { color: #6fe08a; }
-.night { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #000; color: #3a3a44; opacity: 0; pointer-events: none; transition: opacity .3s; }
-.night.black { opacity: 1; pointer-events: auto; cursor: none; transition: opacity 2.5s; }
-@media (prefers-reduced-motion: reduce) { .night, .night.black { transition: none; } }
+
+.sleep-panel { flex: none; display: flex; align-items: center; justify-content: center; gap: 24px; height: 72px; margin: 0 16px auto; animation: fade-in 1.5s 1s backwards; transition: opacity .8s; }
+.sleep-panel.leaving { opacity: 0; }
+@keyframes fade-in { from { opacity: 0; } }
+.charge { display: block; min-width: 10ch; font-size: 24px; line-height: 28px; font-variant-numeric: tabular-nums; color: #6fe08a; text-shadow: 0 0 16px rgba(111, 224, 138, .45); }
+.sleep-panel small { display: block; font-size: 12px; color: var(--muted); }
+.night { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #000; color: #3a3a44; opacity: 0; pointer-events: none; transition: opacity .8s; }
+.night.black { opacity: 1; pointer-events: auto; cursor: none; transition: opacity 4s; }
+@media (prefers-reduced-motion: reduce) { .night.black, .night { transition-duration: .3s; } .sleep-panel { animation: none; } }

@@ -354,7 +354,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(), lights: lightsAt(skyAt(new Date())),
-        books: roomBooks([]), todos: roomTodos([]), room: emptyData().room, look: emptyData().look, rest: { asleep: false, level: 0.5 }, pets: [], player: { ...playerAt(true), levels: [1, 0.5, 0] }, now: 0, calm: false,
+        books: roomBooks([]), todos: roomTodos([]), room: emptyData().room, look: emptyData().look, rest: { bedtime: 0, level: 0.5 }, pets: [], player: { ...playerAt(true), levels: [1, 0.5, 0] }, now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -450,7 +450,7 @@ describe('world', () => {
   it('tints an object, but not the hero in front of it, and finds its top', () => {
     const sky = skyAt(new Date()), lamp = THINGS.find(t => t.name === 'lamp')!;
     const sceneWith = (x: number, y: number) => ({
-      hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), todos: roomTodos([]), room: emptyData().room, look: emptyData().look, rest: { asleep: false, level: 0.5 },
+      hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), todos: roomTodos([]), room: emptyData().room, look: emptyData().look, rest: { bedtime: 0, level: 0.5 },
       pets: [], player: playerAt(false), lights: lightsAt(sky), now: 0, calm: true,
     });
     const tintWith = (x: number, y: number) => {

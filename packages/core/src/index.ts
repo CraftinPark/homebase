@@ -15,6 +15,7 @@ export * from './todos';
 export * from './music';
 export * from './tracks';
 export * from './pages';
+export * from './pageArt';
 export * from './shop';
 export * from './shopArt';
 export * from './weather';

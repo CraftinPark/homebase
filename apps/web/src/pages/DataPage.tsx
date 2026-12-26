@@ -1,6 +1,7 @@
-import { parseBackup, type Data } from '@homebase/core';
+import { PAGE_ART, parseBackup, type Data } from '@homebase/core';
 import { useRef } from 'react';
 import { useAccount } from '../cloud/account';
+import { Pixels } from '../Pixels';
 import { store } from '../store';
 import { AccountSection } from './AccountSection';
 
@@ -32,7 +33,7 @@ export function DataPage() {
   const { status } = useAccount();
   return (
     <div className="page">
-      <h1>Your data</h1>
+      <header className="data-title"><Pixels art={PAGE_ART.data} size={5} /><h1>DATA</h1></header>
       <AccountSection />
       <h2>Backup</h2>
       <p className="muted">{status === 'out' ? 'Your data is kept only in this browser. Save a backup now and then.' : 'A copy of your data in a file, without the cat.'}</p>

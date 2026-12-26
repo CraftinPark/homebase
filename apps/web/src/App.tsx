@@ -1,4 +1,4 @@
-import { PAGES, type Page } from '@homebase/core';
+import { PAGES, PAGE_ART, type Page } from '@homebase/core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { currentPage, onPageChange, openPage, pageHref } from './navigation';
 import { NowPlaying } from './NowPlaying';
@@ -7,6 +7,7 @@ import { DataPage } from './pages/DataPage';
 import { HealthPage } from './pages/HealthPage';
 import { RoutinesPage } from './pages/RoutinesPage';
 import { TodosPage } from './pages/TodosPage';
+import { Pixels } from './Pixels';
 import { RoomLink } from './RoomLink';
 import { World } from './world/World';
 
@@ -44,7 +45,7 @@ export function App() {
       <nav aria-label="Pages">
         <RoomLink here={page === 'home'} />
         {PAGES.filter(p => p.id !== 'home').map(({ id, label }) => (
-          <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
+          <a key={id} className={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}><Pixels art={PAGE_ART[id]} size={2} />{label}</a>
         ))}
       </nav>
       <NowPlaying />

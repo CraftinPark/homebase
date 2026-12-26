@@ -340,7 +340,14 @@ export function World() {
             onLostPointerCapture={() => world.current?.releaseHelp()}
             onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') world.current?.holdHelp(); }}
             onKeyUp={() => world.current?.releaseHelp()} onBlur={() => world.current?.releaseHelp()}
-            onContextMenu={e => e.preventDefault()}>?</button>
+            onContextMenu={e => e.preventDefault()}>
+            {/* A speech bubble, like the names. */}
+            <svg width="40" height="44" viewBox="0 0 20 22" shapeRendering="crispEdges" aria-hidden="true">
+              <path className="line" d="M1 0h18v1h1v16h-1v1h-6v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-6v-1h-1v-16h1z" />
+              <path d="M1 1h18v16h-7v1h-1v1h-2v-1h-1v-1h-7z" />
+              <path className="mark" d="M7 4h6v1h1v4h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-2h-4v2h-2v-3h1zM9 13h2v2h-2z" />
+            </svg>
+          </button>
           <Sides />
         </div>
         <p>

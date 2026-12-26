@@ -1,4 +1,5 @@
 import { PAGES, type Use } from '@homebase/core';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { toggleMusic, usePlaying } from '../music';
 
 // The name over an object under the mouse. All numbers are in percent of the room.
@@ -21,14 +22,24 @@ function Pointer({ x, y, kind = '' }: { x?: number; y?: number; kind?: 'side' | 
 
 export function ThingName({ tip: { use, x, y, side }, shown }: { tip: Tip; shown: boolean }) {
   const playing = usePlaying();
+  const bubble = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    // It also changes when the font has loaded.
+    const measure = () => setWidth(bubble.current!.offsetWidth);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(bubble.current!);
+    return () => watch.disconnect();
+  }, []);
   const label = use === 'music' ? (playing ? '❚❚ Pause music' : '▶ Play music') : PAGES.find(p => p.id === use)!.label;
   // Beside the other object if there is one, else in the middle, but not over the edge of what is visible of the room.
-  const half = `(${label.length / 2}ch + 12px)`; // of its width: the letters are all as wide, and 12 is for the padding and border
+  const half = `${width / 2}px`;
   const middle = side === undefined ? `${x}%` : `${side}% + 9px + ${half}`;
   const place = { left: `clamp(var(--seen-from, 0px) + var(--gap) + ${half}, ${middle}, var(--seen-from, 0px) + var(--room-width, 100%) - var(--gap) - ${half})` };
   return (
     <div className={shown ? 'thing-name shown' : 'thing-name'} data-x={x}>
-      <div className="bubble" style={{ ...place, top: `calc(${y}% - 8px)` }}>
+      <div ref={bubble} className="bubble" style={{ ...place, top: `calc(${y}% - 8px)` }}>
         {use === 'music'
           // It doesn't take the focus, so that Space and the arrow keys keep working in the room.
           ? <button type="button" tabIndex={-1} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={toggleMusic}>

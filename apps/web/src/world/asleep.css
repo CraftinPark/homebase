@@ -28,11 +28,9 @@ nav { position: relative; z-index: 1; transition: opacity 1.5s; } /* over the da
 .battery { --charge: #e2574f; position: relative; isolation: isolate; display: grid; justify-items: center; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
 .battery::before { content: ''; position: absolute; inset: -70px -90px; z-index: -1; background: radial-gradient(closest-side, rgba(8, 7, 12, .8) 35%, transparent); }
 .battery svg { width: 292px; max-width: 62vw; margin-bottom: 14px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--charge) 45%, transparent)); }
-.battery .cell { fill: var(--charge); }
-.battery .filling { fill: var(--charge); animation: glimmer 2.4s ease-in-out infinite; }
-@keyframes glimmer { 0%, 100% { opacity: .08; } 50% { opacity: .4; } }
+.charge-bar { fill: var(--charge); }
 .charge { min-width: 11ch; font-size: 32px; line-height: 36px; font-variant-numeric: tabular-nums; color: var(--charge); }
 .battery small { font-size: 13px; color: #b9b5c4; }
 .night { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #000; color: #3a3a44; opacity: 0; pointer-events: none; transition: opacity .8s; }
 .night.black { opacity: 1; pointer-events: auto; cursor: none; transition: opacity 4s; }
-@media (prefers-reduced-motion: reduce) { .night.black, .night { transition-duration: .3s; } .sleep-panel, .battery-place.shown, .battery .filling { animation: none; } .battery .filling { opacity: .2; } .battery-place { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .night.black, .night { transition-duration: .3s; } .sleep-panel, .battery-place.shown { animation: none; } .battery-place { transform: none; } }

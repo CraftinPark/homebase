@@ -8,8 +8,8 @@ const RACE_MS = 2200; // how long the number takes to catch up with what was cha
 const chargeNow = () => levelAt(store.get().rest, Date.now()) * FULL_CHARGE;
 const written = (charge: number) => Math.floor(charge).toLocaleString('en-US');
 
-// The battery in art pixels, with a cell for each hour of sleep.
-const CELLS = 6, CELL_W = 9, CELL_H = 18, STEP = CELL_W + 1;
+// The inside of the battery, in art pixels.
+const BAR_W = 59, BAR_H = 18;
 const colorOf = (level: number) => (level < 1 / 6 ? '#e2574f' : level < 0.5 ? '#ffc94d' : '#6fe08a');
 
 // Fills and counts up with every frame, without rendering the page again. `looked` changes when someone looks again.
@@ -17,37 +17,33 @@ function Battery({ looked, note }: { looked: number; note: string }) {
   const box = useRef<HTMLDivElement>(null), text = useRef<HTMLElement>(null), shown = useRef(store.get().rest.level * FULL_CHARGE);
   useEffect(() => {
     const from = shown.current, start = performance.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const cells = [...box.current!.querySelectorAll('.cell')], filling = box.current!.querySelector('.filling')!;
+    const bar = box.current!.querySelector('.charge-bar')!;
     let frame = 0;
     function count(now: number) {
       const t = calm ? 1 : Math.min(1, Math.max(0, now - start) / RACE_MS);
       shown.current = from + (chargeNow() - from) * (1 - (1 - t) ** 3);
       text.current!.textContent = written(shown.current);
-      const level = shown.current / FULL_CHARGE, filled = level * CELLS, current = Math.floor(filled);
+      const level = shown.current / FULL_CHARGE;
       box.current!.style.setProperty('--charge', colorOf(level));
-      cells.forEach((cell, i) => cell.setAttribute('width', String(Math.round(Math.min(1, Math.max(0, filled - i)) * CELL_W))));
-      // The cell of this hour glimmers until it is full.
-      filling.setAttribute('x', String(5 + current * STEP));
-      filling.setAttribute('width', String(current < CELLS ? CELL_W : 0));
+      bar.setAttribute('width', String(level * BAR_W));
       frame = requestAnimationFrame(count);
     }
     count(start);
     return () => cancelAnimationFrame(frame);
   }, [looked]);
-  const inside = CELLS * STEP - 1, cells = Array.from({ length: CELLS }, (_, i) => 5 + i * STEP);
   return (
     <div className="battery" ref={box}>
-      <svg viewBox={`0 0 ${inside + 14} ${CELL_H + 10}`} shapeRendering="crispEdges" aria-hidden="true">
-        <path fill="#0b0a10" d={`M1 0h${inside + 8}v1h1v${CELL_H + 8}h-1v1h-${inside + 8}v-1h-1v-${CELL_H + 8}h1z`} />
-        <path fill="#0b0a10" d={`M${inside + 10} 8h3v1h1v${CELL_H - 8}h-1v1h-3z`} />
-        <path fill="#8d8a9c" d={`M2 1h${inside + 6}v1h1v${CELL_H + 6}h-1v1h-${inside + 6}v-1h-1v-${CELL_H + 6}h1z`} />
-        <path fill="#c3c0d0" d={`M2 1h${inside + 6}v1h-${inside + 6}z`} />
-        <path fill="#8d8a9c" d={`M${inside + 10} 9h2v${CELL_H - 8}h-2z`} />
-        <path fill="#14121b" d={`M3 3h${inside + 4}v${CELL_H + 4}h-${inside + 4}z`} />
-        {cells.map(x => <rect key={x} x={x} y="5" width={CELL_W} height={CELL_H} fill="#26232f" />)}
-        <rect className="filling" y="5" height={CELL_H} />
-        {cells.map(x => <rect key={x} className="cell" x={x} y="5" height={CELL_H} />)}
-        <path fill="rgba(255,255,255,.28)" d={`M5 6h${inside}v2h-${inside}z`} />
+      <svg viewBox={`0 0 ${BAR_W + 14} ${BAR_H + 10}`} shapeRendering="crispEdges" aria-hidden="true">
+        <path fill="#0b0a10" d={`M1 0h${BAR_W + 8}v1h1v${BAR_H + 8}h-1v1h-${BAR_W + 8}v-1h-1v-${BAR_H + 8}h1z`} />
+        <path fill="#0b0a10" d={`M${BAR_W + 10} 8h3v1h1v${BAR_H - 8}h-1v1h-3z`} />
+        <path fill="#8d8a9c" d={`M2 1h${BAR_W + 6}v1h1v${BAR_H + 6}h-1v1h-${BAR_W + 6}v-1h-1v-${BAR_H + 6}h1z`} />
+        <path fill="#c3c0d0" d={`M2 1h${BAR_W + 6}v1h-${BAR_W + 6}z`} />
+        <path fill="#8d8a9c" d={`M${BAR_W + 10} 9h2v${BAR_H - 8}h-2z`} />
+        <path fill="#14121b" d={`M3 3h${BAR_W + 4}v${BAR_H + 4}h-${BAR_W + 4}z`} />
+        <rect x="5" y="5" width={BAR_W} height={BAR_H} fill="#26232f" />
+        {/* Exactly as long as the charge: with smooth edges, its last pixel brightens until the next one starts. */}
+        <rect className="charge-bar" x="5" y="5" height={BAR_H} shapeRendering="geometricPrecision" />
+        <path fill="rgba(255,255,255,.28)" d={`M5 6h${BAR_W}v2h-${BAR_W}z`} />
       </svg>
       <b className="charge" ref={text} />
       <small>{note}</small>

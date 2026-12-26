@@ -1,7 +1,7 @@
 import { PAGES, type Page } from '@homebase/core';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { currentPage, onPageChange, openPage, pageHref } from './navigation';
-import { toggleMusic, usePlaying } from './music';
+import { NowPlaying } from './NowPlaying';
 import { BooksPage } from './pages/BooksPage';
 import { DataPage } from './pages/DataPage';
 import { HealthPage } from './pages/HealthPage';
@@ -18,7 +18,6 @@ const FADE_LIMIT_MS = 700; // the page changes by then, even if the browser neve
 
 export function App() {
   const page = useSyncExternalStore(onPageChange, currentPage);
-  const playing = usePlaying();
   // The page changes behind a black curtain: it closes, the new page takes the old one's place, and it opens again.
   const [shown, setShown] = useState(page);
   const PageComponent = PAGE_COMPONENTS[shown];
@@ -47,8 +46,8 @@ export function App() {
         {PAGES.filter(p => p.id !== 'home').map(({ id, label }) => (
           <a key={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}>{label}</a>
         ))}
-        {playing && <button type="button" onClick={toggleMusic} aria-label="Turn the music off" title="Turn the music off">♫ ■</button>}
       </nav>
+      <NowPlaying />
       <div className="stage">
         <main key={shown} className={shown}><PageComponent /></main>
         <div className={page === shown ? 'curtain' : 'curtain closed'} onTransitionEnd={() => setShown(page)} />

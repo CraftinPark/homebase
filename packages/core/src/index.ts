@@ -13,6 +13,7 @@ export * from './products';
 export * from './routines';
 export * from './todos';
 export * from './music';
+export * from './tracks';
 export * from './pages';
 export * from './shop';
 export * from './shopArt';

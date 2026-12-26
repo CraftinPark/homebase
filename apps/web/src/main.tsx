@@ -7,6 +7,7 @@ import './pages/health.css';
 import './pages/routines.css';
 import './pages/todos.css';
 import './world/customize.css';
+import './nowPlaying.css';
 import './phone.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

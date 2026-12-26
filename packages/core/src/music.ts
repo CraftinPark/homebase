@@ -2,7 +2,7 @@
 export const BEAT_SECONDS = 60 / 74;
 export const BAR_BEATS = 4;
 
-export type Instrument = 'keys' | 'bass' | 'lead' | 'kick' | 'snare' | 'hat';
+export type Instrument = 'keys' | 'bass' | 'lead' | 'kick' | 'snare' | 'hat' | 'pad' | 'drone' | 'glint'; // the last three are ambient
 export interface Note { instrument: Instrument; beat: number; beats: number; midi: number; volume: number }
 
 // Four bars each: the bass note, then the chord.

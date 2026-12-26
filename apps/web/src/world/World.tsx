@@ -18,6 +18,7 @@ const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72, CUE_HEIGHT = 56; // kept free below the room for the text and the way down to Customize
+const MUSIC_HEIGHT = 36; // of the strip that says what plays, as in nowPlaying.css
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const FOLLOW_MS = 350; // how far the view stays behind the hero, where the room is wider than the screen
@@ -34,7 +35,7 @@ const isLeaving = () => currentPage() !== 'home';
 // Lights and music are used from anywhere, without walking to them.
 const isDirect = (use: Use) => use === 'music' || isLight(use);
 
-const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea') !== null;
+const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea, dialog') !== null;
 
 function act(use: Use) {
   if (use === 'music') toggleMusic();
@@ -59,6 +60,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const phone = matchMedia('(max-width: 560px)'); // as in phone.css
+  const strip = matchMedia('(max-width: 1099px)'); // as in nowPlaying.css
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean; left: number; direct?: Use } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
@@ -97,8 +99,9 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   function fit() {
     const page = box.parentElement!; // it scrolls down to Customize
     const dpr = window.devicePixelRatio || 1;
+    const spare = strip.matches && !isPlaying() ? MUSIC_HEIGHT : 0; // so that the room stays as large when the music starts
     const across = Math.round(box.clientWidth * dpr);
-    const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - CUE_HEIGHT) * dpr;
+    const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - CUE_HEIGHT - spare) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
     scale = Math.max(1, phone.matches
       ? Math.max(Math.floor(height / VIEW_H), Math.ceil(across / VIEW_W))

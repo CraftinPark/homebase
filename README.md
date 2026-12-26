@@ -24,7 +24,9 @@ The sun and the moon rise and set as they really do on that day, so winter eveni
 from your time zone, until you turn on the local weather and sun under Outside in Customize. The weather comes from
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.
 
-The record player plays lofi music, which the app composes itself. Click it, or the label over it, from anywhere in the room.
+The record player plays music, which the app composes itself: an endless lofi track, and Quiet Hours, an ambient album. Click it, or the label
+over it, from anywhere in the room. While it plays, every page shows the track; click its name to choose another. The tracks are in
+`packages/core/src/tracks.ts`, and `apps/web/src/music.ts` turns them into sound.
 It goes on after a reload; if the browser blocks sound at first, it starts with your first click or key press.
 
 Click a lamp or the switch on the wall to turn a light on or off, from anywhere in the room. The room light makes the room bright at any

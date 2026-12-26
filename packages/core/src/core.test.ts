@@ -358,7 +358,7 @@ describe('world', () => {
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
-        expect(row).toHaveLength(16);
+        expect(row).toHaveLength(20);
         for (const ch of row) expect(ch === '.' || ch in COLORS).toBe(true);
       }
     }

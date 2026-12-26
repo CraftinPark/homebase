@@ -33,6 +33,7 @@ export { newMind, recallMind, type MindState } from './room/pets/mind/mind';
 export { Pet, type Around, type Figure } from './room/pets/pet';
 export * from './room/player';
 export * from './room/scene';
-export { COLORS } from './room/hero';
+export { COSTUMES, type CostumeId } from './room/costumes';
+export { COLORS, heroSprite, paintHero } from './room/hero';
 export { paintOutside } from './room/sprites';
 export type { Sprite } from './room/sprites';

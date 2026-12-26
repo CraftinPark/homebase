@@ -1,3 +1,4 @@
+import type { CostumeId } from './costumes';
 import type { ClockId } from './clocks';
 import type { MatId } from './mats';
 import type { ViewId } from './scenery';
@@ -93,4 +94,4 @@ export const FLOOR_PAINT = {
 
 export type WallId = keyof typeof WALL_PAINT;
 export type FloorId = keyof typeof FLOOR_PAINT;
-export interface RoomStyle { wall: WallId; floor: FloorId; outside: ViewId; clock: ClockId; mat: MatId }
+export interface RoomStyle { wall: WallId; floor: FloorId; outside: ViewId; clock: ClockId; mat: MatId; costume: CostumeId } // and what the hero wears in it

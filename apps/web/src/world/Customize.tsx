@@ -1,5 +1,5 @@
 import {
-  FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, inUse,
+  FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, inUse, paintHero,
   lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type RoomStyle, type ShopItem,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
@@ -29,9 +29,9 @@ function Coins({ amount }: { amount: number }) {
 function Preview({ item }: { item: ShopItem }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { wall, floor } = useData().room;
-  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : [64, 48];
+  const [width, height] = item.kind === 'outside' ? [VIEW_W, VIEW_H] : item.kind === 'clock' ? [48, 36] : item.kind === 'mat' ? [112, 84] : item.kind === 'costume' ? [48, 36] : [64, 48];
   useEffect(() => {
-    const { rect } = canvasPainter(canvas.current!.getContext('2d')!);
+    const painter = canvasPainter(canvas.current!.getContext('2d')!), { rect } = painter;
     if (item.kind === 'outside') paintOutside(rect, item.id, skyAt(NOON), 0);
     else if (item.kind === 'clock') {
       WALL_PAINT[wall](rect, width, height);
@@ -39,6 +39,12 @@ function Preview({ item }: { item: ShopItem }) {
     } else if (item.kind === 'mat') {
       FLOOR_PAINT[floor](rect, width, height);
       MAT_PAINT[item.id]((color, x, y, w, h) => rect(color, (width - MAT_W) / 2 + x, (height - MAT_H) / 2 + y, w, h));
+    } else if (item.kind === 'costume') {
+      const wallHeight = 22;
+      WALL_PAINT[wall](rect, width, wallHeight);
+      FLOOR_PAINT[floor]((color, x, y, w, h) => rect(color, x, wallHeight + y, w, h), width, height - wallHeight);
+      rect('rgba(30,18,40,.3)', width / 2 - 6, height - 5, 12, 2);
+      paintHero(painter, { costume: item.id, dir: 'down', x: width / 2, y: height - 5, frame: 0, now: 0, calm: true });
     } else (item.kind === 'wall' ? WALL_PAINT[item.id] : FLOOR_PAINT[item.id])(rect, width, height);
   }, [item, width, height, wall, floor]);
   return <canvas ref={canvas} width={width} height={height} aria-hidden="true" />;
@@ -65,22 +71,25 @@ function WeatherSwitch() {
 }
 
 const HERO = { x: 186, y: 140, dir: 'down' as const, frame: 0, moving: false }; // off the mat, so that all of it shows
+const TURNS = ['down', 'right', 'up', 'left'] as const, TURN_MS = 1200;
 const EDGE = 6, FRAME_MS = 200;
 
 // The room as it is now, or with what is being tried on. The room light is on, to see it well at any hour.
-function RoomPreview({ room, label }: { room: RoomStyle; label: string }) {
+// With `turning`, the hero shows a costume from all sides.
+function RoomPreview({ room, label, turning }: { room: RoomStyle; label: string; turning: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { books, todos } = useData();
   useEffect(() => {
     const g = canvas.current!.getContext('2d')!, painter = canvasPainter(g), drawLight = canvasLighting(), shelves = roomBooks(books), notes = roomTodos(todos);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = performance.now();
     let visible = true;
     function draw() {
       if (!visible || document.hidden) return;
       const date = new Date(), sky = localSky(date), now = performance.now(), lights = lightsAt(sky, { ceiling: true });
-      const player = playerAt(false);
+      const player = playerAt(false), hero = { ...HERO, dir: turning && !calm ? TURNS[Math.floor((now - start) / TURN_MS) % 4] : HERO.dir };
       g.setTransform(1, 0, 0, 1, EDGE, EDGE);
-      paintWorld(painter, { hero: HERO, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, player, lights, now, calm });
+      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, player, lights, now, calm });
       drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock));
     }
     const watch = new IntersectionObserver(([entry]) => {
@@ -94,7 +103,7 @@ function RoomPreview({ room, label }: { room: RoomStyle; label: string }) {
       clearInterval(timer);
       watch.disconnect();
     };
-  }, [room, books, todos]);
+  }, [room, books, todos, turning]);
   return <canvas ref={canvas} width={WORLD_W + EDGE * 2} height={WORLD_H + EDGE * 2} role="img" aria-label={label} />;
 }
 
@@ -135,7 +144,7 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
       <div className="workshop">
         <div className={trying ? 'easel trying' : 'easel'}>
           <div className="picture">
-            <RoomPreview room={shown} label={trying ? `Your room with ${trying.name}` : 'Your room'} />
+            <RoomPreview room={shown} turning={kind === 'costume'} label={trying ? `Your room with ${trying.name}` : 'Your room'} />
             {bought && <span key={bought.id} className="sparks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>}
           </div>
           <div className="deal" role="status">
@@ -148,7 +157,7 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
                   setBought(trying);
                 }}>Buy <Coins amount={trying.price} /></button>
               </>
-            ) : <span><b>{bought ? `${bought.name} is yours!` : 'Your room'}</b><small>{bought ? 'It is in your room now.' : 'Pick anything to try it on first.'}</small></span>}
+            ) : <span><b>{bought ? `${bought.name} is yours!` : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : 'Pick anything to try it on first.'}</small></span>}
           </div>
         </div>
         <div className={`stall ${kind}`}>

@@ -40,8 +40,8 @@
 
 /* Each kind has its own color, which its tab shares with the shelf below. */
 .wall { --tint: #c39bf0; --deep: #7a55ad; } .floor { --tint: #f0b070; --deep: #a8683a; } .mat { --tint: #ff958a; --deep: #b8494a; }
-.outside { --tint: #86cdf5; --deep: #3f7fb0; } .clock { --tint: #ffd76a; --deep: #b98528; }
-.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 0 4px; }
+.outside { --tint: #86cdf5; --deep: #3f7fb0; } .clock { --tint: #ffd76a; --deep: #b98528; } .costume { --tint: #93dc9c; --deep: #43885a; }
+.tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 0 4px; }
 .tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 8px 2px 6px; margin-top: 8px; border: 0; color: var(--ink); background: var(--deep); box-shadow: 0 0 0 4px var(--ink); }
 .tabs button:hover { background: var(--tint); }
 .tabs button[aria-pressed=true] { margin-top: 0; padding-bottom: 14px; font-weight: 700; background: var(--tint); }
@@ -83,6 +83,7 @@
   .deal button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 4px 6px; }
   .deal .buy { order: -1; } .deal > span { order: -2; }
   .tabs button, .good { scroll-margin-top: 190px; }
+  .tabs { grid-template-columns: repeat(6, auto); }
   .goods { padding: 12px; }
   .goods ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .good { gap: 6px; padding: 6px 4px 10px; }

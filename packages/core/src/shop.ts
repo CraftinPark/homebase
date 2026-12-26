@@ -1,11 +1,13 @@
 import type { Data } from './data';
 import type { ClockId } from './room/clocks';
+import type { CostumeId } from './room/costumes';
 import type { FloorId, RoomStyle, WallId } from './room/decoration';
 import type { MatId } from './room/mats';
 import type { ViewId } from './room/scenery';
 
 interface ItemOf<K extends keyof RoomStyle, I> { kind: K; id: I; name: string; price: number } // price 0: everyone has it
-export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId> | ItemOf<'clock', ClockId> | ItemOf<'mat', MatId>;
+export type ShopItem = ItemOf<'wall', WallId> | ItemOf<'floor', FloorId> | ItemOf<'outside', ViewId> | ItemOf<'clock', ClockId> | ItemOf<'mat', MatId>
+  | ItemOf<'costume', CostumeId>;
 
 export const SHOP: ShopItem[] = [
   { kind: 'wall', id: 'lavender', name: 'Lavender stripes', price: 0 },
@@ -35,6 +37,15 @@ export const SHOP: ShopItem[] = [
   { kind: 'clock', id: 'cuckoo', name: 'Cuckoo clock', price: 250 },
   { kind: 'clock', id: 'cat', name: 'Cat clock', price: 300 },
   { kind: 'clock', id: 'neon', name: 'Neon clock', price: 350 },
+  { kind: 'costume', id: 'sweater', name: 'Gray sweater', price: 0 },
+  { kind: 'costume', id: 'raincoat', name: 'Raincoat', price: 100 },
+  { kind: 'costume', id: 'chef', name: 'Chef', price: 150 },
+  { kind: 'costume', id: 'santa', name: 'Santa', price: 200 },
+  { kind: 'costume', id: 'cat', name: 'Cat onesie', price: 250 },
+  { kind: 'costume', id: 'dino', name: 'Dino onesie', price: 250 },
+  { kind: 'costume', id: 'wizard', name: 'Wizard', price: 300 },
+  { kind: 'costume', id: 'astronaut', name: 'Astronaut', price: 350 },
+  { kind: 'costume', id: 'royal', name: 'Royal', price: 400 },
 ];
 
 export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
@@ -43,6 +54,7 @@ export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'mat', label: 'Mats' },
   { kind: 'outside', label: 'Outside' },
   { kind: 'clock', label: 'Clocks' },
+  { kind: 'costume', label: 'Costumes' },
 ];
 
 const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;
@@ -50,7 +62,7 @@ const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;
 export const owns = (data: Data, item: ShopItem) => item.price === 0 || data.owned.includes(keyOf(item));
 export const inUse = (data: Data, item: ShopItem) => data.room[item.kind] === item.id;
 
-// Puts something you own in the room.
+// Puts something you own in the room, or on.
 export const placeItem = (data: Data, item: ShopItem): Data =>
   (owns(data, item) ? { ...data, room: { ...data.room, [item.kind]: item.id } } : data);
 

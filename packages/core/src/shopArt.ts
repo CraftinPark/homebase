@@ -12,6 +12,7 @@ export const KIND_ART: Record<ShopItem['kind'], Art> = {
   mat: art('............', '............', 'w.oooooooo.w', '.orrrrrrrro.', 'woryyyyyyrow', '.oryrrrryro.', 'woryrwwryrow', '.oryrrrryro.', 'woryyyyyyrow', '.oRRRRRRRRo.', 'w.oooooooo.w', '............'),
   outside: art('oooooooooooo', 'otttttttttto', 'otbbbttbyyto', 'otbwbttbyyto', 'otwwwttbbbto', 'otttttttttto', 'otbbbttbbbto', 'otbbgttgbbto', 'otgggttgggto', 'otGGGttGGGto', 'otttttttttto', 'oooooooooooo'),
   clock: art('...oooooo...', '..oyyyyyyo..', '.oywwwwwwyo.', 'oywwwowwwwyo', 'oywwwowwwwyo', 'oywwwowwwwyo', 'oywwwoooowyo', 'oywwwwwwwwyo', 'oywwwwwwwwyo', '.oYwwwwwwYo.', '..oYYYYYYo..', '...oooooo...'),
+  costume: art('......ooo...', '....ooppo...', '....opPo....', '...oppppo...', '...opyppo...', '..opyyypPo..', '..oppyppPo..', '.oryyyyyyro.', 'oooooooooooo', 'oppppppppppo', '.oPPPPPPPPo.', '..oooooooo..'),
 };
 
 // The paint pot and brush of the title.

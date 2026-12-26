@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
+import { COLORS, COSTUMES, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
@@ -27,13 +27,13 @@ describe('shop', () => {
   it('switches between owned items for free', () => {
     const bought = buyItem(emptyData(), brick);
     const d = placeItem(bought, lavender);
-    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' });
+    expect(d.room).toEqual({ wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' });
     expect(placeItem(d, brick)).toEqual(bought);
   });
   it('gives data from before the shop its coins, and replaces unknown decorations', () => {
-    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' } });
+    expect(upgrade({ books: [] })).toMatchObject({ coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' } });
     expect(upgrade({ coins: 0 }).coins).toBe(0);
-    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital', mat: 'classic' });
+    expect(upgrade({ room: { wall: 'gone', floor: 'tiles' } as never }).room).toEqual({ wall: 'lavender', floor: 'tiles', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' });
   });
   it('fills exactly the area of each wall and floor', () => {
     for (const [paint, h] of [...Object.values(WALL_PAINT).map(p => [p, 48] as const), ...Object.values(FLOOR_PAINT).map(p => [p, 128] as const)]) {
@@ -54,6 +54,19 @@ describe('shop', () => {
           throw new Error(`${id} ${hour}:00, ${now}: ${color} ${x},${y} ${w}x${h}`);
         }
       }, id, skyAt(date), now);
+    }
+  });
+  it('has every costume whole, from all sides and in every step, and none of it cut off', () => {
+    for (const id of Object.keys(COSTUMES) as (keyof typeof COSTUMES)[]) {
+      expect(SHOP.some(i => i.kind === 'costume' && i.id === id)).toBe(true);
+      for (const { rows } of [COSTUMES[id].hat, COSTUMES[id].front, COSTUMES[id].back].flatMap(parts => Object.values(parts ?? {}))) {
+        expect(new Set(rows.map(r => r.length)).size, `${id}\n${rows.join('\n')}`).toBe(1);
+      }
+      for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
+        const rows = heroSprite(id, dir, frame, 0, false), edge = [rows[0], ...rows.map(r => r[0] + r[r.length - 1])].join('');
+        for (const row of rows) expect(row.length === 20 && [...row].every(ch => ch === '.' || ch in COLORS), `${id} ${dir} ${frame}`).toBe(true);
+        expect(edge, `${id} ${dir} ${frame}`).toMatch(/^[.o]*$/);
+      }
     }
   });
   it('keeps every mat inside its area', () => {

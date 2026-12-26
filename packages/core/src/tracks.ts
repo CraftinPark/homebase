@@ -16,7 +16,7 @@ export interface Track {
   drift: number; // how far the pitch wavers, in cents
   air?: Air;
 }
-export interface Album { title: string; cover: Cover; tracks: Track[] }
+export interface Album { title: string; genre: string; cover: Cover; tracks: Track[] }
 
 interface Piece {
   chords: number[][]; // the low note, then the notes above it
@@ -57,11 +57,13 @@ const ambient = (id: string, title: string, piece: Piece, air?: Air): Track => (
 export const ALBUMS: Album[] = [
   {
     title: 'Homebase',
+    genre: 'Lofi',
     cover: HOMEBASE_COVER,
     tracks: [{ id: 'evening', title: 'Slow Evening', beatSeconds: BEAT_SECONDS, barBeats: BAR_BEATS, compose: composeBar, crackle: 0.12, drift: 7 }],
   },
   {
     title: 'Quiet Hours',
+    genre: 'Ambient',
     cover: QUIET_HOURS_COVER,
     tracks: [
       ambient('snow', 'Snow on the Roof', {
@@ -85,6 +87,18 @@ export const ALBUMS: Album[] = [
 
 const ALL = ALBUMS.flatMap(a => a.tracks);
 const after = (tracks: Track[], track: Track, steps = 1) => tracks[(tracks.indexOf(track) + steps + tracks.length) % tracks.length];
+
+// In seconds; Infinity for a track that never ends.
+export const lengthOf = (track: Track) => (track.bars ?? Infinity) * track.barBeats * track.beatSeconds;
+export const trackLength = (track: Track) => {
+  const seconds = Math.round(lengthOf(track));
+  return seconds === Infinity ? '∞' : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+// Such as: Ambient · 5 tracks · 22 min
+export function albumFacts({ genre, tracks }: Album) {
+  const minutes = Math.round(tracks.reduce((sum, t) => sum + lengthOf(t), 0) / 60);
+  return [genre, tracks.length === 1 ? '1 track' : `${tracks.length} tracks`, ...(minutes === Infinity ? [] : [`${minutes} min`])].join(' · ');
+}
 
 export const trackById = (id: string | null) => ALL.find(t => t.id === id) ?? ALL[0];
 export const albumOf = (track: Track) => ALBUMS.find(a => a.tracks.includes(track))!;

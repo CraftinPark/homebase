@@ -1,4 +1,4 @@
-import { ALBUMS, albumOf, nextTrack, previousTrack, type Cover } from '@homebase/core';
+import { ALBUMS, albumFacts, albumOf, nextTrack, previousTrack, trackLength, type Cover } from '@homebase/core';
 import { useRef, type MouseEvent } from 'react';
 import { playTrack, toggleMusic, usePlaying, useTrack } from './music';
 
@@ -46,11 +46,11 @@ export function NowPlaying() {
               <button type="button" className="album" aria-label={`Play the album ${a.title}`} aria-current={a === album || undefined}
                 onClick={() => { playTrack(a.tracks[0]); list.current!.close(); }}>
                 <CoverArt cover={a.cover} size={64} />
-                <span>{a.title}<small>{a.tracks.length === 1 ? '1 track' : `${a.tracks.length} tracks`}</small></span>
+                <span>{a.title}<small>{albumFacts(a)}</small></span>
               </button>
               {a.tracks.map(t => (
                 <button key={t.id} type="button" className="song" aria-current={t === track || undefined} onClick={() => { playTrack(t); list.current!.close(); }}>
-                  {t.title}
+                  <span>{t.title}</span><small>{t.bars ? trackLength(t) : <span role="img" aria-label="Endless" title="Endless">{trackLength(t)}</span>}</small>
                 </button>
               ))}
             </section>

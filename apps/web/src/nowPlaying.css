@@ -22,7 +22,8 @@
 .albums button:hover { background: #3a2c22; }
 .albums .album { display: flex; align-items: center; gap: 14px; padding: 0; font-size: 17px; }
 .albums .album small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
-.albums .song { min-height: 40px; margin-top: 4px; padding: 0 12px; font-size: 14px; }
+.albums .song { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-top: 4px; padding: 0 12px; font-size: 14px; }
+.albums .song small { font-size: 12px; color: var(--muted); }
 .albums .song + .song { margin-top: 0; }
 .albums [aria-current] { color: #ff9ebe; }
 .albums .song[aria-current] { box-shadow: inset 3px 0 #ff9ebe; }

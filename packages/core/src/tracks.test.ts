@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALBUMS, albumOf, nextOnAlbum, nextTrack, previousTrack, trackById } from './index';
+import { ALBUMS, albumFacts, albumOf, nextOnAlbum, nextTrack, previousTrack, trackById, trackLength } from './index';
 
 const all = ALBUMS.flatMap(a => a.tracks);
 const [lofi, quiet] = ALBUMS;
@@ -17,6 +17,12 @@ describe('tracks', () => {
     for (const t of all) expect(previousTrack(nextTrack(t))).toBe(t);
     for (const t of all) expect(albumOf(nextOnAlbum(t))).toBe(albumOf(t));
     expect(nextOnAlbum(quiet.tracks[quiet.tracks.length - 1])).toBe(quiet.tracks[0]);
+  });
+  it('says how long tracks and albums are', () => {
+    expect(trackLength(quiet.tracks[0])).toBe('4:16');
+    expect(trackLength(lofi.tracks[0])).toBe('∞');
+    expect(albumFacts(quiet)).toBe('Ambient · 5 tracks · 22 min');
+    expect(albumFacts(lofi)).toBe('Lofi · 1 track');
   });
   it('has a square cover for every album, with only its own colors', () => {
     for (const { cover } of ALBUMS) {

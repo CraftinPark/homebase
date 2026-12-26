@@ -2,12 +2,18 @@
   "name": "homebase",
   "private": true,
   "type": "module",
-  "workspaces": ["packages/*", "apps/*"],
-  "engines": { "node": ">=22.12" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "npm run dev -w @homebase/web",
     "build": "npm run build -w @homebase/web",
     "typecheck": "npm run typecheck --workspaces",
-    "test": "npm test -w @homebase/core"
+    "test": "npm test -w @homebase/core",
+    "deploy": "npm test && npm run typecheck && npm run build && npx firebase-tools@16 deploy"
   }
 }

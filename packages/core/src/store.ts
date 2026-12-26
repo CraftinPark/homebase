@@ -9,18 +9,30 @@ export interface Storage {
 export interface Store {
   get(): Data;
   update(change: (data: Data) => Data): void;
+  refresh(): void; // reads again what is stored, if something else changed it, such as another tab
   subscribe(listener: () => void): () => void;
 }
 
 export function createStore(storage: Storage): Store {
-  const saved = storage.read();
-  let data: Data = saved ? upgrade(JSON.parse(saved)) : emptyData();
+  const parse = (saved: string | null): Data => (saved ? upgrade(JSON.parse(saved)) : emptyData());
+  let text = storage.read(), data = parse(text);
   const listeners = new Set<() => void>();
   return {
     get: () => data,
     update(change) {
-      data = change(data);
-      storage.write(JSON.stringify(data));
+      this.refresh();
+      const next = change(data);
+      if (next === data) return;
+      data = next;
+      text = JSON.stringify(data);
+      storage.write(text);
+      listeners.forEach(listener => listener());
+    },
+    refresh() {
+      const stored = storage.read();
+      if (stored === text) return;
+      text = stored;
+      data = parse(text);
       listeners.forEach(listener => listener());
     },
     subscribe(listener) {

@@ -1,5 +1,6 @@
 export * from './data';
 export * from './store';
+export * from './sync';
 export * from './books';
 export * from './bookIcons';
 export * from './library';

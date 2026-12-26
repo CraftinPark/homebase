@@ -279,7 +279,10 @@ export function World() {
               : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
           </button>
         ) : !walked && (
-          <span>Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
+          <>
+            <span className="with-mouse">Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
+            <span className="with-finger">Tap or hold where you want to go.<br />Tap things to use them, such as the bookshelf, the fridge or a lamp.</span>
+          </>
         )}
       </p>
       <Shop />

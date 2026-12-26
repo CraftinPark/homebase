@@ -1,6 +1,8 @@
 import { parseBackup, type Data } from '@homebase/core';
 import { useRef } from 'react';
+import { useAccount } from '../cloud/account';
 import { store } from '../store';
+import { AccountSection } from './AccountSection';
 
 function saveFile() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(store.get(), null, 2)], { type: 'application/json' }));
@@ -24,10 +26,13 @@ async function restore(file: File) {
 
 export function DataPage() {
   const input = useRef<HTMLInputElement>(null);
+  const { status } = useAccount();
   return (
     <div className="page">
       <h1>Your data</h1>
-      <p className="muted">Your data is kept only in this browser. Save a backup now and then.</p>
+      <AccountSection />
+      <h2>Backup</h2>
+      <p className="muted">{status === 'out' ? 'Your data is kept only in this browser. Save a backup now and then.' : 'A copy of your data in a file, without the cat.'}</p>
       <div className="row">
         <button type="button" onClick={saveFile}>Save backup</button>
         <button type="button" onClick={() => input.current?.click()}>Restore</button>

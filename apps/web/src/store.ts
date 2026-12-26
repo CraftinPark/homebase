@@ -1,11 +1,14 @@
 import { createStore } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'homebase';
+export const DATA_KEY = 'homebase';
 
 export const store = createStore({
-  read: () => localStorage.getItem(KEY),
-  write: text => localStorage.setItem(KEY, text),
+  read: () => localStorage.getItem(DATA_KEY),
+  write: text => localStorage.setItem(DATA_KEY, text),
 });
+
+// Another tab changed it.
+window.addEventListener('storage', e => { if (e.key === DATA_KEY || e.key === null) store.refresh(); });
 
 export const useData = () => useSyncExternalStore(store.subscribe, store.get);

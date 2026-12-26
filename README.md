@@ -12,7 +12,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   it then gets what you typed.
 - **Routines** (the desk): how you want your days to go, written or pasted as text and shown as a timeline. There is nothing to
   tick off; the step for the time of day is marked. How the text is read is in `packages/core/src/routines.ts`.
-- **Data** (only in the menu at the top): save and restore backups.
+- **Data** (only in the menu): sign in to have the same data on all your devices, and save and restore backups.
 
 Coins buy new walls, floors, mats, clocks and views from the window in the shop below the room. For now everyone starts with 1,000 to try it; there is no
 way to earn them yet, but `npm run dev` shows a button that adds 1,000. New items go in `packages/core/src/shop.ts`, and their art in `room/decoration.ts`, `room/mats.ts`, `room/scenery.ts` and `room/clocks.ts`.
@@ -45,17 +45,37 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8000. Your data stays in that browser; use Data in the menu to back it up or move it.
+Then open http://localhost:8000. Your data stays in that browser; use Data in the menu to back it up or move it. Accounts
+only work on the website.
 
 `npm test` tests the core, `npm run typecheck` checks all types, and `npm run build` makes the website in
 `apps/web/dist`.
+
+## The website, accounts and syncing
+
+The website, the accounts and the data in them are on [Firebase](https://firebase.google.com). `npm run deploy` tests, builds and
+publishes the website and the database rules. The first time, on your computer:
+
+```bash
+npx firebase-tools@16 login
+npx firebase-tools@16 use --add
+```
+
+The Firebase project needs a web app linked to its Hosting site, Authentication with Email/Password, and a Firestore database.
+On an iPhone, open the website in Safari and choose Share, then Add to Home Screen.
+
+- Without an account everything works as before, and the data stays in the browser.
+- Each book, food, weight and so on is a record of its own, so changes to different things on two devices both survive. Of two
+  changes to the same thing, the one that reaches the server last wins. The rules are in `packages/core/src/sync.ts`.
+- Each device has all the data and works offline. `apps/web/src/cloud/firebase.ts` is the only file that knows Firebase.
+- `firestore.rules` lets everyone reach only their own records.
+- New kinds of data must be added to the lists at the top of `sync.ts`, or they are not synced.
 
 ## How it is organized
 
 ```
 packages/core    what every app shares: data, rules, room map, walking, pixel art, light
 apps/web         the web app (React, Vite): layouts, mouse and keyboard, drawing on a canvas
-apps/mobile      later: the iPhone app (React Native, Expo), with its own layouts and gestures
 ```
 
 - **Core never touches a screen or a device.** It has no browser or phone APIs, and its `tsconfig.json` enforces that.

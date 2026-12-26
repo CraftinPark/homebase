@@ -267,7 +267,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     paintWorld(painter, scene);
     const lightOf = (on: typeof lights) => lightingAt(sky, place, now, calm, player.power, on, scene.room.clock, scene.room);
     const light = blendLighting(lightOf(dimming.from), dimming.amount ? lightOf(dimming.to) : lightOf(dimming.from), dimming.amount);
-    if (shownGift) light.glows.push({ x: GIFT.x, y: GIFT.y - 7, radius: 22, color: '255,205,110', alpha: 0.3 - 0.18 * lights.ceiling }); // also seen in the dark
+    if (shownGift) {
+      // It has its own light, so that it is easy to see in the dark.
+      const at = { x: GIFT.x, y: GIFT.y - 7, color: '255,232,196' }, dim = 1 - lights.ceiling;
+      light.pools.push({ ...at, radius: 46, alpha: 0.95 * dim });
+      light.glows.push({ ...at, radius: 24, color: '255,205,110', alpha: 0.12 + 0.1 * dim });
+    }
     drawLight(g, light);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;

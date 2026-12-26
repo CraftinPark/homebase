@@ -8,6 +8,7 @@ import { MAT_PAINT } from './room/mats';
 import { VIEW_PAINT } from './room/scenery';
 import { SUITES } from './room/suites';
 import { NO_REST, cleanRest, type Rest } from './rest';
+import { cleanEarned, type Earning } from './rewards';
 
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
@@ -56,7 +57,8 @@ export interface Data {
   dietTarget: Nutrition | null; // for each day
   routines: Routine[];
   todos: Todo[]; // in the order they were added
-  coins: number;
+  coins: number; // without what was earned: rewards.ts has the sum
+  earned: Earning[];
   owned: string[]; // what was bought in the shop, as kind:id
   room: RoomStyle;
   lights: ChosenLights;
@@ -64,11 +66,11 @@ export interface Data {
   rest: Rest;
 }
 
-export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
+export const TEST_COINS = 1000; // to start with, until there are more ways to earn coins
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK, rest: NO_REST,
+  coins: TEST_COINS, earned: [], owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK, rest: NO_REST,
 });
 
 // Always in the same order, so that syncing sees no change where there is none.
@@ -101,7 +103,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
   for (const part of ['bed', 'books', 'board', 'desk', 'fridge', 'music'] as const) if (data.room[part] in SUITES) room[part] = data.room[part];
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
-  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest) };
+  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest), earned: cleanEarned(data.earned) };
 }
 
 export function parseBackup(text: string): Data {

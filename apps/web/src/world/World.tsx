@@ -1,5 +1,5 @@
 import {
-  BEDSIDE, BEDTIME_MS, LIGHTS, batteryGlow, bedLights, bedPlace, blendLighting, distance, goToSleep, levelAt, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
+  BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, batteryGlow, bedLights, bedPlace, blendLighting, distance, goToSleep, levelAt, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -8,6 +8,7 @@ import { toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
 import { pets, savePets } from '../pets';
+import { reward } from '../rewards';
 import { store, useData } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
@@ -20,7 +21,10 @@ const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72, CUE_HEIGHT = 56; // kept free below the room for the text and the way down to Customize
-const MUSIC_HEIGHT = 36; // of the strip that says what plays, as in nowPlaying.css
+const MUSIC_HEIGHT = 36; // of the strip that says what plays on a phone, as in nowPlaying.css
+const GIFT_OPEN_MS = 1300, GIFT_NEAR = 24; // how long the open gift stays, and how near the hero is for the keys to open it
+const inGift = ({ x, y }: { x: number; y: number }) => Math.abs(x - GIFT.x) < 12 && y > GIFT.y - 20 && y < GIFT.y + 5; // easy to hit with a finger
+type Near = Use | 'gift';
 const OUT_OF_VIEW = 12; // CSS pixels from the edge of the screen, where a name can't point at its object any more
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
@@ -66,14 +70,13 @@ function tipFor(use: Use, scene: Scene): Tip {
   };
 }
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void, onTip: (tip: Tip | null) => void, onAllNames: (tips: Tip[] | null) => void, onBed: (inBed: boolean) => void) {
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Near | null) => void, onTip: (tip: Tip | null) => void, onAllNames: (tips: Tip[] | null) => void, onBed: (inBed: boolean) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
   const phone = matchMedia('(max-width: 560px)'); // as in phone.css
-  const strip = matchMedia('(max-width: 1099px)'); // as in nowPlaying.css
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; left: number; direct?: Use } | null = null;
+  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; left: number; direct?: Near } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
   let named: Use | null = null; // what the name that shows is for
@@ -103,10 +106,34 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     return { books, todos };
   }
 
+  let giftOpened: number | null = null; // when, until it is gone
+  let day = '', giftData: Data | null = null, gift = false; // looked up again only when the day or the data changes
+  function hasGiftNow() {
+    const now = today();
+    if (day !== now || giftData !== store.get()) {
+      day = now;
+      giftData = store.get();
+      gift = hasGift(giftData, now);
+    }
+    return gift;
+  }
+  function takeGift() {
+    if (!hasGiftNow() || isBusy() || isLeaving()) return;
+    giftOpened = performance.now();
+    const b = canvas.getBoundingClientRect(), px = b.width / canvas.width * scale;
+    reward(d => openGift(d), { x: b.left + (GIFT.x + EDGE - (left ?? 0)) * px, y: b.top + (GIFT.y + EDGE - GIFT.h / 2) * px });
+  }
+  const nearNow = (): Near | null => walker.facing()
+    ?? (hasGiftNow() && !walker.moving && Math.hypot(walker.at.x - GIFT.x, walker.at.y - GIFT.y) < GIFT_NEAR ? 'gift' : null);
+
   // Uses the object in front of the hero.
-  function open(use: Use) {
+  function open(use: Near) {
     if (isLeaving()) return;
     letGo();
+    if (use === 'gift') {
+      takeGift();
+      return;
+    }
     if (use === 'music' || isLight(use)) {
       act(use);
       return;
@@ -123,7 +150,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   function fit() {
     const page = box.parentElement!; // it scrolls down to Customize
     const dpr = window.devicePixelRatio || 1;
-    const spare = strip.matches && !isPlaying() ? MUSIC_HEIGHT : 0; // so that the room stays as large when the music starts
+    const spare = phone.matches && !isPlaying() ? MUSIC_HEIGHT : 0; // so that the room stays as large when the music starts
     const across = Math.round(box.clientWidth * dpr);
     const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - CUE_HEIGHT - spare) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
@@ -168,7 +195,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }
 
   const thingUnder = (x: number, y: number, from?: number) => thingAt(toWorld(x, y, from));
-  function directUnder(x: number, y: number, from?: number) {
+  function directUnder(x: number, y: number, from?: number): Near | undefined {
+    if (hasGiftNow() && inGift(toWorld(x, y, from))) return 'gift';
     const use = thingUnder(x, y, from)?.opens;
     return use && isDirect(use) ? use : undefined;
   }
@@ -203,7 +231,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const arrived = walker.update(now);
     if (arrived) open(arrived);
     stepBed(passed);
-    onNear(walker.facing());
+    onNear(nearNow());
 
     const hero = walker.view();
     if (hero.moving) onWalk();
@@ -231,13 +259,16 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     };
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);
-    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, rest: { bedtime, level: levelAt(store.get().rest, date.getTime()) }, lights, now, calm };
+    if (giftOpened !== null && now - giftOpened > GIFT_OPEN_MS) giftOpened = null;
+    const shownGift = giftOpened !== null ? { opened: Math.max(0, now - giftOpened) } : hasGiftNow() ? { opened: null } : undefined;
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, rest: { bedtime, level: levelAt(store.get().rest, date.getTime()) }, lights, now, calm, gift: shownGift };
     paintWorld(painter, scene);
     const lightOf = (on: typeof lights) => lightingAt(sky, place, now, calm, player.power, on, scene.room.clock, scene.room);
     const light = blendLighting(lightOf(dimming.from), dimming.amount ? lightOf(dimming.to) : lightOf(dimming.from), dimming.amount);
     const glow = batteryGlow(scene.rest, calm ? 0 : now);
     light.pools.push({ ...glow, alpha: glow.alpha * 1.6 });
     light.glows.push({ ...glow, alpha: glow.alpha * (1 - 0.6 * lights.ceiling) });
+    if (shownGift) light.glows.push({ x: GIFT.x, y: GIFT.y - 7, radius: 22, color: '255,205,110', alpha: 0.3 - 0.18 * lights.ceiling }); // also seen in the dark
     drawLight(g, light);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
@@ -289,7 +320,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (pointer?.id !== e.pointerId) return;
     // The view may have moved since, so it is about what was there when the finger came down.
     if (pointer.direct) {
-      if (directUnder(e.clientX, e.clientY, pointer.left) === pointer.direct) act(pointer.direct);
+      if (directUnder(e.clientX, e.clientY, pointer.left) === pointer.direct) {
+        if (pointer.direct === 'gift') takeGift();
+        else act(pointer.direct);
+      }
     } else if (pointer.steering) {
       walker.letGo();
     } else {
@@ -307,7 +341,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('keydown', e => {
     if (canvas.getBoundingClientRect().bottom < box.parentElement!.getBoundingClientRect().top + 40) return; // scrolled away: the keys scroll
     if (isBusy() || isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    const near = walker.facing();
+    const near = nearNow();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button, input')) {
       e.preventDefault();
       open(near);
@@ -354,7 +388,7 @@ export function World() {
   const lights = useLights();
   const { asleep } = useData().rest;
   const [inBed, setInBed] = useState(asleep);
-  const [near, setNear] = useState<Use | null>(null);
+  const [near, setNear] = useState<Near | null>(null);
   const [tips, setTips] = useState<Tip[]>([]); // every name so far, so that each fades on its own
   const [named, setNamed] = useState<Use | null>(null);
   const [allNamed, setAllNamed] = useState(false);
@@ -378,7 +412,7 @@ export function World() {
       <div className="first-screen">
         <div className="room">
           <canvas ref={canvas} role="img"
-            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a bed to sleep in, a battery on the wall that fills while you sleep, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
+            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a bed to sleep in, a battery on the wall that fills while you sleep, a gift on the floor once a day, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
           {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={allNamed || tip.use === named} />)}
           <button type="button" className="help" aria-label="Show all names" title="Hold to see what everything is"
             onPointerDown={e => {
@@ -402,7 +436,8 @@ export function World() {
         {asleep || inBed ? <Asleep onBlack={black => world.current?.rest(black)} /> : <p>
           {near ? (
             <button type="button" onClick={() => world.current?.open(near)}>
-              {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
+              {near === 'gift' ? `Open your daily gift: ${DAILY_GIFT.coins} coins and ${DAILY_GIFT.xp} XP`
+                : near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
                 : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
                 : near === 'sleep' ? 'Go to sleep'
                 : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>

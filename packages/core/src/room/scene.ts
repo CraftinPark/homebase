@@ -9,6 +9,7 @@ import type { Look } from './look';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintBattery, type RoomRest } from './battery';
 import { BEDSIDE, isOnBed, paintGettingIn, paintInBed } from './bedtime';
+import { GIFT, paintGift } from './gift';
 import { paintHero } from './hero';
 import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
@@ -32,11 +33,13 @@ export interface Scene {
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
+  gift?: { opened: number | null }; // while there is one: for how many milliseconds it has been open
 }
 
 export const OUTSIDE = '#100f0e';
 const STILL: Levels = [0.8, 0.6, 0.4]; // instead of moving bars
 const MAT_Y = 96;
+const HOP_FREE = 1000; // a moment when the gift stands still
 const WALL_TOP = '#34302c';
 
 function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
@@ -46,7 +49,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, rest, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, rest, lights, now, calm, gift }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
@@ -55,6 +58,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
   // Also on the floor, so before all furniture.
   const standing = isOnBed(rest.bedtime) ? [] : [{ x: rest.bedtime ? BEDSIDE.x : hero.x, y: rest.bedtime ? BEDSIDE.y : hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
+  if (gift) standing.push({ x: GIFT.x, y: GIFT.y, wide: 12, high: 9 });
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now, room.wall);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
@@ -67,6 +71,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
       books, todos, lights, room, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
+  if (gift) items.push({ base: GIFT.y, paint: () => paintGift(rect, calm ? HOP_FREE : now, gift.opened) });
   if (rest.bedtime) {
     const bedtime = { t: rest.bedtime, look, costume: room.costume, suite: room.bed, now, calm };
     items.push({ base: thingNamed('bed').front + 0.2, paint: () => paintInBed(p, bedtime) }); // under a cat on the bed

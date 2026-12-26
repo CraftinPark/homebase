@@ -1,8 +1,6 @@
-/* A strip under the menu, or at the top of a phone; on a wide screen it is in the menu's free corner. */
-.now-playing {
-  flex: none; display: flex; align-items: center; justify-content: center; height: 36px; padding: 0 6px;
-  background: var(--surface); border-bottom: 2px solid var(--line); color: #ff9ebe;
-}
+/* Where it goes is in status.css, but for a wide screen. */
+.now-playing { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; height: 34px; padding: 0 6px; color: #ff9ebe; }
+@media (max-width: 560px) { .now-playing { height: 36px; border-bottom: 2px solid var(--line); } }
 .now-playing > button { flex: none; display: flex; align-items: center; min-height: 0; height: 100%; padding: 0 11px; border: 0; background: none; color: inherit; }
 .now-playing > button:hover { color: #ffd0e0; }
 .now-playing > .title { flex: 0 1 auto; min-width: 0; gap: 9px; color: var(--text); }
@@ -11,8 +9,8 @@
 .now-playing svg { flex: none; fill: currentColor; }
 .album-cover { flex: none; display: block; }
 
-@media (min-width: 1100px) {
-  .now-playing { position: absolute; z-index: 3; top: env(safe-area-inset-top); right: 8px; height: 54px; max-width: calc(50vw - 285px); background: none; border: 0; }
+@media (min-width: 1280px) {
+  .now-playing { position: absolute; z-index: 3; top: env(safe-area-inset-top); right: 8px; height: 54px; max-width: calc(50vw - 285px); }
 }
 
 .albums { width: min(340px, calc(100vw - 24px)); }

@@ -1,8 +1,9 @@
 import {
-  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, dressed, hidesLook, inUse, itemsOf, paintHero, partArt, partLabel, setLook,
+  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, coinsOf, dressed, hidesLook, inUse, itemsOf, paintHero, partArt, partLabel, setLook,
   levelAt, lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type GroupId, type ShopItem, type ShopPart, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
+import { CoinIcon } from '../CoinIcon';
 import { Pixels } from '../Pixels';
 import { pets } from '../pets';
 import { store, useData } from '../store';
@@ -15,12 +16,7 @@ const TEN_TEN = new Date(2026, 5, 1, 10, 10); // and clocks at ten past ten
 function Coins({ amount }: { amount: number }) {
   return (
     <span className="coins">
-      <svg width="16" height="16" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true">
-        <path fill="#a8691c" d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" />
-        <path fill="#f2c14e" d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" />
-        <path fill="#ffe9a8" d="M2 1h3v1h-3zM1 2h1v3h-1z" />
-        <path fill="#c98a2b" d="M4 2h1v4h-1z" />
-      </svg>
+      <CoinIcon />
       {amount.toLocaleString('en')}<span className="sr-only"> coins</span>
     </span>
   );
@@ -195,7 +191,7 @@ function Themes({ tried, onTry, onOpen }: { tried: ThemeId | null; onTry: (theme
 // Below the room: coins, and what they buy for it. A click tries something on, or uses it if it is already yours.
 export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
   const data = useData();
-  const { coins, room } = data;
+  const { room } = data, coins = coinsOf(data);
   const [group, setGroup] = useState<GroupId>('you');
   const [parts, setParts] = useState<Partial<Record<GroupId, ShopPart>>>({}); // the one last open in each tab
   const partIn = (id: GroupId) => parts[id] ?? SHOP_GROUPS.find(g => g.id === id)!.parts[0];

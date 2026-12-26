@@ -10,6 +10,7 @@ import './world/customize.css';
 import './world/sides.css';
 import './world/asleep.css';
 import './nowPlaying.css';
+import './status.css';
 import './phone.css';
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

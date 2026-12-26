@@ -1,0 +1,50 @@
+/* The level, the coins and the music: a strip under the menu, two at the top of a phone, and on a wide screen in the
+   free corners of the menu. */
+.hud { flex: none; display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 2px solid var(--line); }
+.status { flex: none; display: flex; align-items: center; gap: 14px; height: 34px; padding: 0 14px 0 6px; }
+.status .level { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-height: 0; height: 100%; padding: 0 8px; border: 0; background: none; color: var(--text); white-space: nowrap; }
+.status .own-title { color: var(--muted); }
+.status .level:hover .own-title { color: var(--text); }
+.status .xp { flex: 1 1 110px; display: block; min-width: 40px; }
+.status .level { min-width: 0; }
+.xp-bar { display: block; width: 100%; min-width: 40px; height: 10px; background: #100f0e; border: 2px solid var(--line); }
+.xp-bar i { display: block; height: 100%; background: #6db8f2; box-shadow: inset 0 2px #a9dbff; transition: width .25s steps(4); }
+.status .xp .xp-bar { min-width: 0; width: 100%; }
+.status .count { flex: none; display: flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd36b; }
+@media (min-width: 561px) { .status .xp { width: 110px; } }
+@media (max-width: 560px) {
+  .hud { flex-direction: column; align-items: stretch; border: 0; }
+  .status { justify-content: space-between; border-bottom: 2px solid var(--line); height: 36px; }
+  .status .level { flex: 1 1 auto; }
+}
+@media (min-width: 1280px) {
+  .hud { display: contents; }
+  .status { position: absolute; z-index: 3; top: env(safe-area-inset-top); left: 160px; height: 52px; width: calc(50vw - 420px); max-width: 330px; padding: 0; }
+  .status .level { flex: 1 1 auto; }
+  .status .xp { width: auto; flex: 1 1 60px; }
+}
+@media (min-width: 1280px) and (max-width: 1499px) { .status .own-title { display: none; } }
+
+.titles { width: min(360px, calc(100vw - 24px)); }
+.titles .window { max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.titles header p { margin: 4px 0 0; color: #a9dbff; }
+.titles .to-next small { display: block; margin-top: 6px; color: var(--muted); }
+.titles ol { list-style: none; margin: 0; padding: 0; }
+.titles li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; }
+.titles li small, .titles .locked { color: var(--muted); }
+.titles .current { color: #a9dbff; box-shadow: inset 3px 0 #6db8f2; }
+.titles .muted { margin: 0; }
+
+/* What was earned, on its way to the counters: see rewards.ts. */
+.flights { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.flights > * { position: absolute; }
+.flights > i.coins { width: 16px; height: 16px; background: #f2c14e; box-shadow: inset 0 0 0 2px #a8691c, inset 4px 4px #ffe9a8; clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 87.5% 12.5%, 87.5% 25%, 100% 25%, 100% 75%, 87.5% 75%, 87.5% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 12.5% 87.5%, 12.5% 75%, 0 75%, 0 25%, 12.5% 25%, 12.5% 12.5%, 25% 12.5%); }
+.flights > i.xp { width: 12px; height: 12px; background: #8fd0ff; clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); }
+.flights > b { white-space: nowrap; font-size: 12px; text-shadow: 2px 0 #100f0e, -2px 0 #100f0e, 0 2px #100f0e, 0 -2px #100f0e; }
+.flights > b.coins { color: #ffd36b; }
+.flights > b.xp { color: #a9dbff; }
+.level-up { position: fixed; z-index: 14; top: calc(env(safe-area-inset-top) + 110px); left: 50%; translate: -50%; pointer-events: none; }
+.level-up p { display: grid; gap: 4px; margin: 0; padding: 14px 26px; text-align: center; background: var(--surface); border: 4px solid #6db8f2; box-shadow: 0 0 0 4px #100f0e; animation: level-up .35s steps(6); }
+.level-up b { font-size: 24px; line-height: 1.2; color: #a9dbff; }
+@keyframes level-up { from { transform: translateY(20px) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .level-up p { animation: none; } .xp-bar i { transition: none; } }

@@ -1,3 +1,4 @@
+import { coinsOf } from './rewards';
 import type { Data } from './data';
 import type { ClockId } from './room/clocks';
 import type { CostumeId } from './room/costumes';
@@ -136,6 +137,6 @@ export const placeItem = (data: Data, item: ShopItem): Data =>
 
 // Pays for an item and puts it in the room. Changes nothing if it is already yours or costs too much.
 export function buyItem(data: Data, item: ShopItem): Data {
-  if (owns(data, item) || data.coins < item.price) return data;
+  if (owns(data, item) || coinsOf(data) < item.price) return data;
   return placeItem({ ...data, coins: data.coins - item.price, owned: [...data.owned, keyOf(item)] }, item);
 }

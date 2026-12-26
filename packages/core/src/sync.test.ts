@@ -90,7 +90,7 @@ describe('sync', () => {
     expect(server.records.get('dreams:1')!.text).toBe('{"id":"1"}');
   });
   it('knows every kind of data', () => {
-    const synced = ['books', 'weights', 'goals', 'foods', 'routines', 'todos', 'weightGoal', 'unit', 'dietTarget', 'coins', 'room', 'owned', 'lights', 'look', 'rest'];
+    const synced = ['books', 'weights', 'goals', 'foods', 'routines', 'earned', 'todos', 'weightGoal', 'unit', 'dietTarget', 'coins', 'room', 'owned', 'lights', 'look', 'rest'];
     // A new field in Data? Add it to LISTS or SINGLES in sync.ts, and here.
     expect(Object.keys(emptyData()).sort()).toEqual([...synced].sort());
   });

@@ -9,6 +9,7 @@ import { RoutinesPage } from './pages/RoutinesPage';
 import { TodosPage } from './pages/TodosPage';
 import { Pixels } from './Pixels';
 import { RoomLink } from './RoomLink';
+import { Status } from './Status';
 import { World } from './world/World';
 
 const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
@@ -48,11 +49,12 @@ export function App() {
           <a key={id} className={id} href={pageHref(id)} aria-current={id === page ? 'page' : undefined}><Pixels art={PAGE_ART[id]} size={2} />{label}</a>
         ))}
       </nav>
-      <NowPlaying />
+      <div className="hud"><Status /><NowPlaying /></div>
       <div className="stage">
         <main key={shown} className={shown}><PageComponent /></main>
         <div className={page === shown ? 'curtain' : 'curtain closed'} onTransitionEnd={() => setShown(page)} />
       </div>
+      <div className="flights" aria-hidden="true" />
     </>
   );
 }

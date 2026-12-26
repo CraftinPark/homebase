@@ -20,6 +20,7 @@ const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72, SHOP_BAR_HEIGHT = 56; // kept free below the room for the text and the top of the shop
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
+const FOLLOW_MS = 350; // how far the view stays behind the hero, where the room is wider than the screen
 const KEYS: Record<string, Dir> = {
   arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
   arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right',
@@ -59,7 +60,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const drawLight = canvasLighting();
   const phone = matchMedia('(max-width: 560px)'); // as in phone.css
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; direct?: Use } | null = null;
+  let pointer: { id: number; x: number; y: number; since: number; steering: boolean; left: number; direct?: Use } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
   let named: Use | null = null; // what the name that shows is for
@@ -67,6 +68,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let lastFrame = 0;
   let player = playerAt(isPlaying());
   let scale = 1; // device pixels per art pixel
+  let left: number | null = null; // where the view starts, in art pixels from the left of the outer wall
   let frameId = 0;
 
   // What the bookshelves show, worked out again only when the data changes.
@@ -90,36 +92,48 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     openPage(use);
   }
 
-  // The whole room is always visible, and only the hero moves.
+  // The whole room is visible, but on a phone it is as high as the screen allows, and the view follows the hero sideways.
   function fit() {
     const page = box.parentElement!; // it scrolls when the shop doesn't fit
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.min(box.clientWidth, MAX_WIDTH) * dpr, height = (page.clientHeight - HINT_HEIGHT - SHOP_BAR_HEIGHT) * dpr;
+    const across = Math.round(box.clientWidth * dpr);
+    const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - SHOP_BAR_HEIGHT) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
-    scale = Math.max(1, Math.floor(Math.min(width / VIEW_W, height / VIEW_H)));
-    // On a phone it fills the width instead, with the walls at its sides just outside the screen. It is drawn a little
-    // larger and then made smaller, which its fine screen hardly shows.
-    const filled = phone.matches ? box.clientWidth * VIEW_W / WORLD_W : 0;
-    if (filled) scale = Math.max(1, Math.ceil(filled * dpr / VIEW_W));
-    if (canvas.width !== VIEW_W * scale) {
-      canvas.width = VIEW_W * scale;
+    scale = Math.max(1, phone.matches
+      ? Math.max(Math.floor(height / VIEW_H), Math.ceil(across / VIEW_W))
+      : Math.floor(Math.min(width / VIEW_W, height / VIEW_H)));
+    const seen = Math.min(VIEW_W * scale, across);
+    if (canvas.width !== seen || canvas.height !== VIEW_H * scale) {
+      canvas.width = seen;
       canvas.height = VIEW_H * scale;
     }
-    const cssWidth = `${filled || canvas.width / dpr}px`;
+    const cssWidth = `${seen / dpr}px`;
     if (canvas.style.width !== cssWidth) {
       canvas.style.width = cssWidth;
       box.style.setProperty('--room-width', cssWidth);
     }
   }
 
-  function toWorld(x: number, y: number) {
-    const b = canvas.getBoundingClientRect();
-    return { x: (x - b.left) / b.width * VIEW_W - EDGE, y: (y - b.top) / b.height * VIEW_H - EDGE };
+  // Keeps the hero in the middle, as far as the room goes.
+  function follow(x: number, passed: number) {
+    const seen = canvas.width / scale;
+    const goal = Math.max(0, Math.min(VIEW_W - seen, x + EDGE - seen / 2));
+    const next = left === null || calm ? goal : left + (goal - left) * (1 - Math.exp(-passed / FOLLOW_MS));
+    left = Math.max(0, Math.min(VIEW_W - seen, next));
+    const room = canvas.parentElement!.style, start = `${(-left * scale / canvas.width * 100).toFixed(2)}%`;
+    if (room.getPropertyValue('--room-left') !== start) room.setProperty('--room-left', start);
+    const whole = `${(VIEW_W * scale / canvas.width * 100).toFixed(2)}%`;
+    if (room.getPropertyValue('--whole-room') !== whole) room.setProperty('--whole-room', whole);
   }
 
-  const thingUnder = (x: number, y: number) => thingAt(toWorld(x, y));
-  function directUnder(x: number, y: number) {
-    const use = thingUnder(x, y)?.opens;
+  function toWorld(x: number, y: number, from = left ?? 0) {
+    const b = canvas.getBoundingClientRect();
+    return { x: from + (x - b.left) / b.width * canvas.width / scale - EDGE, y: (y - b.top) / b.height * VIEW_H - EDGE };
+  }
+
+  const thingUnder = (x: number, y: number, from?: number) => thingAt(toWorld(x, y, from));
+  function directUnder(x: number, y: number, from?: number) {
+    const use = thingUnder(x, y, from)?.opens;
     return use && isDirect(use) ? use : undefined;
   }
 
@@ -142,6 +156,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const snap = (at: number) => Math.round(at * scale) / scale;
     hero.x = snap(hero.x);
     hero.y = snap(hero.y);
+    follow(hero.x, passed);
 
     const date = new Date();
     const sky = localSky(date);
@@ -149,7 +164,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;
     g.fillRect(0, 0, canvas.width, canvas.height);
-    g.setTransform(scale, 0, 0, scale, EDGE * scale, EDGE * scale);
+    g.setTransform(scale, 0, 0, scale, EDGE * scale - Math.round(left! * scale), EDGE * scale);
     g.imageSmoothingEnabled = false;
     player = stepPlayer(player, isPlaying(), musicLevels(), passed, calm);
     const around = {
@@ -191,7 +206,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   canvas.addEventListener('pointerdown', e => {
     if (pointer || isLeaving() || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, direct: directUnder(e.clientX, e.clientY) };
+    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, left: left ?? 0, direct: directUnder(e.clientX, e.clientY) };
   }, { signal });
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; // a finger can't hover
@@ -206,12 +221,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   }, { signal });
   window.addEventListener('pointerup', e => {
     if (pointer?.id !== e.pointerId) return;
+    // The view may have moved since, so it is about what was there when the finger came down.
     if (pointer.direct) {
-      if (directUnder(e.clientX, e.clientY) === pointer.direct) act(pointer.direct);
+      if (directUnder(e.clientX, e.clientY, pointer.left) === pointer.direct) act(pointer.direct);
     } else if (pointer.steering) {
       walker.letGo();
     } else {
-      walker.tap(toWorld(e.clientX, e.clientY));
+      walker.tap(toWorld(e.clientX, e.clientY, pointer.left));
     }
     pointer = null;
   }, { signal });

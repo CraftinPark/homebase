@@ -39,7 +39,8 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .world canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
 .thing-name {
   --fill: #fff; --edge: #5f5674; color: #1d1830;
-  position: absolute; inset: 0; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .3s ease-out;
+  position: absolute; inset: 0 auto 0 var(--room-left, 0); width: var(--whole-room, 100%); /* the whole room, of which a phone shows a part */
+  pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .3s ease-out;
   animation: float 1.4s ease-in-out infinite alternate paused; /* paused, so that it fades out where it is */
 }
 .thing-name.shown { opacity: 1; transform: none; animation-play-state: running; }

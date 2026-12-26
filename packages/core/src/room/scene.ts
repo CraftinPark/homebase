@@ -33,10 +33,10 @@ export interface Scene {
   calm: boolean; // the user prefers less motion
 }
 
-export const OUTSIDE = '#120d0a';
+export const OUTSIDE = '#100f0e';
 const STILL: Levels = [0.8, 0.6, 0.4]; // instead of moving bars
 const MAT_Y = 96;
-const WALL_TOP = '#3a2b20';
+const WALL_TOP = '#34302c';
 
 function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
   rect(WALL_TOP, -6, -6, WORLD_W + 12, WORLD_H + 12);

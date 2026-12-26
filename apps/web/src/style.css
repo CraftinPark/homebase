@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
-  --bg: #17120f;
-  --surface: #251c16;
-  --line: #4d3c2f;
+  --bg: #151413;
+  --surface: #211f1d;
+  --line: #423e39;
   --text: #fff6e4;
-  --muted: #c0ab95;
+  --muted: #b5aea5;
   --accent: #ffd05e;
 }
 * { box-sizing: border-box; }
@@ -18,14 +18,14 @@ body {
 nav {
   position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-height: 58px;
   padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: var(--surface); box-shadow: inset 0 -4px #120d0a, inset 0 -6px var(--line);
+  background: var(--surface); box-shadow: inset 0 -4px #100f0e, inset 0 -6px var(--line);
 }
 /* Each page has its color, shown on the button of the page that is open. The shadows are pixel corners. */
 nav a {
   --page: transparent; position: relative; top: -2px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
   color: var(--muted); text-decoration: none; white-space: nowrap; background: var(--page); box-shadow: 0 -2px var(--page), 0 2px var(--page), -2px 0 var(--page), 2px 0 var(--page);
 }
-nav a:hover { --page: #3a2c22; color: var(--text); }
+nav a:hover { --page: #33302c; color: var(--text); }
 nav a[aria-current] { color: #fff; font-weight: 700; }
 nav a[aria-current].home { --page: #56733f; }
 nav a[aria-current].books { --page: #7d4a2a; }
@@ -41,7 +41,7 @@ nav .room-link:not([aria-current]):hover { --page: #6b4329; }
 @media (max-width: 799px) { nav { gap: 4px; padding-left: 8px; padding-right: 8px; } nav a { gap: 6px; padding: 0 7px; } }
 @media (max-width: 640px) { nav .room-link .long { display: none; } nav .room-link span { text-transform: capitalize; } }
 @media (prefers-reduced-motion: reduce) { nav .pixels { transition: none; } }
-main.home { background: radial-gradient(ellipse 900px 520px at 50% 0, #3d2c20, transparent); }
+main.home { background: radial-gradient(ellipse 900px 520px at 50% 0, #302c28, transparent); }
 main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) var(--bg); }
 .stage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .curtain { position: absolute; inset: 0; z-index: 10; background: #000; opacity: 0; pointer-events: none; transition: opacity .32s ease-out; }

@@ -2,9 +2,9 @@
 .room-side { display: none; }
 @media (min-width: 1240px) {
   .room-side {
-    --muted: #c0ab95; --line: #4d3c2f;
+    --muted: #b5aea5; --line: #423e39;
     position: absolute; top: 0; max-height: 100%; width: min(280px, calc((100vw - var(--room-width)) / 2 - 44px)); display: flex; flex-direction: column; gap: 12px;
-    padding: 14px; font: 12px/1.5 Galmuri, ui-monospace, monospace; color: #fff6e4; background: #251c16; box-shadow: 0 0 0 4px #3a2b20;
+    padding: 14px; font: 12px/1.5 Galmuri, ui-monospace, monospace; color: #fff6e4; background: #211f1d; box-shadow: 0 0 0 4px #34302c;
   }
 }
 .side-today { right: calc(100% + 24px); }
@@ -16,7 +16,7 @@
 .room-side p a { color: #ffd36b; }
 .room-side ol, .room-side ul { list-style: none; margin: 0; padding: 0; }
 .room-side > ol, .room-side > ul { position: relative; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-.room-side select { flex: none; min-height: 32px; padding: 4px 8px; background: #17120f; }
+.room-side select { flex: none; min-height: 32px; padding: 4px 8px; background: #151413; }
 
 .side-today > ol > li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 6px 8px 6px 4px; line-height: 18px; overflow-wrap: anywhere; }
 .side-today time { text-align: right; white-space: nowrap; color: var(--muted); }
@@ -32,8 +32,8 @@
 .side-todo small span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-todo label { flex-direction: row; align-items: flex-start; gap: 10px; padding: 3px 0; font-size: 12px; line-height: 20px; color: inherit; cursor: pointer; }
 .side-todo label span { min-width: 0; overflow-wrap: anywhere; }
-.side-todo input[type=checkbox] { flex: none; appearance: none; width: 20px; height: 20px; min-height: 0; padding: 0; cursor: pointer; background: #17120f; border: 2px solid #94795f; }
+.side-todo input[type=checkbox] { flex: none; appearance: none; width: 20px; height: 20px; min-height: 0; padding: 0; cursor: pointer; background: #151413; border: 2px solid #8a8278; }
 .side-todo input[type=checkbox]:hover { border-color: #ffd36b; }
 .side-add { flex: none; flex-wrap: nowrap; gap: 0; }
-.side-add input, .side-add button { min-height: 34px; padding: 4px 8px; background: #17120f; }
+.side-add input, .side-add button { min-height: 34px; padding: 4px 8px; background: #151413; }
 .side-add button { border-left: 0; }

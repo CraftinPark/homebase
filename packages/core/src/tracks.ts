@@ -1,6 +1,6 @@
 import { BAR_BEATS, BEAT_SECONDS, composeBar, type Note } from './music';
 
-// Wind, waves or rain, barely there under a track: noise around a pitch, which swells and fades.
+// Wind, waves or rain, barely there under a track: noise around a pitch, which swells and fades. With a depth of 1 it fades out completely.
 export interface Air { hz: number; level: number; depth: number; seconds: number }
 
 export interface Track {
@@ -25,21 +25,25 @@ interface Piece {
   breath?: boolean; // each chord swells twice, like someone asleep
 }
 
-// Chords that melt into each other, without a beat or a tune. The beats are seconds.
+const REST = 5; // seconds of near silence after each chord, so that the ears rest; the echo fades in them
+
+// Single soft chords with silence between them, without a beat or a tune. The beats are seconds.
 export function composeAmbient({ chords, seconds, glints = 0, breath }: Piece, bar: number, random: () => number = Math.random): Note[] {
   const [low, ...chord] = chords[bar % chords.length];
-  const notes: Note[] = [{ instrument: 'drone', beat: 0, beats: seconds * 1.35, midi: low, volume: 0.6 }];
-  const swells = breath ? 2 : 1, long = seconds / swells;
-  const resting = random() < 0.6 ? Math.floor(random() * chord.length) : -1; // often one note stays out, so that no two rounds are alike
+  const notes: Note[] = [];
+  const swells = breath ? 2 : 1, long = seconds / swells, sound = long - REST;
+  // A note from `late` seconds into the chord, which is over before the rest.
+  const add = (instrument: Note['instrument'], swell: number, late: number, midi: number, volume: number) =>
+    notes.push({ instrument, beat: swell * long + late, beats: sound - late, midi, volume });
+  // One or two notes stay out, so that it is light and no two rounds are alike.
+  const resting = Math.floor(random() * chord.length), alsoResting = random() < 0.4 ? Math.floor(random() * chord.length) : -1;
   for (let swell = 0; swell < swells; swell++) chord.forEach((midi, i) => {
-    if (i === resting) return;
-    // They come in one after the other, in any order.
-    const late = breath ? random() * 0.5 : random() * long * 0.3;
-    notes.push({ instrument: 'pad', beat: swell * long + late, beats: long * (1.25 + random() * 0.25), midi, volume: 0.4 + random() * 0.2 });
+    if (i !== resting && i !== alsoResting) add('pad', swell, random() * sound * 0.2, midi, 0.4 + random() * 0.15);
   });
+  if (random() < 0.4) add('drone', 0, 0, low, 0.35); // only now and then, or it hums all the time
   if (random() < glints) {
     const midi = chord[Math.floor(random() * chord.length)];
-    notes.push({ instrument: 'glint', beat: seconds * (0.3 + random() * 0.5), beats: 6, midi: midi < 66 ? midi + 24 : midi + 12, volume: 0.2 + random() * 0.15 });
+    add('glint', 0, sound * (0.25 + random() * 0.2), midi < 66 ? midi + 24 : midi + 12, 0.15 + random() * 0.1);
   }
   return notes;
 }
@@ -59,19 +63,19 @@ export const ALBUMS: Album[] = [
     tracks: [
       ambient('snow', 'Snow on the Roof', {
         chords: [[38, 57, 62, 64, 69], [43, 55, 62, 66, 69], [35, 54, 62, 66, 69], [43, 57, 59, 62, 66]], seconds: 16, bars: 16, glints: 0.5,
-      }, { hz: 420, level: 0.035, depth: 0.7, seconds: 13 }),
+      }, { hz: 420, level: 0.035, depth: 1, seconds: 13 }),
       ambient('tide', 'Low Tide', {
         chords: [[41, 53, 60, 64, 67], [36, 55, 60, 62, 67], [38, 53, 57, 64, 65], [34, 53, 58, 62, 65]], seconds: 18, bars: 16, glints: 0.2,
-      }, { hz: 700, level: 0.056, depth: 0.9, seconds: 9 }),
+      }, { hz: 700, level: 0.056, depth: 1, seconds: 9 }),
       ambient('rain', 'Rain on the Window', {
         chords: [[33, 57, 60, 64, 71], [41, 57, 60, 64, 67], [36, 55, 59, 64, 67], [40, 55, 59, 62, 66]], seconds: 15, bars: 16, glints: 0.35,
-      }, { hz: 2600, level: 0.045, depth: 0.25, seconds: 21 }),
+      }, { hz: 2600, level: 0.045, depth: 1, seconds: 21 }),
       ambient('lamp', 'Lamplight', {
         chords: [[39, 55, 58, 62, 65], [44, 55, 60, 63, 67], [36, 55, 58, 63, 65], [44, 56, 58, 63, 67]], seconds: 17, bars: 16, glints: 0.4,
       }),
       ambient('asleep', 'The Cat Is Asleep', {
-        chords: [[40, 56, 59, 63, 66], [45, 56, 59, 61, 64], [37, 56, 59, 64, 66], [45, 57, 59, 64, 66]], seconds: 14, bars: 18, breath: true,
-      }, { hz: 260, level: 0.032, depth: 0.8, seconds: 7 }),
+        chords: [[40, 56, 59, 63, 66], [45, 56, 59, 61, 64], [37, 56, 59, 64, 66], [45, 57, 59, 64, 66]], seconds: 24, bars: 11, breath: true,
+      }, { hz: 260, level: 0.032, depth: 1, seconds: 7 }),
     ],
   },
 ];

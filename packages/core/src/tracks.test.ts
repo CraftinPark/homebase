@@ -25,12 +25,13 @@ describe('tracks', () => {
       expect(n.volume > 0 && n.volume <= 1 && n.midi > 24 && n.midi < 96 || ['kick', 'snare', 'hat'].includes(n.instrument)).toBe(true);
     }
   });
-  it('has no beat and no tune on the ambient album, and no silence between chords', () => {
+  it('has no beat and no tune on the ambient album, and silence after every chord', () => {
     for (const t of quiet.tracks) for (let bar = 0; bar < t.bars!; bar++) {
       const notes = t.compose(bar);
       expect(notes.every(n => ['pad', 'drone', 'glint'].includes(n.instrument))).toBe(true);
       expect(notes.filter(n => n.instrument === 'glint').length).toBeLessThanOrEqual(1);
-      expect(Math.max(...notes.map(n => n.beat + n.beats))).toBeGreaterThan(t.barBeats * 1.2);
+      expect(notes.length).toBeGreaterThan(0);
+      expect(Math.max(...notes.map(n => n.beat + n.beats))).toBeLessThanOrEqual(t.barBeats - 5 + 1e-9);
     }
   });
 });

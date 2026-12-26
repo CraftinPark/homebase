@@ -133,8 +133,9 @@ function start(track: Track) {
   function pad(frequency: number, at: number, length: number, volume: number) {
     const gain = c.createGain(), dull = c.createBiquadFilter(), side = c.createStereoPanner();
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(volume, at + length * 0.4);
-    gain.gain.linearRampToValueAtTime(volume * 0.8, at + length * 0.6);
+    gain.gain.linearRampToValueAtTime(volume * 0.2, at + length * 0.2); // gently, because it comes out of silence
+    gain.gain.linearRampToValueAtTime(volume, at + length * 0.45);
+    gain.gain.linearRampToValueAtTime(volume * 0.25, at + length * 0.75);
     gain.gain.linearRampToValueAtTime(0, at + length);
     dull.type = 'lowpass';
     dull.frequency.setValueAtTime(frequency * 1.5, at);

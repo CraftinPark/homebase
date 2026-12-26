@@ -1,4 +1,4 @@
-import { newId, today, type Data, type Todo, type TodoStep } from './data';
+import { newId, type Data, type Todo, type TodoStep } from './data';
 
 // Each line is one entry, so that a list can be pasted. Bullets and empty lines are left out.
 export const linesOf = (text: string): string[] =>
@@ -29,7 +29,7 @@ export const changeTodo = (data: Data, id: string, change: Partial<Omit<Todo, 'i
 export const deleteTodo = (data: Data, id: string): Data => ({ ...data, todos: data.todos.filter(t => t.id !== id) });
 
 // Its steps stay as they are, because a to-do can be good enough without all of them.
-export const finishTodo = (data: Data, id: string, date = today()): Data => changeTodo(data, id, { finished: date });
+export const finishTodo = (data: Data, id: string, when = new Date().toISOString()): Data => changeTodo(data, id, { finished: when });
 export const reopenTodo = (data: Data, id: string): Data => changeTodo(data, id, { finished: '' });
 
 const changeSteps = (data: Data, id: string, change: (steps: TodoStep[]) => TodoStep[]): Data =>

@@ -52,6 +52,13 @@ describe('to-dos', () => {
       }
     }
   });
+  it('puts the one finished last on top of the pile, also on the same day', () => {
+    let d = addTodos(emptyData(), 'a\nb\nc');
+    d = finishTodo(d, d.todos[2].id, '2026-12-26'); // as saved by older versions
+    d = finishTodo(d, d.todos[1].id, '2026-12-26T10:00:00.000Z');
+    d = finishTodo(d, d.todos[0].id, '2026-12-26T10:00:01.000Z');
+    expect(sortTodos(d.todos).finished.map(t => t.title)).toEqual(['a', 'b', 'c']);
+  });
   it('gives each its own color, that stays when others are finished', () => {
     const { todos } = addTodos(emptyData(), 'a\nb\nc\nd');
     expect(new Set(todos.map(noteColor))).toEqual(new Set(NOTE_COLORS));

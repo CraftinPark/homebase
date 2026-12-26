@@ -64,6 +64,15 @@ main.todos input::placeholder { color: inherit; opacity: .65; }
 .pile-note b { color: #22664a; }
 .pile-note > span { text-decoration: line-through; opacity: .7; }
 .pile:hover .pile-note:last-child, .pile[aria-expanded=true] .pile-note:last-child { translate: 0 -4px; }
+/* Finishing something: see celebrate.ts. */
+.celebration { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.celebration > i { position: absolute; margin: -4px; opacity: 0; } /* until it flies */
+.todo-note.flying { position: absolute; overflow: hidden; transform-origin: 0 0; }
+.todo-note.flying::before { display: none; } /* the pin is out */
+.stamp {
+  position: absolute; left: 50%; top: min(50%, 80px); translate: -50% -50%; rotate: -10deg; padding: 4px 12px; font-size: 36px; line-height: 1.1;
+  color: #22875c; background: rgba(255, 253, 244, .8); border: 4px solid;
+}
 .edit-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
 @media (max-width: 560px) {

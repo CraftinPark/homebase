@@ -4,6 +4,7 @@ import {
 } from '@homebase/core';
 import { useState, type CSSProperties } from 'react';
 import { store, useData } from '../store';
+import { celebrateStep, celebrateTodo } from './celebrate';
 import { Dialog } from './Dialog';
 
 // Adds with Enter, and stays ready for the next one. A pasted list becomes one entry for each line.
@@ -30,11 +31,12 @@ function AddLine({ label, className, add }: { label: string; className?: string;
 
 function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
   const done = stepsDone(todo), total = todo.steps.length;
+  const finish = (from: HTMLElement) => celebrateTodo(from.closest('li')!, () => store.update(d => finishTodo(d, todo.id)));
   return (
     <li className={`todo-note ${noteColor(todo)}${todo.finished ? ' finished' : ''}`}>
       <header>
         <input type="checkbox" checked={!!todo.finished} aria-label={`${todo.title} is done`}
-          onChange={() => store.update(d => (todo.finished ? reopenTodo(d, todo.id) : finishTodo(d, todo.id)))} />
+          onChange={e => (todo.finished ? store.update(d => reopenTodo(d, todo.id)) : finish(e.currentTarget))} />
         <h3>{todo.title}</h3>
         {total > 0 && <small>{done}/{total}</small>}
         <button type="button" className="edit" aria-label={`Edit ${todo.title}`} onClick={onEdit}>Edit</button>
@@ -47,7 +49,10 @@ function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
               {todo.steps.map(s => (
                 <li key={s.id}>
                   <label className={s.done ? 'done' : ''}>
-                    <input type="checkbox" checked={s.done} onChange={() => store.update(d => changeStep(d, todo.id, s.id, { done: !s.done }))} />
+                    <input type="checkbox" checked={s.done} onChange={e => {
+                      if (!s.done) celebrateStep(e.currentTarget);
+                      store.update(d => changeStep(d, todo.id, s.id, { done: !s.done }));
+                    }} />
                     <span>{s.title}</span>
                   </label>
                 </li>
@@ -56,7 +61,7 @@ function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
           )}
           <AddLine label="Add a step" className="add-step" add={(d, text) => addSteps(d, todo.id, text)} />
           {total > 0 && done === total && (
-            <button type="button" className="finish" onClick={() => store.update(d => finishTodo(d, todo.id))}>All steps done! Finish it</button>
+            <button type="button" className="finish" onClick={e => finish(e.currentTarget)}>All steps done! Finish it</button>
           )}
         </>
       )}
@@ -126,6 +131,7 @@ export function TodosPage() {
             {spread && notes(finished)}
           </section>
         )}
+        <div className="celebration" aria-hidden />
       </div>
       {edited && <TodoDialog todo={edited} onClose={() => setEditId(null)} />}
     </div>

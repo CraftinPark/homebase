@@ -36,7 +36,7 @@ export interface Todo {
   title: string;
   notes: string;
   steps: TodoStep[];
-  finished: string; // YYYY-MM-DD, or empty
+  finished: string; // when, as an ISO date with or without the time, or empty
 }
 
 // Whether each light was left on or off. The others follow the time of day.

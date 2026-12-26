@@ -57,6 +57,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
+  const phone = matchMedia('(max-width: 560px)'); // as in phone.css
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pointer: { id: number; x: number; y: number; since: number; steering: boolean; direct?: Use } | null = null;
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
@@ -96,11 +97,15 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const width = Math.min(box.clientWidth, MAX_WIDTH) * dpr, height = (page.clientHeight - HINT_HEIGHT - SHOP_BAR_HEIGHT) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
     scale = Math.max(1, Math.floor(Math.min(width / VIEW_W, height / VIEW_H)));
+    // On a phone it fills the width instead, with the walls at its sides just outside the screen. It is drawn a little
+    // larger and then made smaller, which its fine screen hardly shows.
+    const filled = phone.matches ? box.clientWidth * VIEW_W / WORLD_W : 0;
+    if (filled) scale = Math.max(1, Math.ceil(filled * dpr / VIEW_W));
     if (canvas.width !== VIEW_W * scale) {
       canvas.width = VIEW_W * scale;
       canvas.height = VIEW_H * scale;
     }
-    const cssWidth = `${canvas.width / dpr}px`;
+    const cssWidth = `${filled || canvas.width / dpr}px`;
     if (canvas.style.width !== cssWidth) {
       canvas.style.width = cssWidth;
       box.style.setProperty('--room-width', cssWidth);

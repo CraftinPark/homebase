@@ -7,7 +7,7 @@ const COLORS = {
 };
 const art = (...rows: string[]): Art => ({ rows, colors: COLORS });
 export const KIND_ART: Record<ShopItem['kind'], Art> = {
-  wall: art('.oooooooooo.', 'oppppppppPo.', 'opwppppppPoo', 'oppppppppPoo', '.ooooooooo.o', '.....ooooooo', '.....o......', '....ooo.....', '....oyo.....', '....oyo.....', '....oYo.....', '....ooo.....'),
+  wall: art('.oooooooooo.', 'obbbbbbbbBo.', 'obwbbbbbbBoo', 'obbbbbbbbBoo', '.ooooooooo.o', '.....ooooooo', '.....o......', '....ooo.....', '....oyo.....', '....oyo.....', '....oYo.....', '....ooo.....'),
   floor: art('oooooooooooo', 'ottttotttTto', 'ottttottttto', 'oTTTTotTTTTo', 'oooooooooooo', 'ottotttttoto', 'ottotttttoto', 'oTToTTTTToTo', 'oooooooooooo', 'otttttottTto', 'oTTTTToTTTTo', 'oooooooooooo'),
   mat: art('............', '............', 'w.oooooooo.w', '.orrrrrrrro.', 'woryyyyyyrow', '.oryrrrryro.', 'woryrwwryrow', '.oryrrrryro.', 'woryyyyyyrow', '.oRRRRRRRRo.', 'w.oooooooo.w', '............'),
   outside: art('oooooooooooo', 'otttttttttto', 'otbbbttbyyto', 'otbwbttbyyto', 'otwwwttbbbto', 'otttttttttto', 'otbbbttbbbto', 'otbbgttgbbto', 'otgggttgggto', 'otGGGttGGGto', 'otttttttttto', 'oooooooooooo'),

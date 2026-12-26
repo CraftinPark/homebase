@@ -28,8 +28,8 @@ The record player plays lofi music, which the app composes itself. Click it, or 
 It goes on after a reload; if the browser blocks sound at first, it starts with your first click or key press.
 
 Click a lamp or the switch on the wall to turn a light on or off, from anywhere in the room. The room light makes the room bright at any
-hour; without it, the room is darker and the other lights glow. Until you choose, the room light is on by day and the
-lamps in the evening.
+hour; without it, the room is darker and the other lights glow. A light stays as you left it, also after a reload
+and on your other devices. Those you never touched follow the time of day: the room light is on by day, the lamps in the evening.
 
 The light, the window and the clock follow the time of day, and life goes on outside. Walk in any direction with the arrow keys or WASD, two at once for diagonals, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Point at an object to see what it

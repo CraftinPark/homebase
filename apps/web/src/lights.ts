@@ -1,21 +1,10 @@
-import { lightsAt, type LightName } from '@homebase/core';
-import { useSyncExternalStore } from 'react';
+import { lightsAt, setLight, type LightName } from '@homebase/core';
+import { store, useData } from './store';
 import { localSky } from './weather';
 
-// What was chosen since the app was opened. The other lights follow the time of day.
-let chosen: Partial<Record<LightName, boolean>> = {};
-const listeners = new Set<() => void>();
-
-export const chosenLights = () => chosen;
-
+// Turns it on if it is off, and the other way round. It stays that way.
 export function toggleLight(name: LightName) {
-  chosen = { ...chosen, [name]: lightsAt(localSky(), chosen)[name] === 0 };
-  listeners.forEach(listener => listener());
+  store.update(data => setLight(data, name, lightsAt(localSky(), data.lights)[name] === 0));
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-
-export const useLights = () => lightsAt(localSky(), useSyncExternalStore(subscribe, chosenLights));
+export const useLights = () => lightsAt(localSky(), useData().lights);

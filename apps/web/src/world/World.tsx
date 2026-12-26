@@ -4,7 +4,7 @@ import {
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { chosenLights, toggleLight, useLights } from '../lights';
+import { toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
 import { pets, savePets } from '../pets';
@@ -161,7 +161,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
     const date = new Date();
     const sky = localSky(date);
-    const lights = lightsAt(sky, chosenLights());
+    const lights = lightsAt(sky, store.get().lights);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;
     g.fillRect(0, 0, canvas.width, canvas.height);

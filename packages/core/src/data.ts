@@ -1,4 +1,5 @@
 import { BOOK_ICONS, type BookIconId } from './bookIcons';
+import { LIGHTS, type LightName } from './pages';
 import { CLOCKS } from './room/clocks';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { MAT_PAINT } from './room/mats';
@@ -38,6 +39,9 @@ export interface Todo {
   finished: string; // YYYY-MM-DD, or empty
 }
 
+// Whether each light was left on or off. The others follow the time of day.
+export type ChosenLights = Partial<Record<LightName, boolean>>;
+
 export interface Data {
   books: Book[];
   weights: Weight[]; // by date, oldest first
@@ -51,14 +55,22 @@ export interface Data {
   coins: number;
   owned: string[]; // what was bought in the shop, as kind:id
   room: RoomStyle;
+  lights: ChosenLights;
 }
 
 export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' },
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic' }, lights: {},
 });
+
+// Always in the same order, so that syncing sees no change where there is none.
+const cleanLights = (lights: ChosenLights): ChosenLights =>
+  Object.fromEntries(Object.keys(LIGHTS).map(name => [name, lights?.[name as LightName]]).filter(([, on]) => typeof on === 'boolean'));
+
+export const setLight = (data: Data, name: LightName, on: boolean): Data =>
+  ({ ...data, lights: cleanLights({ ...data.lights, [name]: on }) });
 
 // Fills in what data saved by an older version doesn't have yet.
 export function upgrade(saved: Partial<Data>): Data {
@@ -72,7 +84,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.outside in VIEW_PAINT) room.outside = data.room.outside;
   if (data.room.clock in CLOCKS) room.clock = data.room.clock;
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
-  return { ...data, books, room };
+  return { ...data, books, room, lights: cleanLights(data.lights) };
 }
 
 export function parseBackup(text: string): Data {

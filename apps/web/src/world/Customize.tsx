@@ -1,6 +1,6 @@
 import {
   FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, THEME_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, dressed, hidesLook, inUse, itemsOf, paintHero, setLook,
-  lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type ShopItem, type ThemeId,
+  levelAt, lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type ShopItem, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { Pixels } from '../Pixels';
@@ -138,7 +138,7 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
       if (close) g.setTransform(CLOSE, 0, 0, CLOSE, g.canvas.width / 2 - HERO.x * CLOSE, g.canvas.height * 0.72 - HERO.y * CLOSE);
       else g.setTransform(1, 0, 0, 1, EDGE, EDGE);
       g.imageSmoothingEnabled = false;
-      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, lights, now, calm });
+      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, rest: { asleep: false, level: levelAt(store.get().rest, Date.now()) }, lights, now, calm });
       drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock, room));
     }
     const watch = new IntersectionObserver(([entry]) => {

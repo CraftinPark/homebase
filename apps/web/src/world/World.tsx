@@ -1,5 +1,5 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
+  LIGHTS, batteryGlow, goToSleep, levelAt, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -8,11 +8,12 @@ import { toggleLight, useLights } from '../lights';
 import { isPlaying, musicLevels, toggleMusic, usePlaying } from '../music';
 import { currentPage, openPage } from '../navigation';
 import { pets, savePets } from '../pets';
-import { store } from '../store';
+import { store, useData } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
 import { Customize } from './Customize';
 import { Sides } from './Sides';
+import { Asleep } from './Asleep';
 import { ThingName, type Tip } from './ThingName';
 
 const EDGE = 6; // the wall around the room, in art pixels
@@ -38,6 +39,10 @@ const NAMED = [...new Set(THINGS.flatMap(t => (t.opens && !isLight(t.opens) ? [t
 
 // The room is still there while it fades to black, but can't be used any more.
 const isLeaving = () => currentPage() !== 'home';
+
+const isAsleep = () => store.get().rest.asleep;
+const ALL_OFF = { ceiling: false, lamp: false, desklamp: false, bedlamp: false };
+const IN_BED = { x: 12, y: 115 }; // where the light and the view follow the hero to
 
 // Lights and music are used from anywhere, without walking to them.
 const isDirect = (use: Use) => use === 'music' || isLight(use);
@@ -80,6 +85,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let scale = 1; // device pixels per art pixel
   let left: number | null = null; // where the view starts, in art pixels from the left of the outer wall
   let frameId = 0;
+  let resting = false; // the screen is black, so there is nothing to draw
 
   // What the bookshelves and the cork board show, worked out again only when the data changes.
   let data: Data | null = null, books = roomBooks([]), todos = roomTodos([]);
@@ -98,6 +104,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     letGo();
     if (use === 'music' || isLight(use)) {
       act(use);
+      return;
+    }
+    if (use === 'sleep') {
+      walker.stop();
+      store.update(d => goToSleep(d));
       return;
     }
     openPage(use);
@@ -176,11 +187,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     const snap = (at: number) => Math.round(at * scale) / scale;
     hero.x = snap(hero.x);
     hero.y = snap(hero.y);
-    follow(hero.x, passed);
+    const asleep = isAsleep(), place = asleep ? IN_BED : hero;
+    follow(place.x, passed);
 
     const date = new Date();
     const sky = localSky(date);
-    const lights = lightsAt(sky, store.get().lights);
+    const lights = lightsAt(sky, asleep ? ALL_OFF : store.get().lights);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = OUTSIDE;
     g.fillRect(0, 0, canvas.width, canvas.height);
@@ -195,10 +207,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     };
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);
-    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, lights, now, calm };
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, rest: { asleep, level: levelAt(store.get().rest, date.getTime()) }, lights, now, calm };
     paintWorld(painter, scene);
-    drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock, scene.room));
-    const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
+    const light = lightingAt(sky, place, now, calm, player.power, lights, scene.room.clock, scene.room);
+    const glow = batteryGlow(scene.rest, calm ? 0 : now);
+    light.pools.push({ ...glow, alpha: glow.alpha * 1.6 });
+    light.glows.push({ ...glow, alpha: glow.alpha * (lights.ceiling ? 0.4 : 1) });
+    drawLight(g, light);
+    const hovered = mouse && !asleep && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.
     if (hovered && use && isLight(use) && !tints.has(hovered)) tints.set(hovered, 0);
@@ -210,7 +226,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       onTip(toName && tipFor(toName, scene));
     }
     namesFor = Math.max(0, namesFor - Math.min(passed, 100)); // at most a little per frame, so that a hidden tab doesn't use it up
-    if ((helpSince !== null || namesFor > 0) !== allNamed) {
+    if ((!asleep && (helpSince !== null || namesFor > 0)) !== allNamed) {
       allNamed = !allNamed;
       onAllNames(allNamed ? NAMED.map(name => tipFor(name, scene)) : null);
     }
@@ -223,13 +239,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       tints.set(thing, next);
       paintTint(painter, thing, scene, TINT * next * next * (3 - 2 * next)); // starts and ends softly
     }
-    frameId = requestAnimationFrame(loop);
+    if (!resting) frameId = requestAnimationFrame(loop);
   }
 
   const listeners = new AbortController();
   const { signal } = listeners;
   canvas.addEventListener('pointerdown', e => {
-    if (pointer || isLeaving() || e.button !== 0) return;
+    if (pointer || isAsleep() || isLeaving() || e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur(); // so that the keys walk again after typing
     pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), steering: false, left: left ?? 0, direct: directUnder(e.clientX, e.clientY) };
   }, { signal });
@@ -265,7 +281,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
   window.addEventListener('keydown', e => {
     if (canvas.getBoundingClientRect().bottom < box.parentElement!.getBoundingClientRect().top + 40) return; // scrolled away: the keys scroll
-    if (isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isAsleep() || isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button, input')) {
       e.preventDefault();
@@ -284,6 +300,12 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   loop(performance.now()); // at once, so that the page never shows without the room
   return {
     open,
+    rest(black: boolean) {
+      if (black === resting) return;
+      resting = black;
+      cancelAnimationFrame(frameId);
+      if (!black) loop(performance.now());
+    },
     holdHelp() { helpSince ??= performance.now(); },
     // After a short tap the names stay a little, for those who don't hold.
     releaseHelp() {
@@ -305,6 +327,7 @@ export function World() {
   const [walked, setWalked] = useState(false);
   const playing = usePlaying();
   const lights = useLights();
+  const { asleep } = useData().rest;
   const [near, setNear] = useState<Use | null>(null);
   const [tips, setTips] = useState<Tip[]>([]); // every name so far, so that each fades on its own
   const [named, setNamed] = useState<Use | null>(null);
@@ -324,12 +347,12 @@ export function World() {
   }, []);
 
   return (
-    <div className="world" ref={box}>
+    <div className={asleep ? 'world asleep' : 'world'} ref={box}>
       {/* What is visible without scrolling: the room, with space around it for more. */}
       <div className="first-screen">
         <div className="room">
           <canvas ref={canvas} role="img"
-            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
+            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a bed to sleep in, a battery on the wall that fills while you sleep, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
           {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={allNamed || tip.use === named} />)}
           <button type="button" className="help" aria-label="Show all names" title="Hold to see what everything is"
             onPointerDown={e => {
@@ -350,11 +373,12 @@ export function World() {
           </button>
           <Sides />
         </div>
-        <p>
+        {asleep ? <Asleep onBlack={black => world.current?.rest(black)} /> : <p>
           {near ? (
             <button type="button" onClick={() => world.current?.open(near)}>
               {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
                 : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
+                : near === 'sleep' ? 'Go to sleep'
                 : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
             </button>
           ) : !walked && (
@@ -363,7 +387,7 @@ export function World() {
               <span className="with-finger">Tap or hold where you want to go.<br />Tap things to use them, such as the bookshelf, the fridge or a lamp.</span>
             </>
           )}
-        </p>
+        </p>}
         <button type="button" className="to-customize" onClick={() => customize.current?.scrollIntoView({
           behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         })}>Customize<i aria-hidden="true" /></button>

@@ -32,7 +32,7 @@ export function ThingName({ tip: { use, x, y, side }, shown }: { tip: Tip; shown
     watch.observe(bubble.current!);
     return () => watch.disconnect();
   }, []);
-  const label = use === 'music' ? (playing ? '❚❚ Pause music' : '▶ Play music') : PAGES.find(p => p.id === use)!.label;
+  const label = use === 'music' ? (playing ? '❚❚ Pause music' : '▶ Play music') : use === 'sleep' ? 'Sleep' : PAGES.find(p => p.id === use)!.label;
   // Beside the other object if there is one, else in the middle, but not over the edge of what is visible of the room.
   const half = `${width / 2}px`;
   const middle = side === undefined ? `${x}%` : `${side}% + 9px + ${half}`;

@@ -27,7 +27,7 @@ const PLACED: Placed[] = [
   { name: 'desklamp', x: 176, y: 48, hit: { x: 1, y: -24, w: 15, h: 24 }, use: { x: 2, y: 0, w: 14, h: 15 }, opens: 'desklamp' },
   { name: 'lamp', x: 224, y: 112, solid: [{ x: 4, y: 12, w: 8, h: 2 }], hit: { x: 0, y: -28, w: 16, h: 44 }, opens: 'lamp' },
   { name: 'bedlamp', x: 0, y: 80, solid: [{ x: 4, y: 6, w: 13, h: 10 }], hit: { x: 2, y: -6, w: 17, h: 20 }, opens: 'bedlamp' }, // on a nightstand
-  { name: 'bed', x: 0, y: 96, solid: [{ x: 0, y: 0, w: 47, h: 30 }], hit: { x: 0, y: -10, w: 48, h: 41 } },
+  { name: 'bed', x: 0, y: 96, solid: [{ x: 0, y: 0, w: 47, h: 30 }], hit: { x: 0, y: -10, w: 48, h: 41 }, opens: 'sleep' },
   // On the wall over the book table. It is used from beside the table, below the window.
   { name: 'board', x: 54, y: 10, hit: { x: -2, y: -2, w: 38, h: 24 }, use: { x: 30, y: 22, w: 12, h: 16 }, opens: 'todos' },
   // On the wall beside the fridge.

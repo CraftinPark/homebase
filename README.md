@@ -17,6 +17,8 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   a to-do for each line; lines with a dash are steps of the line above them. The rules are in `packages/core/src/todos.ts`.
 - Beside the room, on wide windows: today's routine with the step of the moment, and the next step of each to-do
   (`apps/web/src/world/Sides.tsx`).
+- **Sleep** (the bed): the lights go out, the screen turns black, and the battery on the wall fills in 6 hours, also with the app
+  closed. It drains while you are up. The rules are in `packages/core/src/rest.ts`.
 - **Data** (only in the menu): sign in to have the same data on all your devices, and save and restore backups.
 
 Under Customize, the hero's hair, skin and clothes can be changed for free (`packages/core/src/room/look.ts`). Coins buy costumes for the hero, and new walls, floors, mats, clocks and views from the window under Customize, which is below the room when you scroll down. You can try things on there before you buy them. For now everyone starts with 1,000 to try it; there is no

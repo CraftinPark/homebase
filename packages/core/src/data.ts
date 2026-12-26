@@ -7,6 +7,7 @@ import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { MAT_PAINT } from './room/mats';
 import { VIEW_PAINT } from './room/scenery';
 import { SUITES } from './room/suites';
+import { NO_REST, cleanRest, type Rest } from './rest';
 
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
@@ -60,13 +61,14 @@ export interface Data {
   room: RoomStyle;
   lights: ChosenLights;
   look: Look; // of the hero, without a costume
+  rest: Rest;
 }
 
 export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK,
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK, rest: NO_REST,
 });
 
 // Always in the same order, so that syncing sees no change where there is none.
@@ -99,7 +101,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
   for (const part of ['bed', 'books', 'board', 'desk', 'fridge', 'music'] as const) if (data.room[part] in SUITES) room[part] = data.room[part];
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
-  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look) };
+  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest) };
 }
 
 export function parseBackup(text: string): Data {

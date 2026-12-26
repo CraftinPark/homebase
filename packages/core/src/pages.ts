@@ -6,8 +6,8 @@ export const LIGHTS: Record<LightName, string> = {
   ceiling: 'room light', lamp: 'floor lamp', desklamp: 'desk lamp', bedlamp: 'bedside lamp',
 };
 
-// What using an object in the room does: open a page, or turn the music or a light on or off.
-export type Use = Page | 'music' | LightName;
+// What using an object in the room does: open a page, go to sleep, or turn the music or a light on or off.
+export type Use = Page | 'music' | 'sleep' | LightName;
 export const isLight = (use: Use): use is LightName => use in LIGHTS;
 
 export const PAGES: { id: Page; label: string }[] = [

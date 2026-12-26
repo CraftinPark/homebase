@@ -5,7 +5,7 @@ import { emptyData, upgrade, type Data } from './data';
 // arrives is put in, unless it also changed here. This file knows nothing about the server.
 
 const LISTS = ['books', 'weights', 'goals', 'foods', 'routines', 'todos'] as const;
-const SINGLES = ['weightGoal', 'unit', 'dietTarget', 'coins', 'lights', 'look'] as const;
+const SINGLES = ['weightGoal', 'unit', 'dietTarget', 'coins', 'lights', 'look', 'rest'] as const;
 type List = (typeof LISTS)[number];
 const isList = (kind: string): kind is List => (LISTS as readonly string[]).includes(kind);
 const isSingle = (kind: string): kind is (typeof SINGLES)[number] => (SINGLES as readonly string[]).includes(kind);

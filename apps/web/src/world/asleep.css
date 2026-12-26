@@ -1,0 +1,9 @@
+/* While the hero sleeps. */
+.asleep .room-side, .asleep .help, .asleep .customize { display: none; }
+.asleep .to-customize { visibility: hidden; } /* its space stays, so that the room does not move */
+.asleep .room canvas { cursor: default; }
+.sleep-panel { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; min-height: 72px; margin: 0 16px auto; }
+.sleep-panel b { color: #6fe08a; }
+.night { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #000; color: #3a3a44; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.night.black { opacity: 1; pointer-events: auto; cursor: none; transition: opacity 2.5s; }
+@media (prefers-reduced-motion: reduce) { .night, .night.black { transition: none; } }

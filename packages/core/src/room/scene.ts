@@ -7,12 +7,13 @@ import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import type { Look } from './look';
 import { MAT_PAINT, MAT_W } from './mats';
-import { paintHero } from './hero';
+import { paintBattery, type RoomRest } from './battery';
+import { paintHero, paintSleeper } from './hero';
 import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
 import { decor, furniture, type Painter } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
-import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type Thing } from './world';
+import { THINGS, thingNamed, WALL_H as WALL, WORLD_H, WORLD_W, type Thing } from './world';
 
 export type { Painter } from './sprites';
 
@@ -26,6 +27,7 @@ export interface Scene {
   room: RoomStyle;
   look: Look;
   player: RecordPlayer;
+  rest: RoomRest;
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
@@ -43,18 +45,19 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, rest, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
   const sources = shadowSources(sky, lights);
   paintShadows(rect, room.clock, sources);
   // Also on the floor, so before all furniture.
-  const standing = [{ x: hero.x, y: hero.y, wide: 11, high: 21 }];
+  const standing = rest.asleep ? [] : [{ x: hero.x, y: hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now, room.wall);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
+  paintBattery(rect, rest, calm ? 0 : now);
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
@@ -63,10 +66,10 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
       books, todos, lights, room, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
-  items.push({
-    base: hero.y,
-    paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }),
-  });
+  const bed = thingNamed('bed');
+  items.push(rest.asleep
+    ? { base: bed.front + 0.2, paint: () => paintSleeper(p, { look, x: bed.x, y: bed.y, now, calm }) } // under a cat on the bed
+    : { base: hero.y, paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) });
   for (const { base, paint, perched, shadow: below } of pets) items.push({
     base,
     paint: () => {

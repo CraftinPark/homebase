@@ -125,6 +125,28 @@ export function heroSprite(look: Look, costume: CostumeId, dir: Dir, frame: numb
   return drawn(look, costume, dir, { walk: null, sink: !calm && now % 2400 > 1200 ? 1 : 0, blink: !calm && now % 3700 < 130 });
 }
 
+// Asleep in bed, seen from above: the head on the pillow, to the left, and the rest under the blanket. (x, y) is the bed's place.
+const PILLOW = { x: 19 - BODY, y: 8 - W / 2 };
+const lying = new WeakMap<Sprite, Sprite>();
+export function paintSleeper(p: Painter, { look, x, y, now, calm }: { look: Look; x: number; y: number; now: number; calm: boolean }) {
+  const standing = drawn(look, 'sweater', 'down', { walk: null, sink: 0, blink: true });
+  let turned = lying.get(standing);
+  // Rows become columns, down to the chin.
+  if (!turned) lying.set(standing, turned = Array.from({ length: W }, (_, i) => standing.slice(0, BODY).map(row => row[i]).join('')));
+  p.sprite(turned, x + PILLOW.x, y + PILLOW.y, 0, W);
+  // The blanket over the body rises and sinks with each breath.
+  const breath = !calm && now % 4200 > 2100 ? 1 : 0;
+  p.rect('rgba(255,255,255,.14)', x + 21, y + 4 - breath, 17, 8 + breath);
+  p.rect('rgba(255,255,255,.12)', x + 22, y + 4 - breath, 14, 2);
+  p.rect('rgba(20,14,40,.22)', x + 21, y + 12, 18, 1);
+  if (calm) return;
+  for (let i = 0; i < 2; i++) {
+    const t = (now / 4200 + i / 2) % 1, color = `rgba(235,240,255,${(0.9 * Math.sin(t * Math.PI)).toFixed(2)})`;
+    const left = x + 15 + Math.round(t * 8 + Math.sin(t * 7)), top = y - 5 - Math.round(t * 15);
+    for (const [dx, dy, wide] of [[0, 0, 4], [2, 1, 1], [1, 2, 1], [0, 3, 4]]) p.rect(color, left + dx, top + dy, wide, 1);
+  }
+}
+
 // Draws the hero with the middle of the feet at (x, y).
 export function paintHero(p: Painter, { look, costume, dir, x, y, frame, now, calm }: {
   look: Look; costume: CostumeId; dir: Dir; x: number; y: number; frame: number; now: number; calm: boolean;

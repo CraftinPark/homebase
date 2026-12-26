@@ -37,7 +37,7 @@ export const SHOP: ShopItem[] = [
   { kind: 'clock', id: 'cuckoo', name: 'Cuckoo clock', price: 250 },
   { kind: 'clock', id: 'cat', name: 'Cat clock', price: 300 },
   { kind: 'clock', id: 'neon', name: 'Neon clock', price: 350 },
-  { kind: 'costume', id: 'sweater', name: 'Gray sweater', price: 0 },
+  { kind: 'costume', id: 'sweater', name: 'Your clothes', price: 0 },
   { kind: 'costume', id: 'raincoat', name: 'Raincoat', price: 100 },
   { kind: 'costume', id: 'chef', name: 'Chef', price: 150 },
   { kind: 'costume', id: 'santa', name: 'Santa', price: 200 },
@@ -54,7 +54,7 @@ export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'mat', label: 'Mats' },
   { kind: 'outside', label: 'Outside' },
   { kind: 'clock', label: 'Clocks' },
-  { kind: 'costume', label: 'Costumes' },
+  { kind: 'costume', label: 'You' },
 ];
 
 const keyOf = ({ kind, id }: ShopItem) => `${kind}:${id}`;

@@ -11,7 +11,7 @@ function newCanvas(width: number, height: number): Context {
   return canvas.getContext('2d')!;
 }
 
-const images = new Map<Sprite, HTMLCanvasElement>();
+const images = new WeakMap<Sprite, HTMLCanvasElement>();
 
 function imageOf(sprite: Sprite) {
   let image = images.get(sprite);

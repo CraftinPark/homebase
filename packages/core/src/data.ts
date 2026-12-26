@@ -1,7 +1,8 @@
 import { BOOK_ICONS, type BookIconId } from './bookIcons';
 import { LIGHTS, type LightName } from './pages';
 import { CLOCKS } from './room/clocks';
-import { COSTUMES } from './room/costumes';
+import { COSTUMES, type CostumeId } from './room/costumes';
+import { DEFAULT_LOOK, cleanLook, type Look, type LookPart } from './room/look';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './room/decoration';
 import { MAT_PAINT } from './room/mats';
 import { VIEW_PAINT } from './room/scenery';
@@ -57,13 +58,14 @@ export interface Data {
   owned: string[]; // what was bought in the shop, as kind:id
   room: RoomStyle;
   lights: ChosenLights;
+  look: Look; // of the hero, without a costume
 }
 
 export const TEST_COINS = 1000; // to start with, until there is a way to earn coins
 
 export const emptyData = (): Data => ({
   books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
-  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' }, lights: {},
+  coins: TEST_COINS, owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK,
 });
 
 // Always in the same order, so that syncing sees no change where there is none.
@@ -72,6 +74,15 @@ const cleanLights = (lights: ChosenLights): ChosenLights =>
 
 export const setLight = (data: Data, name: LightName, on: boolean): Data =>
   ({ ...data, lights: cleanLights({ ...data.lights, [name]: on }) });
+
+// Whether a costume covers a part of the look.
+export const hidesLook = (costume: CostumeId, part: LookPart) =>
+  costume !== 'sweater' && (part === 'top' || part === 'pants' || (part === 'hair' && !!COSTUMES[costume].hood));
+
+// Changes how the hero looks, and takes off a costume that would hide it.
+export const setLook = (data: Data, part: LookPart, id: string): Data => ({
+  ...data, look: cleanLook({ ...data.look, [part]: id }), room: hidesLook(data.room.costume, part) ? { ...data.room, costume: 'sweater' } : data.room,
+});
 
 // Fills in what data saved by an older version doesn't have yet.
 export function upgrade(saved: Partial<Data>): Data {
@@ -86,7 +97,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.clock in CLOCKS) room.clock = data.room.clock;
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
-  return { ...data, books, room, lights: cleanLights(data.lights) };
+  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look) };
 }
 
 export function parseBackup(text: string): Data {

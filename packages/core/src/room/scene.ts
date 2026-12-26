@@ -5,6 +5,7 @@ import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
 import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
+import type { Look } from './look';
 import { MAT_PAINT, MAT_W } from './mats';
 import { paintHero } from './hero';
 import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
@@ -23,6 +24,7 @@ export interface Scene {
   books: RoomBooks;
   todos: RoomTodos;
   room: RoomStyle;
+  look: Look;
   player: RecordPlayer;
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
@@ -41,7 +43,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, player, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
@@ -63,7 +65,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
   }));
   items.push({
     base: hero.y,
-    paint: () => paintHero(p, { ...hero, costume: room.costume, now, calm }),
+    paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }),
   });
   for (const { base, paint, perched, shadow: below } of pets) items.push({
     base,
@@ -96,7 +98,7 @@ export function topOf(thing: Thing, scene: Scene) {
 
 // A warm tint over an object, as strong as `alpha` from 0 to 1. Paint it after the light, so that it also shows at night.
 export function paintTint({ rect }: Painter, thing: Thing, scene: Scene, alpha: number) {
-  const { hero, pets, room, now, calm } = scene;
+  const { hero, pets, room, look, now, calm } = scene;
   const shape = shapeOf(thing, scene);
   // Not over the hero or a pet in front of it.
   const cutOut: Painter = {
@@ -107,7 +109,7 @@ export function paintTint({ rect }: Painter, thing: Thing, scene: Scene, alpha: 
       });
     },
   };
-  if (hero.y > thing.front) paintHero(cutOut, { ...hero, costume: room.costume, now, calm });
+  if (hero.y > thing.front) paintHero(cutOut, { ...hero, look, costume: room.costume, now, calm });
   for (const pet of pets) if (pet.base > thing.front) pet.paint(cutOut);
   for (const [x, y] of shape.values()) rect(`rgba(255,214,120,${alpha})`, x, y, 1, 1);
 }

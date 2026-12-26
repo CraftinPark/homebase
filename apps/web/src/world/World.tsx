@@ -194,7 +194,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     };
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);
-    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, player, lights, now, calm };
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
     const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);

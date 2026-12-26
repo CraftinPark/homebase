@@ -1,30 +1,17 @@
-import { COSTUMES, type Costume, type CostumeId } from './costumes';
+import { COSTUMES, type Costume, type CostumeId, type Side } from './costumes';
 import { drawing, mirror } from './drawing';
+import { FACES, HAIR, lookColors, type HairId, type Look } from './look';
 import type { Painter, Sprite } from './sprites';
 import type { Dir } from './space';
 
-// The hero, small and cute: a big head with medium long, tousled hair on a tiny body in a dark grey sweater, black
-// trousers and white sneakers, or in a costume. One letter is one pixel; the outline is added around the drawing.
+// The hero, small and cute: a big head on a tiny body in a sweater, trousers and white sneakers, or in a costume. The head,
+// the hair and the colors to choose from are in look.ts; the ones here are the first ones. One letter is one pixel; the outline is added around the drawing.
 export const COLORS: Record<string, string> = {
   o: '#131118', h: '#29232c', H: '#4a404d', s: '#f8d6b8', e: '#241a20', b: '#f0a898', m: '#c77f70',
   // The cat: cream fur, its shade and its light chest, dark points and their shade, blue eyes, and its nose.
   c: '#efe2cc', C: '#d2bfa3', i: '#fdf7ea', u: '#73543f', U: '#4e392f', l: '#7cc4fa', N: '#a8736a',
   k: '#50535d', K: '#686c78', d: '#3c3f49', p: '#282933', q: '#1c1c24', w: '#f4f1ea', v: '#b5b1ad',
-};
-
-const HEADS = {
-  down: [
-    '...hh.hhhh..', '.hhhhhhhhhh.', 'hhhHHhhHhhhh', 'hhHhhhhhhHhh', 'hhhhhshhhhhh',
-    'hhhsshssshhh', 'hhsesssseshh', 'hhsessssesh.', '.hbssssssbhh', '.hhssmmsshh.',
-  ],
-  up: [
-    '...hh.hhhh..', '.hhhhhhhhhh.', 'hhhHHhhHhhhh', 'hhHhhhhhhHhh', 'hhhhhhhhhhhh',
-    'hhhhHhhhhhhh', 'hhhhhhhhHhhh', 'hhhhhhhhhhh.', '.hhhhhhhhhhh', '.hh.hhhh.hh.',
-  ],
-  right: [
-    '..hh.hhhh...', '.hhhhhhhhhh.', 'hhhhHHhhhhhh', 'hhhHhhhhhhhh', 'hhhhhhhhhshh',
-    'hhhhhhhhshss', 'hhhhhhhssess', '.hhhhhhssess', 'hhhhhhssbsss', '.hhhhhsssss.',
-  ],
+  t: '#e0564a', // a hair tie
 };
 
 const SIDE = 2, W = 16 + SIDE * 2, H = 27; // the sides are for tails and capes
@@ -35,11 +22,22 @@ interface Pose { walk: number | null; sink: number; blink: boolean } // walk: fr
 const TURN = Math.PI * 2;
 // The body hops up as one leg passes the other; the head follows a moment later, which makes the walk soft.
 const hop = (walk: number | null) => (walk !== null && Math.abs(Math.sin(walk * TURN)) > 0.7 ? 1 : 0);
-const head = (dir: keyof typeof HEADS, blink: boolean): Sprite =>
-  (blink ? HEADS[dir].map((row, y) => (y === 6 ? row.replaceAll('e', 's') : row)) : HEADS[dir]);
+// The head with its hair, as far as a hat or hood lets it out.
+function paintHead(g: ReturnType<typeof drawing>, { hat, hood }: Costume, hair: HairId, dir: Side, top: number, blink: boolean) {
+  const on = hat?.[dir], brim = on ? on.y + on.rows.length - 1 : -99;
+  const isOut = (x: number, y: number) => (hood ? x >= 0 && x < 12 && y >= (x === 0 || x === 11 ? 1 : 0) && y < (x === 0 || x === 11 ? 9 : 10) : y >= brim);
+  const put = (rows: Sprite, x: number, y: number) =>
+    g.stamp(rows.map((row, dy) => [...row].map((letter, dx) => (isOut(x + dx, y + dy) ? letter : '.')).join('')), 2 + x, top + y);
+  put(blink ? FACES[dir].map((row, y) => (y === 6 ? row.replaceAll('e', 's') : row)) : FACES[dir], 0, 0);
+  const { over } = HAIR[hair][dir];
+  put(over.rows, over.x, over.y);
+  if (on) g.stamp(on.rows, 2 + on.x, top + on.y);
+}
 
-function draw({ hat, front, back, long }: Costume, dir: keyof typeof HEADS, { walk, sink, blink }: Pose): Sprite {
+function draw(costume: Costume, hair: HairId, dir: Side, { walk, sink, blink }: Pose): Sprite {
+  const { front, back, long, hood } = costume, { behind } = HAIR[hair][dir];
   const g = drawing(W, H, SIDE);
+  const top = HEAD - hop(walk === null ? null : (walk + 1 - 1 / WALK_FRAMES) % 1) + sink;
   const body = BODY - hop(walk) + sink;
   const swing = walk === null ? 0 : Math.cos(walk * TURN); // 1 when the first leg is in front
   const lift = (leg: number) => (walk !== null && (walk + leg / 2) % 1 > 0.55 && (walk + leg / 2) % 1 < 0.95 ? 1 : 0);
@@ -47,6 +45,7 @@ function draw({ hat, front, back, long }: Costume, dir: keyof typeof HEADS, { wa
   const onBody = (part = back?.[dir]) => part && g.stamp(part.rows, 5 + part.x, body + part.y);
 
   if (dir !== 'up') onBody();
+  if (behind && !hood) g.stamp(behind.rows, 2 + behind.x, top + behind.y);
   if (dir === 'right') {
     [1, 0].forEach(leg => { // the far leg first
       const x = 6 + Math.round((leg ? -swing : swing) * 2), foot = FEET - lift(leg);
@@ -84,50 +83,51 @@ function draw({ hat, front, back, long }: Costume, dir: keyof typeof HEADS, { wa
     onBody(front?.[dir]);
   }
   if (dir === 'up') onBody();
-  const top = HEAD - hop(walk === null ? null : (walk + 1 - 1 / WALK_FRAMES) % 1) + sink, on = hat?.[dir];
-  g.stamp(head(dir, blink), 2, top);
-  if (on) g.stamp(on.rows, 2 + on.x, top + on.y);
+  paintHead(g, costume, hair, dir, top, blink);
   return g.outlined();
 }
 
-// Each color of a costume gets a letter of its own among all colors, from a part of Unicode without real letters.
-let nextLetter = 0xe000;
-function dye(costume: Costume): (sprite: Sprite) => Sprite {
-  const letters = new Map(Object.entries(costume.colors).map(([letter, color]) => {
-    const own = String.fromCharCode(nextLetter++);
-    COLORS[own] = color;
-    return [letter, own];
-  }));
-  return sprite => sprite.map(row => [...row].map(letter => letters.get(letter) ?? letter).join(''));
+// Each color gets a letter of its own among all colors, from a part of Unicode without real letters.
+const letters = new Map<string, string>();
+function letterFor(color: string) {
+  let letter = letters.get(color);
+  if (!letter) {
+    letters.set(color, letter = String.fromCharCode(0xe000 + letters.size));
+    COLORS[letter] = color;
+  }
+  return letter;
 }
 
 // Frame 0 stands; the frames after it are one walk of two steps.
 export const WALK_FRAMES = 8;
-const eachDir = <T>(make: (dir: Dir) => T): Record<Dir, T> =>
-  ({ up: make('up'), down: make('down'), left: make('left'), right: make('right') });
 
-function dress(id: CostumeId) {
-  const costume = COSTUMES[id], dyed = dye(costume);
-  const sprite = (dir: Dir, pose: Pose) => dyed(dir === 'left' ? mirror(draw(costume, 'right', pose)) : draw(costume, dir, pose));
-  return {
-    walk: eachDir(dir => Array.from({ length: WALK_FRAMES }, (_, i) => sprite(dir, { walk: i / WALK_FRAMES, sink: 0, blink: false }))),
-    stand: eachDir(dir => [0, 1].map(sink => [false, true].map(blink => sprite(dir, { walk: null, sink, blink })))),
-  };
+// Pictures are drawn when they are first needed, and kept for what was worn lately.
+const KEPT = 60;
+const wardrobe = new Map<string, Map<string, Sprite>>();
+function drawn(look: Look, id: CostumeId, dir: Dir, pose: Pose): Sprite {
+  const outfit = [id, ...Object.values(look)].join(), step = [dir, pose.walk, pose.sink, pose.blink].join();
+  const pictures = wardrobe.get(outfit) ?? new Map<string, Sprite>();
+  wardrobe.delete(outfit);
+  wardrobe.set(outfit, pictures); // the latest last
+  if (wardrobe.size > KEPT) wardrobe.delete(wardrobe.keys().next().value!);
+  let picture = pictures.get(step);
+  if (!picture) {
+    const costume = COSTUMES[id], colors: Record<string, string> = { ...lookColors(look), ...costume.colors };
+    const plain = dir === 'left' ? mirror(draw(costume, look.hair, 'right', pose)) : draw(costume, look.hair, dir, pose);
+    picture = plain.map(row => [...row].map(letter => (colors[letter] ? letterFor(colors[letter]) : letter)).join(''));
+    pictures.set(step, picture);
+  }
+  return picture;
 }
-const dressed = new Map<CostumeId, ReturnType<typeof dress>>(); // drawn when first worn
 
-export function heroSprite(costume: CostumeId, dir: Dir, frame: number, now: number, calm: boolean): Sprite {
-  if (!dressed.has(costume)) dressed.set(costume, dress(costume));
-  const { walk, stand } = dressed.get(costume)!;
-  if (frame > 0) return walk[dir][frame - 1];
-  const breath = !calm && now % 2400 > 1200 ? 1 : 0;
-  const blink = !calm && now % 3700 < 130 ? 1 : 0;
-  return stand[dir][breath][blink];
+export function heroSprite(look: Look, costume: CostumeId, dir: Dir, frame: number, now: number, calm: boolean): Sprite {
+  if (frame > 0) return drawn(look, costume, dir, { walk: (frame - 1) / WALK_FRAMES, sink: 0, blink: false });
+  return drawn(look, costume, dir, { walk: null, sink: !calm && now % 2400 > 1200 ? 1 : 0, blink: !calm && now % 3700 < 130 });
 }
 
 // Draws the hero with the middle of the feet at (x, y).
-export function paintHero(p: Painter, { costume, dir, x, y, frame, now, calm }: {
-  costume: CostumeId; dir: Dir; x: number; y: number; frame: number; now: number; calm: boolean;
+export function paintHero(p: Painter, { look, costume, dir, x, y, frame, now, calm }: {
+  look: Look; costume: CostumeId; dir: Dir; x: number; y: number; frame: number; now: number; calm: boolean;
 }) {
-  p.sprite(heroSprite(costume, dir, frame, now, calm), x - W / 2, y - FEET + 1, 0, H);
+  p.sprite(heroSprite(look, costume, dir, frame, now, calm), x - W / 2, y - FEET + 1, 0, H);
 }

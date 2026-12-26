@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLORS, COSTUMES, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
+import { COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
@@ -63,11 +63,31 @@ describe('shop', () => {
         expect(new Set(rows.map(r => r.length)).size, `${id}\n${rows.join('\n')}`).toBe(1);
       }
       for (const dir of ['up', 'down', 'left', 'right'] as const) for (let frame = 0; frame <= 8; frame++) {
-        const rows = heroSprite(id, dir, frame, 0, false), edge = [rows[0], ...rows.map(r => r[0] + r[r.length - 1])].join('');
+        const rows = heroSprite(emptyData().look, id, dir, frame, 0, false), edge = [rows[0], ...rows.map(r => r[0] + r[r.length - 1])].join('');
         for (const row of rows) expect(row.length === 20 && [...row].every(ch => ch === '.' || ch in COLORS), `${id} ${dir} ${frame}`).toBe(true);
         expect(edge, `${id} ${dir} ${frame}`).toMatch(/^[.o]*$/);
       }
     }
+  });
+  it('has every hair whole, with every costume, and none of it cut off', () => {
+    for (const hair of Object.keys(HAIR) as (keyof typeof HAIR)[]) {
+      for (const { over, behind } of [HAIR[hair].down, HAIR[hair].up, HAIR[hair].right]) for (const lock of [over, behind]) {
+        expect(new Set(lock?.rows.map(r => r.length)).size, `${hair}\n${lock?.rows.join('\n')}`).toBeLessThan(2);
+      }
+      for (const id of Object.keys(COSTUMES) as (keyof typeof COSTUMES)[]) for (const dir of ['up', 'down', 'left', 'right'] as const) for (const frame of [0, 1, 3, 6]) {
+        const rows = heroSprite({ ...DEFAULT_LOOK, hair }, id, dir, frame, 0, false), edge = [rows[0], ...rows.map(r => r[0] + r[r.length - 1])].join('');
+        if (!/^[.o]*$/.test(edge) || rows.some(row => row.length !== 20 || [...row].some(ch => ch !== '.' && !(ch in COLORS)))) throw new Error(`${hair} ${id} ${dir} ${frame}`);
+      }
+    }
+  });
+  it('changes the look for free, and takes off only what hides it', () => {
+    const dino = { ...emptyData(), room: { ...emptyData().room, costume: 'dino' as const } };
+    expect(setLook(dino, 'skin', 'tan')).toMatchObject({ coins: TEST_COINS, look: { ...DEFAULT_LOOK, skin: 'tan' }, room: { costume: 'dino' } });
+    expect(setLook(dino, 'hair', 'long').room.costume).toBe('sweater');
+    expect(setLook(dino, 'top', 'red').room.costume).toBe('sweater');
+    expect(setLook({ ...dino, room: { ...dino.room, costume: 'chef' } }, 'hair', 'long').room.costume).toBe('chef');
+    expect(upgrade({ look: { hair: 'toString', skin: 'plaid', pants: 'denim' } as never }).look).toEqual({ ...DEFAULT_LOOK, pants: 'denim' });
+    for (const colors of Object.values(LOOK_COLORS)) for (const c of colors) for (const color of Object.values(c.colors)) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
   it('keeps every mat inside its area', () => {
     for (const paint of Object.values(MAT_PAINT)) paint((color, x, y, w, h) => {

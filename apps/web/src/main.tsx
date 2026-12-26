@@ -7,6 +7,7 @@ import './pages/health.css';
 import './pages/routines.css';
 import './pages/todos.css';
 import './world/customize.css';
+import './world/sides.css';
 import './nowPlaying.css';
 import './phone.css';
 

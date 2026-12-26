@@ -1,7 +1,8 @@
 import { SUNRISE, deleteRoutine, formatTimes, readRoutine, saveRoutine, stepAt, type Routine } from '@homebase/core';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pixels } from '../Pixels';
 import { store, useData } from '../store';
+import { useTime } from '../time';
 import { Dialog } from './Dialog';
 import { onSubmit } from './fields';
 
@@ -12,17 +13,6 @@ const EXAMPLE = `Wake up - 7:00am-7:15am
 Walk to work
 
 Deep work 9am-12pm`;
-
-// Minutes from midnight, kept up to date.
-function useTime() {
-  const read = () => new Date().getHours() * 60 + new Date().getMinutes();
-  const [time, setTime] = useState(read);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(read()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  return time;
-}
 
 function RoutineSheet({ routine, onEdit }: { routine: Routine; onEdit: () => void }) {
   const steps = readRoutine(routine.text);

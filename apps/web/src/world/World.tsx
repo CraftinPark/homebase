@@ -12,6 +12,7 @@ import { store } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
 import { Customize } from './Customize';
+import { Sides } from './Sides';
 import { ThingName, type Tip } from './ThingName';
 
 const EDGE = 6; // the wall around the room, in art pixels
@@ -41,7 +42,7 @@ const isLeaving = () => currentPage() !== 'home';
 // Lights and music are used from anywhere, without walking to them.
 const isDirect = (use: Use) => use === 'music' || isLight(use);
 
-const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input, select, textarea, dialog') !== null;
+const isTyping = (e: KeyboardEvent) => e.target instanceof Element && e.target.closest('input:not([type=checkbox]), select, textarea, dialog') !== null;
 
 function act(use: Use) {
   if (use === 'music') toggleMusic();
@@ -266,7 +267,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (canvas.getBoundingClientRect().bottom < box.parentElement!.getBoundingClientRect().top + 40) return; // scrolled away: the keys scroll
     if (isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
-    if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
+    if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button, input')) {
       e.preventDefault();
       open(near);
     }
@@ -340,6 +341,7 @@ export function World() {
             onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') world.current?.holdHelp(); }}
             onKeyUp={() => world.current?.releaseHelp()} onBlur={() => world.current?.releaseHelp()}
             onContextMenu={e => e.preventDefault()}>?</button>
+          <Sides />
         </div>
         <p>
           {near ? (

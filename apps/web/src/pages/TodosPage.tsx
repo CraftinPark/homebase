@@ -8,7 +8,7 @@ import { celebrateStep, celebrateTodo } from './celebrate';
 import { Dialog } from './Dialog';
 
 // Adds with Enter, and stays ready for the next one. A pasted list becomes one entry for each line.
-function AddLine({ label, className, add }: { label: string; className?: string; add: (data: Data, text: string) => Data }) {
+export function AddLine({ label, className, add }: { label: string; className?: string; add: (data: Data, text: string) => Data }) {
   return (
     <form className={className} onSubmit={e => {
       e.preventDefault();

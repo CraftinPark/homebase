@@ -36,7 +36,7 @@ and on your other devices. Those you never touched follow the time of day: the r
 The light, the window and the clock follow the time of day, and life goes on outside. Walk in any direction with the arrow keys or WASD, two at once for diagonals, click a spot to go there,
 or hold the mouse button or a finger to keep walking that way. Point at an object to see what it
 opens (lights get a soft tint instead), and click it, or press Space in
-front of it, to open its page; Back to room, at the top of every page, or Escape goes back. The menu at the top opens pages without walking.
+front of it, to open its page. All names show for a few seconds when the website opens, and while you hold the ? below the room; Back to room, at the top of every page, or Escape goes back. The menu at the top opens pages without walking.
 
 A cat lives in the room. It eats, drinks and sleeps, and has a character of its own: no two cats are alike, and yours stays the
 same one. What it is like, needs and feels is in `packages/core/src/room/pets/mind`, which has its own README.

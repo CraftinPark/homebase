@@ -39,7 +39,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .room { flex: none; position: relative; max-width: 100%; }
 .room canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
 .thing-name {
-  --fill: #fff; --edge: #5f5674; color: #1d1830;
+  --gap: 0px; --fill: #fff; --edge: #5f5674; color: #1d1830;
   position: absolute; inset: 0 auto 0 var(--room-left, 0); width: var(--whole-room, 100%); /* the whole room, of which a phone shows a part */
   pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .3s ease-out;
   animation: float 1.4s ease-in-out infinite alternate paused; /* paused, so that it fades out where it is */
@@ -52,16 +52,26 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .thing-name .bubble {
   position: absolute; translate: -50% -100%; white-space: nowrap; font-size: 14px; background: var(--fill); border: 2px solid var(--edge);
 }
-.thing-name .bubble > * { display: block; padding: 3px 10px; }
+.thing-name .bubble > :not(svg) { display: block; padding: 3px 10px; }
 .thing-name button { min-height: 0; border: 0; background: none; color: inherit; font-size: 14px; }
 .thing-name.shown button { pointer-events: auto; }
 .thing-name .pointer { position: absolute; translate: -50% -10px; }
 .thing-name .pointer.side { translate: 0 -26px; rotate: 90deg; }
+.thing-name .pointer.out { display: none; translate: none; top: calc(50% - 4px); }
+.thing-name[data-out=left], .thing-name[data-out=right] { --gap: 12px; }
+.thing-name[data-out=left] .out { display: block; left: -11px; rotate: 90deg; }
+.thing-name[data-out=right] .out { display: block; right: -11px; rotate: -90deg; }
+.thing-name:is([data-out=left], [data-out=right]) > .pointer { display: none; }
 .thing-name .line { fill: var(--edge); }
 .thing-name .fill { fill: var(--fill); }
 @media (prefers-reduced-motion: reduce) { .thing-name { transition: none; animation: none; } }
+.help { /* below the room's right corner, beside the text */
+  position: absolute; z-index: 1; right: 4px; top: calc(100% + 14px); width: 44px; height: 44px; padding: 0; font-size: 18px;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.help:active { border-color: var(--accent); }
 .first-screen p {
-  flex: none; display: grid; place-content: center; height: 72px; margin: 0 12px auto;
+  flex: none; display: grid; place-content: center; height: 72px; margin: 0 52px auto;
   text-align: center; font-size: 13px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 8px #000;
 }
 .first-screen p button { font-size: 15px; }

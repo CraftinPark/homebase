@@ -19,6 +19,7 @@ const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
 const HINT_HEIGHT = 72, CUE_HEIGHT = 56; // kept free below the room for the text and the way down to Customize
 const MUSIC_HEIGHT = 36; // of the strip that says what plays, as in nowPlaying.css
+const OUT_OF_VIEW = 12; // CSS pixels from the edge of the screen, where a name can't point at its object any more
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const FOLLOW_MS = 350; // how far the view stays behind the hero, where the room is wider than the screen
@@ -28,6 +29,11 @@ const KEYS: Record<string, Dir> = {
 };
 
 const TIP_STAYS_MS = 300; // time to move the mouse from the record player to its label, which is a button
+
+// All names show for a while when the website opens, and as long as the help button is held.
+const NAMES_AT_START_MS = 5000, NAMES_AFTER_TAP_MS = 2500, SHORT_TAP_MS = 300;
+let namesFor = NAMES_AT_START_MS; // how much longer; not again when you come back to the room
+const NAMED = [...new Set(THINGS.flatMap(t => (t.opens && !isLight(t.opens) ? [t.opens] : [])))];
 
 // The room is still there while it fades to black, but can't be used any more.
 const isLeaving = () => currentPage() !== 'home';
@@ -55,7 +61,7 @@ function tipFor(use: Use, scene: Scene): Tip {
   };
 }
 
-function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void, onTip: (tip: Tip | null) => void) {
+function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => void, onNear: (page: Use | null) => void, onTip: (tip: Tip | null) => void, onAllNames: (tips: Tip[] | null) => void) {
   const g = canvas.getContext('2d')!;
   const painter = canvasPainter(g);
   const drawLight = canvasLighting();
@@ -66,6 +72,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let mouse: { x: number; y: number } | null = null; // where it hovers over the room
   const tints = new Map<Thing, number>(); // how far each has appeared, from 0 to 1
   let named: Use | null = null; // what the name that shows is for
+  let helpSince: number | null = null, allNamed = false; // since when the help button is held, and whether all names show
   let onLabel = false, lastNamed = 0; // whether the mouse is on the label, and when it was last on it or its object
   let lastFrame = 0;
   let player = playerAt(isPlaying());
@@ -128,6 +135,14 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (room.getPropertyValue('--room-left') !== start) room.setProperty('--room-left', start);
     const whole = `${(VIEW_W * scale / canvas.width * 100).toFixed(2)}%`;
     if (room.getPropertyValue('--whole-room') !== whole) room.setProperty('--whole-room', whole);
+    // Names of what is out of view stay at the edge of the screen and point there.
+    const px = scale / (window.devicePixelRatio || 1), from = `${(left * px).toFixed(1)}px`;
+    if (room.getPropertyValue('--seen-from') !== from) room.setProperty('--seen-from', from);
+    for (const name of canvas.parentElement!.querySelectorAll<HTMLElement>('.thing-name')) {
+      const at = (Number(name.dataset.x) / 100 * VIEW_W - left) * px;
+      const out = at < OUT_OF_VIEW ? 'left' : at > seen * px - OUT_OF_VIEW ? 'right' : '';
+      if ((name.dataset.out ?? '') !== out) name.dataset.out = out;
+    }
   }
 
   function toWorld(x: number, y: number, from = left ?? 0) {
@@ -192,6 +207,11 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     if (toName !== named) {
       named = toName;
       onTip(toName && tipFor(toName, scene));
+    }
+    namesFor = Math.max(0, namesFor - Math.min(passed, 100)); // at most a little per frame, so that a hidden tab doesn't use it up
+    if ((helpSince !== null || namesFor > 0) !== allNamed) {
+      allNamed = !allNamed;
+      onAllNames(allNamed ? NAMED.map(name => tipFor(name, scene)) : null);
     }
     for (const [thing, shown] of tints) {
       const next = thing === hovered ? Math.min(1, shown + passed / TINT_IN_MS) : shown - passed / TINT_OUT_MS;
@@ -263,6 +283,13 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   loop(performance.now()); // at once, so that the page never shows without the room
   return {
     open,
+    holdHelp() { helpSince ??= performance.now(); },
+    // After a short tap the names stay a little, for those who don't hold.
+    releaseHelp() {
+      if (helpSince === null) return;
+      namesFor = performance.now() - helpSince < SHORT_TAP_MS ? NAMES_AFTER_TAP_MS : 0;
+      helpSince = null;
+    },
     stop() {
       cancelAnimationFrame(frameId);
       listeners.abort();
@@ -280,12 +307,16 @@ export function World() {
   const [near, setNear] = useState<Use | null>(null);
   const [tips, setTips] = useState<Tip[]>([]); // every name so far, so that each fades on its own
   const [named, setNamed] = useState<Use | null>(null);
+  const [allNamed, setAllNamed] = useState(false);
   const world = useRef<ReturnType<typeof runWorld>>(null);
   const customize = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const running = runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
       if (next) setTips(before => [...before.filter(t => t.use !== next.use), next]);
       setNamed(next && next.use);
+    }, all => {
+      if (all) setTips(all);
+      setAllNamed(all !== null);
     });
     world.current = running;
     return running.stop;
@@ -298,7 +329,17 @@ export function World() {
         <div className="room">
           <canvas ref={canvas} role="img"
             aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
-          {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
+          {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={allNamed || tip.use === named} />)}
+          <button type="button" className="help" aria-label="Show all names" title="Hold to see what everything is"
+            onPointerDown={e => {
+              if (e.button !== 0) return;
+              e.currentTarget.setPointerCapture(e.pointerId); // so that letting go counts anywhere
+              world.current?.holdHelp();
+            }}
+            onLostPointerCapture={() => world.current?.releaseHelp()}
+            onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') world.current?.holdHelp(); }}
+            onKeyUp={() => world.current?.releaseHelp()} onBlur={() => world.current?.releaseHelp()}
+            onContextMenu={e => e.preventDefault()}>?</button>
         </div>
         <p>
           {near ? (

@@ -7,7 +7,6 @@ import type { RecordPlayer } from './player';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
 import type { Look } from './look';
 import { MAT_PAINT, MAT_W } from './mats';
-import { paintBattery, type RoomRest } from './battery';
 import { BEDSIDE, isOnBed, paintGettingIn, paintInBed } from './bedtime';
 import { GIFT, paintGift } from './gift';
 import { paintHero } from './hero';
@@ -29,7 +28,7 @@ export interface Scene {
   room: RoomStyle;
   look: Look;
   player: RecordPlayer;
-  rest: RoomRest;
+  bedtime: number; // how far going to bed is, in ms, as in bedtime.ts
   lights: Lights; // from lightsAt
   now: number; // milliseconds, for animation
   calm: boolean; // the user prefers less motion
@@ -49,20 +48,19 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, rest, lights, now, calm, gift }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, look, player, bedtime, lights, now, calm, gift }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
   const sources = shadowSources(sky, lights);
   paintShadows(rect, room.clock, sources);
   // Also on the floor, so before all furniture.
-  const standing = isOnBed(rest.bedtime) ? [] : [{ x: rest.bedtime ? BEDSIDE.x : hero.x, y: rest.bedtime ? BEDSIDE.y : hero.y, wide: 11, high: 21 }];
+  const standing = isOnBed(bedtime) ? [] : [{ x: bedtime ? BEDSIDE.x : hero.x, y: bedtime ? BEDSIDE.y : hero.y, wide: 11, high: 21 }];
   for (const pet of pets) if (pet.shadow && !pet.perched) standing.push(pet.shadow);
   if (gift) standing.push({ x: GIFT.x, y: GIFT.y, wide: 12, high: 9 });
   for (const one of standing) paintStanding(rect, one, room.clock, sources);
   decor.window(rect, WINDOW_X, WINDOW_Y, room.outside, sky, calm ? 0 : now, room.wall);
   paintClock(rect, room.clock, CLOCK_X, CLOCK_Y, date, calm ? 0 : now);
-  paintBattery(rect, rest, calm ? 0 : now);
 
   // Farther things first, so that nearer ones cover them.
   const items = THINGS.map(o => ({
@@ -72,10 +70,10 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, ro
     }),
   }));
   if (gift) items.push({ base: GIFT.y, paint: () => paintGift(rect, calm ? HOP_FREE : now, gift.opened) });
-  if (rest.bedtime) {
-    const bedtime = { t: rest.bedtime, look, costume: room.costume, suite: room.bed, now, calm };
-    items.push({ base: thingNamed('bed').front + 0.2, paint: () => paintInBed(p, bedtime) }); // under a cat on the bed
-    if (!isOnBed(rest.bedtime)) items.push({ base: BEDSIDE.y, paint: () => paintGettingIn(p, bedtime) });
+  if (bedtime) {
+    const bed = { t: bedtime, look, costume: room.costume, suite: room.bed, now, calm };
+    items.push({ base: thingNamed('bed').front + 0.2, paint: () => paintInBed(p, bed) }); // under a cat on the bed
+    if (!isOnBed(bedtime)) items.push({ base: BEDSIDE.y, paint: () => paintGettingIn(p, bed) });
   } else items.push({ base: hero.y, paint: () => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) });
   for (const { base, paint, perched, shadow: below } of pets) items.push({
     base,

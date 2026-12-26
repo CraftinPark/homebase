@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEDSIDE, BEDTIME_MS, SPACE, bedLights, bedPlace, blendLighting, lightingAt, lightsAt, paintGettingIn, paintInBed, skyAt, NO_REST, batteryGlow, emptyData, fullAt, getUp, goToSleep, levelAt, paintBattery, upgrade } from './index';
+import { BEDSIDE, BEDTIME_MS, SPACE, bedLights, bedPlace, blendLighting, lightingAt, lightsAt, paintGettingIn, paintInBed, skyAt, NO_REST, emptyData, fullAt, getUp, goToSleep, levelAt, upgrade } from './index';
 
 const HOUR = 3_600_000, NIGHT = Date.UTC(2026, 11, 26, 23);
 
@@ -22,20 +22,6 @@ describe('sleep', () => {
     expect(upgrade(old).rest).toEqual(NO_REST);
     expect(upgrade({ ...old, rest: { asleep: true, at: 'x', level: 7 } as never }).rest).toEqual(NO_REST);
     expect(levelAt({ asleep: true, at: NIGHT, level: 0.5 }, NIGHT - HOUR)).toBe(0.5);
-  });
-  it('shows more light the fuller it is, inside its case', () => {
-    const lit = (level: number) => {
-      let area = 0;
-      paintBattery((color, x, y, w, h) => {
-        expect(x >= 0 && y >= 0 && x + w <= 48 && y + h <= 16 && w > 0 && h > 0).toBe(true);
-        if (['#e2574f', '#ffc94d', '#6fe08a'].includes(color)) area += w * h;
-      }, { bedtime: 0, level }, 0);
-      return area;
-    };
-    const areas = [0, 0.1, 0.3, 0.5, 0.8, 1].map(lit);
-    expect(areas[0]).toBe(0);
-    expect(areas).toEqual([...new Set(areas)].sort((a, b) => a - b));
-    expect(batteryGlow({ bedtime: BEDTIME_MS, level: 1 }, 0).alpha).toBeGreaterThan(batteryGlow({ bedtime: 0, level: 0 }, 0).alpha);
   });
   it('goes to bed without a jump, in every bed', () => {
     expect(SPACE.isFree(BEDSIDE, { wide: 6, deep: 2 })).toBe(true);

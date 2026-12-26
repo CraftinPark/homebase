@@ -1,5 +1,5 @@
 import {
-  BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, batteryGlow, bedLights, bedPlace, blendLighting, distance, goToSleep, levelAt, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
+  BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, bedLights, bedPlace, blendLighting, distance, goToSleep, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -261,13 +261,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     savePets(now);
     if (giftOpened !== null && now - giftOpened > GIFT_OPEN_MS) giftOpened = null;
     const shownGift = giftOpened !== null ? { opened: Math.max(0, now - giftOpened) } : hasGiftNow() ? { opened: null } : undefined;
-    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, rest: { bedtime, level: levelAt(store.get().rest, date.getTime()) }, lights, now, calm, gift: shownGift };
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, look: store.get().look, player, bedtime, lights, now, calm, gift: shownGift };
     paintWorld(painter, scene);
     const lightOf = (on: typeof lights) => lightingAt(sky, place, now, calm, player.power, on, scene.room.clock, scene.room);
     const light = blendLighting(lightOf(dimming.from), dimming.amount ? lightOf(dimming.to) : lightOf(dimming.from), dimming.amount);
-    const glow = batteryGlow(scene.rest, calm ? 0 : now);
-    light.pools.push({ ...glow, alpha: glow.alpha * 1.6 });
-    light.glows.push({ ...glow, alpha: glow.alpha * (1 - 0.6 * lights.ceiling) });
     if (shownGift) light.glows.push({ x: GIFT.x, y: GIFT.y - 7, radius: 22, color: '255,205,110', alpha: 0.3 - 0.18 * lights.ceiling }); // also seen in the dark
     drawLight(g, light);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
@@ -412,7 +409,7 @@ export function World() {
       <div className="first-screen">
         <div className="room">
           <canvas ref={canvas} role="img"
-            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a bed to sleep in, a battery on the wall that fills while you sleep, a gift on the floor once a day, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
+            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a bed to sleep in, a gift on the floor once a day, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
           {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={allNamed || tip.use === named} />)}
           <button type="button" className="help" aria-label="Show all names" title="Hold to see what everything is"
             onPointerDown={e => {
@@ -433,7 +430,7 @@ export function World() {
           </button>
           <Sides />
         </div>
-        {asleep || inBed ? <Asleep onBlack={black => world.current?.rest(black)} /> : <p>
+        {asleep || inBed ? <Asleep inBed={inBed} onBlack={black => world.current?.rest(black)} /> : <p>
           {near ? (
             <button type="button" onClick={() => world.current?.open(near)}>
               {near === 'gift' ? `Open your daily gift: ${DAILY_GIFT.coins} coins and ${DAILY_GIFT.xp} XP`

@@ -23,7 +23,6 @@ export * from './shop';
 export * from './shopArt';
 export * from './weather';
 export * from './astronomy';
-export * from './room/battery';
 export * from './room/bedtime';
 export * from './room/board';
 export * from './room/clocks';

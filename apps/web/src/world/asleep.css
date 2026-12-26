@@ -14,8 +14,19 @@ nav { position: relative; z-index: 1; transition: opacity 1.5s; } /* over the da
 .sleep-panel { flex: none; display: flex; align-items: center; justify-content: center; gap: 24px; height: 72px; margin: 0 16px auto; animation: fade-in 1.5s 1s backwards; transition: opacity .8s; }
 .sleep-panel.leaving { opacity: 0; }
 @keyframes fade-in { from { opacity: 0; } }
-.charge { display: block; min-width: 10ch; font-size: 24px; line-height: 28px; font-variant-numeric: tabular-nums; color: #6fe08a; text-shadow: 0 0 16px rgba(111, 224, 138, .45); }
-.sleep-panel small { display: block; font-size: 12px; color: var(--muted); }
+/* In the middle of the screen, and just over the room's own middle. */
+.battery-place { position: absolute; inset: 0 0 72px; display: grid; place-content: center; pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity .7s, transform .7s; }
+.battery-place.shown { opacity: 1; transform: none; transition: opacity 1.6s 4.8s, transform 1.6s 4.8s cubic-bezier(.2, .8, .3, 1); }
+.battery-place.soon.shown { transition-delay: .3s; animation: battery-in 1.2s .3s backwards; }
+@keyframes battery-in { from { opacity: 0; transform: translateY(10px); } }
+.battery { --charge: #e2574f; position: relative; isolation: isolate; display: grid; justify-items: center; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.battery::before { content: ''; position: absolute; inset: -70px -90px; z-index: -1; background: radial-gradient(closest-side, rgba(8, 7, 12, .8) 35%, transparent); }
+.battery svg { width: 292px; max-width: 62vw; margin-bottom: 14px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--charge) 45%, transparent)); }
+.battery .cell { fill: var(--charge); }
+.battery .filling { fill: var(--charge); animation: glimmer 2.4s ease-in-out infinite; }
+@keyframes glimmer { 0%, 100% { opacity: .08; } 50% { opacity: .4; } }
+.charge { min-width: 11ch; font-size: 32px; line-height: 36px; font-variant-numeric: tabular-nums; color: var(--charge); }
+.battery small { font-size: 13px; color: #b9b5c4; }
 .night { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: #000; color: #3a3a44; opacity: 0; pointer-events: none; transition: opacity .8s; }
 .night.black { opacity: 1; pointer-events: auto; cursor: none; transition: opacity 4s; }
-@media (prefers-reduced-motion: reduce) { .night.black, .night { transition-duration: .3s; } .sleep-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .night.black, .night { transition-duration: .3s; } .sleep-panel, .battery-place.shown, .battery .filling { animation: none; } .battery .filling { opacity: .2; } .battery-place { transform: none; } }

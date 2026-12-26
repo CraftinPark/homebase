@@ -2,7 +2,6 @@ import { coverOf } from '../weather';
 import { paintClock, type ClockId } from './clocks';
 import type { LightName } from '../pages';
 import { CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
-import { BATTERY } from './battery';
 import type { Box } from './space';
 import type { Rect } from './sprites';
 import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type ThingName } from './world';
@@ -44,9 +43,8 @@ const WALL_SHADOWS: Partial<Record<SourceName, Box[]>> = {
     { x: WINDOW_X - 3, y: WINDOW_Y + 31, w: 47, h: 3 }, // window sill
     { x: 229, y: 29, w: 4, h: 7 }, // switch
     { x: 53, y: 12, w: 34, h: 21 }, // board
-    { x: BATTERY.x - 1, y: BATTERY.y + 2, w: BATTERY.w - 2, h: BATTERY.h },
   ],
-  ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }, { x: 54, y: 12, w: 34, h: 21 }, { x: BATTERY.x, y: BATTERY.y + 2, w: BATTERY.w - 2, h: BATTERY.h }],
+  ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }, { x: 54, y: 12, w: 34, h: 21 }],
   desklamp: [{ x: 221, y: 24, w: 12, h: 24 }], // fridge
 };
 

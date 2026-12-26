@@ -1,5 +1,5 @@
 import type { Rect } from '../sprites';
-import { dots, placed, type Suite } from './suite';
+import { dots, paintArm, paintRecord, paintScreen, placed, type Suite } from './suite';
 
 // Heavy dark oak with iron, red cloth and candles.
 const OAK = '#5d3d28', LIGHT = '#7d5638', DARK = '#382317', IRON = '#4b4d5a', SHINE = '#858999', BLACK = '#2b2c36', GOLD = '#e0ae48', RED = '#a8343a', DEEP = '#74222c', WAX = '#f6ead0';
@@ -191,4 +191,30 @@ export const MEDIEVAL: Suite = {
     r(RED, 18, 1, 2, 2);
     r(GOLD, 23, -4, 2, 2);
   }),
+  // On a chest, with a brass horn.
+  music: (rect, x, y, player) => {
+    const r: Rect = (color, px, py, w, h) => rect(color, x + px, y + py, w, h);
+    r(DARK, 0, -1, 22, 14);
+    r(OAK, 1, 0, 20, 12);
+    r(LIGHT, 1, 0, 20, 1);
+    r(DARK, 1, 13, 3, 2);
+    r(DARK, 18, 13, 3, 2);
+    r('#1a120d', 2, 2, 18, 9);
+    paintScreen(r, 2, 2, player, ['#5c4a2e', '#a88a50', '#ffc45c']);
+    for (const px of [0, 20]) for (const py of [0, 10]) {
+      r(IRON, px, py, 2, 3);
+      r(SHINE, px, py, 1, 1);
+    }
+    r(LIGHT, 0, -12, 22, 7);
+    r('#94694a', 0, -12, 22, 1);
+    r(OAK, 0, -5, 22, 4);
+    r(GOLD, 0, -5, 22, 1);
+    paintRecord(r, 2, -11, player, ['#1c1512', '#5c4a3c', RED, GOLD]);
+    paintArm(r, 0, 0, player, '#fbdc8c');
+    r('#a87a2c', 19, -15, 2, 5);
+    r('#a87a2c', 17, -16, 3, 2);
+    for (const [px, py, h] of [[17, -18, 4], [15, -20, 7], [13, -22, 10]]) r(GOLD, px, py, 2, h);
+    r('#fbdc8c', 13, -22, 1, 10);
+    r('#8a6120', 14, -20, 1, 6);
+  },
 };

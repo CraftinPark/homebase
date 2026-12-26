@@ -17,6 +17,7 @@ export const KIND_ART: Record<ShopItem['kind'], Art> = {
   board: art('oooooooooooo', 'otttttttttto', 'otYYYYYYYYto', 'otYyyYbbbYto', 'otYyyYbbbYto', 'otYyyYbbbYto', 'otYYYYYYYYto', 'otYrrrYggYto', 'otYrrrYggYto', 'otYYYYYYYYto', 'otttttttttto', 'oooooooooooo'),
   desk: art('............', '.......ooo..', '......oyyyo.', '......oyyyo.', '.wwwo...o...', '.wwwo..ooo..', 'oooooooooooo', 'otttttttttto', 'oooooooooooo', 'oto...otttto', 'oto...otyTto', 'ooo...oooooo'),
   fridge: art('..oooooooo..', '..obbbbbbo..', '..obwbbbbo..', '..obwbbbbo..', '..oooooooo..', '..obbbbbbo..', '..obwbyybo..', '..obwbyybo..', '..obwbbbbo..', '..obbbbbBo..', '..oBBBBBBo..', '..oo....oo..'),
+  music: art('.oooooooooo.', '.oyyyyyyyyo.', '.oyyyyyyyyo.', '.oyooooooyo.', '.oyo....oyo.', '.oyo....oyo.', '.oyo....oyo.', 'ooyo..oooyo.', 'oyyyo.oyyyo.', 'oyyYo.oyyYo.', 'oyYYo.oyYYo.', '.ooo...ooo..'),
   costume: art('...oooooo...', '..otttttto..', '.ottttttttTo', '.otttwwtttTo', '.otwwwwwwtTo', '.otwowwowtTo', '.otwowwowtTo', '..owwrrwwoo.', '...oooooo...', '..obbbbbbo..', '.obbbbbbbBo.', '.oooooooooo.'),
 };
 

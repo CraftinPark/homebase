@@ -1,4 +1,4 @@
-import type { Suite } from './suite';
+import { paintArm, paintRecord, paintScreen, type Suite } from './suite';
 
 // The furniture that everyone starts with, of warm wood.
 export const CLASSIC: Suite = {
@@ -115,5 +115,20 @@ export const CLASSIC: Suite = {
     r('#b9a98f', x + 15, y - 3, 5, 1);
     r('#b9a98f', x + 15, y - 1, 4, 1);
     r('#ffd76a', x + 23, y - 4, 2, 2);
+  },
+  // Dark gray, like a hi-fi, on a small cabinet.
+  music(r, x, y, player) {
+    r('#2c2b3d', x, y - 1, 22, 14);
+    r('#45445c', x + 1, y + 1, 20, 11);
+    r('#7d7b99', x, y - 2, 22, 2);
+    r('#1d1b29', x + 1, y + 13, 3, 2);
+    r('#1d1b29', x + 18, y + 13, 3, 2);
+    r('#120d18', x + 2, y + 2, 18, 9);
+    paintScreen(r, x + 2, y + 2, player, ['#3d4a4c', '#6f9a93', '#6ff2d0']);
+    r('#66647f', x, y - 12, 22, 7);
+    r('#38374b', x, y - 5, 22, 3);
+    paintRecord(r, x + 2, y - 11, player, ['#17131f', '#5a5270', '#e2574f', '#ffe3c0']);
+    r('#e4e6ee', x + 18, y - 12, 2, 2);
+    paintArm(r, x, y, player, '#e4e6ee');
   },
 };

@@ -74,6 +74,10 @@ export const SHOP: ShopItem[] = [
   { kind: 'fridge', id: 'forest', name: 'Tree larder', price: 150, theme: 'forest' },
   { kind: 'fridge', id: 'medieval', name: 'Iron larder', price: 350, theme: 'medieval' },
   { kind: 'fridge', id: 'space', name: 'Food machine', price: 700, theme: 'space' },
+  { kind: 'music', id: 'classic', name: 'Record player', price: 0 },
+  { kind: 'music', id: 'forest', name: 'Flower horn', price: 150, theme: 'forest' },
+  { kind: 'music', id: 'medieval', name: 'Brass gramophone', price: 350, theme: 'medieval' },
+  { kind: 'music', id: 'space', name: 'Hologram player', price: 700, theme: 'space' },
   { kind: 'costume', id: 'sweater', name: 'Your clothes', price: 0 },
   { kind: 'costume', id: 'raincoat', name: 'Raincoat', price: 100 },
   { kind: 'costume', id: 'ranger', name: 'Forest ranger', price: 150, theme: 'forest' },
@@ -97,6 +101,7 @@ export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'board', label: 'Board' },
   { kind: 'desk', label: 'Desk' },
   { kind: 'fridge', label: 'Fridge' },
+  { kind: 'music', label: 'Music' },
   { kind: 'costume', label: 'You' },
 ];
 

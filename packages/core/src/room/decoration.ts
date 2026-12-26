@@ -197,6 +197,6 @@ export type WallId = keyof typeof WALL_PAINT;
 export type FloorId = keyof typeof FLOOR_PAINT;
 export interface RoomStyle {
   wall: WallId; floor: FloorId; outside: ViewId; clock: ClockId; mat: MatId;
-  bed: SuiteId; books: SuiteId; board: SuiteId; desk: SuiteId; fridge: SuiteId; // the lamps match the bed or the desk
+  bed: SuiteId; books: SuiteId; board: SuiteId; desk: SuiteId; fridge: SuiteId; music: SuiteId; // the lamps match the bed or the desk
   costume: CostumeId; // what the hero wears in it
 }

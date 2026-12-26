@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PIECES, SUITES, THEMES, THEME_ART, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
-const PLAIN = { bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic' } as const;
+const PLAIN = { bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic' } as const;
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
 

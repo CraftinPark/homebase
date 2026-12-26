@@ -4,7 +4,7 @@ import { coverOf } from '../weather';
 import { paintNotes, type RoomTodos } from './board';
 import type { RoomStyle, WallId } from './decoration';
 import { fade, mix, type Lights, type Sky } from './light';
-import { armAt, type RecordPlayer } from './player';
+import type { RecordPlayer } from './player';
 import { VIEW_H, VIEW_PAINT, VIEW_W, type ViewId } from './scenery';
 import { SUITES } from './suites';
 import { paintFalling, paintFog, paintLightning, veilLand } from './weatherArt';
@@ -85,36 +85,10 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r(side, right, bottom - 4, 2, 4);
     r(top, right, bottom - 4, 2, 1);
   },
-  // A dark gray record player, like a hi-fi, on a small cabinet. When it is on, the record turns, and the bars for bass, mid and high follow
-  // the sound.
-  music(r, x, y, { player: { on, power, angle, levels } }) {
+  music(r, x, y, { player, room }) {
     x += 9; // against the wall on the right
     y += 16;
-    r('#2c2b3d', x, y - 1, 22, 14);
-    r('#45445c', x + 1, y + 1, 20, 11);
-    r('#7d7b99', x, y - 2, 22, 2);
-    r('#1d1b29', x + 1, y + 13, 3, 2);
-    r('#1d1b29', x + 18, y + 13, 3, 2);
-    r('#120d18', x + 2, y + 2, 18, 9);
-    // Beside the bars, the screen shows what a click does: play or pause.
-    const sign = mix('#6f9a93', '#6ff2d0', Math.min(1, power * 2));
-    if (on) for (const bar of [15, 17]) r(sign, x + bar, y + 4, 1, 5);
-    else [5, 3, 1].forEach((height, i) => r(sign, x + 15 + i, y + 4 + i, 1, height));
-    for (let i = 0; i < 3; i++) {
-      const height = 1 + Math.round(levels[i] * 6);
-      r(mix('#3d4a4c', '#6ff2d0', Math.min(1, power * 2)), x + 3 + i * 3, y + 10 - height, 2, height);
-    }
-
-    r('#66647f', x, y - 12, 22, 7);
-    r('#38374b', x, y - 5, 22, 3);
-    [7, 11, 13, 11, 7].forEach((width, i) => r('#17131f', x + 8 - Math.floor(width / 2), y - 11 + i, width, 1));
-    for (const turn of [0, Math.PI]) {
-      r('#5a5270', x + 7 + Math.round(Math.cos(angle + turn) * 4), y - 9 + Math.round(Math.sin(angle + turn) * 1.6), 2, 1);
-    }
-    r('#e2574f', x + 7, y - 10, 3, 3);
-    r('#ffe3c0', x + 8 + (Math.cos(angle) < 0 ? 1 : 0), y - 9, 1, 1);
-    r('#e4e6ee', x + 18, y - 12, 2, 2);
-    for (const [ax, ay] of armAt(power)) r('#e4e6ee', x + ax, y + ay, 1, 1);
+    SUITES[room.music].music(r, x, y, player);
   },
   desk(r, x, y, { room, now }) {
     SUITES[room.desk].desk(r, x, y, { on: false, now });

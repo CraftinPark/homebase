@@ -1,5 +1,5 @@
 import type { Rect } from '../sprites';
-import { dots, placed, type Suite } from './suite';
+import { dots, paintArm, paintRecord, paintScreen, placed, type Suite } from './suite';
 
 // A spaceship: white hull, dark screens and light strips.
 const HULL = '#dde4f1', WHITE = '#ffffff', GRAY = '#aab5cc', DARK = '#6d7893', NIGHT = '#1a1e36', DEEP = '#2b3154', CYAN = '#5fe6ff', DIM = '#2f8fae', VIOLET = '#a184ff', ORANGE = '#ff9a56';
@@ -155,4 +155,21 @@ export const SPACE_AGE: Suite = {
     r(GRAY, 10, 7, 14, 1);
     r(GRAY, 10, 9, 14, 1);
   }),
+  // The record is a hologram that floats over a projector.
+  music: (rect, x, y, player) => {
+    const r: Rect = (color, px, py, w, h) => rect(color, x + px, y + py, w, h);
+    hull(r, 0, -1, 22, 14);
+    r('rgba(95,230,255,.3)', 1, 13, 20, 2);
+    r(NIGHT, 2, 2, 18, 9);
+    paintScreen(r, 2, 2, player, ['#34507a', '#6a9cc4', CYAN]);
+    r(DARK, 0, -4, 22, 3);
+    r(HULL, 1, -4, 20, 2);
+    r(player.on ? CYAN : DIM, 4, -4, 9, 1);
+    r(`rgba(95,230,255,${player.on ? '.3' : '.14'})`, 3, -10, 11, 6);
+    paintRecord(r, 2, -12, player, ['#4a44a0', CYAN, ORANGE, WHITE]);
+    r(GRAY, 18, -12, 2, 8);
+    r(WHITE, 18, -12, 1, 8);
+    paintArm(r, 0, -1, player, WHITE);
+    r(player.on ? ORANGE : '#9c5f3c', 18, -13, 2, 1);
+  },
 };

@@ -6,13 +6,14 @@ import { furniture, type Rect } from './sprites';
 import type { ThingName } from './world';
 
 // Pictures of furniture on its own, for Customize: how large, how much of it is wall, and where each thing goes.
-export type FurnitureKind = 'bed' | 'books' | 'board' | 'desk' | 'fridge';
+export type FurnitureKind = 'bed' | 'books' | 'board' | 'desk' | 'fridge' | 'music';
 export const PIECES: Record<FurnitureKind, { w: number; h: number; wall: number; things: [ThingName, number, number][] }> = {
   bed: { w: 80, h: 60, wall: 14, things: [['bedlamp', 8, 6], ['bed', 8, 22], ['lamp', 61, 38]] },
   books: { w: 88, h: 66, wall: 42, things: [['shelf', 4, 42], ['booktable', 52, 42]] },
   board: { w: 48, h: 36, wall: 36, things: [['board', 7, 6]] },
   desk: { w: 64, h: 48, wall: 27, things: [['desk', 8, 27], ['desklamp', 40, 27]] },
   fridge: { w: 72, h: 54, wall: 35, things: [['fridge', 20, 35]] },
+  music: { w: 56, h: 42, wall: 18, things: [['music', 8, 8]] },
 };
 
 export function paintPiece(r: Rect, kind: FurnitureKind, room: RoomStyle) {

@@ -1,5 +1,5 @@
 import type { Rect } from '../sprites';
-import { dots, placed, type Suite } from './suite';
+import { dots, paintArm, paintRecord, paintScreen, placed, type Suite } from './suite';
 
 // Grown rather than built: bark, moss, mushrooms and leaves.
 const BARK = '#6b4c36', LIGHT = '#8b6646', DARK = '#46301f', WOOD = '#d0a56e', RING = '#ad8250', MOSS = '#6f9a4a', SUN = '#9cc466', SHADE = '#4a7038';
@@ -204,4 +204,28 @@ export const FOREST: Suite = {
     dots(r, '#ffd76a', [23, -4], [22, -3], [24, -3], [23, -2]); // a flower
     dots(r, '#ffffff', [23, -3]);
   }),
+  // On a stump, with a flower for its horn.
+  music: (rect, x, y, player) => {
+    const r: Rect = (color, px, py, w, h) => rect(color, x + px, y + py, w, h);
+    r(BARK, 0, -1, 22, 15);
+    r(LIGHT, 1, 0, 1, 13);
+    r(DARK, 21, -1, 1, 15);
+    r(BARK, -1, 12, 5, 3);
+    r(BARK, 18, 12, 4, 3);
+    r('#1d1a12', 2, 2, 18, 9);
+    paintScreen(r, 2, 2, player, ['#4a5538', '#8a9f62', '#d6f07a']);
+    r(BARK, 0, -5, 22, 4);
+    r(DARK, 0, -2, 22, 1);
+    r(WOOD, 0, -12, 22, 8);
+    r('#e2bd86', 0, -12, 22, 1);
+    moss(r, 0, -4, 9);
+    paintRecord(r, 2, -11, player, ['#3a2a1e', '#7a5c40', RED, CREAM]);
+    paintArm(r, 0, 0, player, SHADE);
+    r(SHADE, 19, -16, 1, 6); // the stalk
+    r(MOSS, 20, -13, 2, 1);
+    for (const [px, py, w, h] of [[14, -21, 7, 4], [15, -22, 5, 6]]) r('#f0b63f', px, py, w, h);
+    r('#ffd978', 15, -21, 2, 2);
+    r('#a8662a', 16, -20, 3, 2);
+    mushroom(r, 0, 15);
+  },
 };

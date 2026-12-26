@@ -102,8 +102,19 @@ export const SHOP_KINDS: { kind: ShopItem['kind']; label: string }[] = [
   { kind: 'desk', label: 'Desk' },
   { kind: 'fridge', label: 'Fridge' },
   { kind: 'music', label: 'Music' },
-  { kind: 'costume', label: 'You' },
+  { kind: 'costume', label: 'Costumes' },
 ];
+
+// The tabs of Customize, and what is in each. The look isn't sold, so it isn't a kind.
+export type ShopPart = ShopItem['kind'] | 'look';
+export type GroupId = 'you' | 'room' | 'furniture' | 'themes';
+export const SHOP_GROUPS: { id: GroupId; label: string; parts: ShopPart[] }[] = [
+  { id: 'you', label: 'You', parts: ['look', 'costume'] },
+  { id: 'room', label: 'Room', parts: ['wall', 'floor', 'mat', 'outside'] },
+  { id: 'furniture', label: 'Furniture', parts: ['bed', 'books', 'desk', 'board', 'fridge', 'clock', 'music'] },
+  { id: 'themes', label: 'Themes', parts: [] },
+];
+export const partLabel = (part: ShopPart) => (part === 'look' ? 'Look' : SHOP_KINDS.find(k => k.kind === part)!.label);
 
 // Sets of things that match, one of each kind. Who has all of them has a whole room in that style.
 export const THEMES: { id: ThemeId; name: string; about: string }[] = [

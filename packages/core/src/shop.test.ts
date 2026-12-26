@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { PIECES, SUITES, THEMES, THEME_ART, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
+import { PIECES, SUITES, THEMES, GROUP_ART, SHOP_GROUPS, dressed, itemsOf, paintPiece, COLORS, COSTUMES, DEFAULT_LOOK, HAIR, LOOK_COLORS, setLook, FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, heroSprite, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
 const PLAIN = { bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic' } as const;
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
 
 it('has whole pictures for every kind', () => {
-  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT, THEME_ART]) {
+  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT, ...Object.values(GROUP_ART)]) {
     expect(new Set(rows.map(r => r.length)).size, rows.join('\n')).toBe(1);
     for (const letter of rows.join('').replaceAll('.', '')) expect(colors).toHaveProperty(letter);
   }
 });
 
 describe('shop', () => {
+  it('has every kind in one tab', () => {
+    expect(SHOP_GROUPS.flatMap(g => g.parts).sort()).toEqual(['look', ...SHOP_KINDS.map(k => k.kind)].sort());
+  });
   it('takes the price once and puts the item in the room', () => {
     const d = buyItem(emptyData(), brick);
     expect(d.coins).toBe(TEST_COINS - brick.price);

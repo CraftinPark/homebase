@@ -1,5 +1,5 @@
 import type { Art } from './library';
-import type { ShopItem } from './shop';
+import type { GroupId, ShopItem, ShopPart } from './shop';
 
 // Small pictures for the kinds of things in Customize.
 const COLORS = {
@@ -18,7 +18,7 @@ export const KIND_ART: Record<ShopItem['kind'], Art> = {
   desk: art('............', '.......ooo..', '......oyyyo.', '......oyyyo.', '.wwwo...o...', '.wwwo..ooo..', 'oooooooooooo', 'otttttttttto', 'oooooooooooo', 'oto...otttto', 'oto...otyTto', 'ooo...oooooo'),
   fridge: art('..oooooooo..', '..obbbbbbo..', '..obwbbbbo..', '..obwbbbbo..', '..oooooooo..', '..obbbbbbo..', '..obwbyybo..', '..obwbyybo..', '..obwbbbbo..', '..obbbbbBo..', '..oBBBBBBo..', '..oo....oo..'),
   music: art('.oooooooooo.', '.oyyyyyyyyo.', '.oyyyyyyyyo.', '.oyooooooyo.', '.oyo....oyo.', '.oyo....oyo.', '.oyo....oyo.', 'ooyo..oooyo.', 'oyyyo.oyyyo.', 'oyyYo.oyyYo.', 'oyYYo.oyYYo.', '.ooo...ooo..'),
-  costume: art('...oooooo...', '..otttttto..', '.ottttttttTo', '.otttwwtttTo', '.otwwwwwwtTo', '.otwowwowtTo', '.otwowwowtTo', '..owwrrwwoo.', '...oooooo...', '..obbbbbbo..', '.obbbbbbbBo.', '.oooooooooo.'),
+  costume: art('......ooo...', '....oobbo...', '....obBo....', '...obbbbo...', '...obybbo...', '..obyyybBo..', '..obbybbBo..', '.oryyyyyyro.', 'oooooooooooo', 'obbbbbbbbbbo', '.oBBBBBBBBo.', '..oooooooo..'),
 };
 
 // The paint pot and brush of the title.
@@ -27,5 +27,10 @@ export const PAINT_POT: Art = art(
   '.oboorrrrooBo...', '.obrboooorbBo...', '.obrbbbbbrbBo...', '.obrbbbbbbbBo...', '.obbbwwwbbbBo...', '.obbbbbbbbbBo...', '..obbbbbbbBo....', '...oooooooo.....',
 );
 
-// A sparkle for the themes.
-export const THEME_ART: Art = art('.....oo.....', '....oyyo....', '....oyyo....', '...oyyyyo...', 'oooyyyyyyooo', 'oyyyywwyyyyo', '.oyyyyyyyYo.', '..oyyyyyYo..', '..oyyyyyYo..', '.oyyyYYyyYo.', '.oyYoooYyYo.', '.ooo...oooo.');
+export const GROUP_ART: Record<GroupId, Art> = {
+  you: art('...oooooo...', '..otttttto..', '.ottttttttTo', '.otttwwtttTo', '.otwwwwwwtTo', '.otwowwowtTo', '.otwowwowtTo', '..owwrrwwoo.', '...oooooo...', '..obbbbbbo..', '.obbbbbbbBo.', '.oooooooooo.'),
+  room: art('.....oo.....', '....orro....', '...orrrro...', '..orrrrrro..', '.orrrrrrrro.', 'orrrrrrrrrro', 'oowwwwwwwwoo', '.owbbwwttwo.', '.owbbwwttwo.', '.owwwwwtywo.', '.owwwwwttwo.', '.oooooooooo.'),
+  furniture: art('..oooooooo..', '.oggggggggo.', '.oggggggggo.', '.oggggggggo.', 'oooggggggooo', 'oggooooooggo', 'oggogggGoggo', 'oggoGGGGoggo', 'oggooooooggo', 'oGGGGGGGGGGo', 'oooooooooooo', '.oo......oo.'),
+  themes: art('.....oo.....', '....oyyo....', '....oyyo....', '...oyyyyo...', 'oooyyyyyyooo', 'oyyyywwyyyyo', '.oyyyyyyyYo.', '..oyyyyyYo..', '..oyyyyyYo..', '.oyyyYYyyYo.', '.oyYoooYyYo.', '.ooo...oooo.'),
+};
+export const partArt = (part: ShopPart) => (part === 'look' ? GROUP_ART.you : KIND_ART[part]);

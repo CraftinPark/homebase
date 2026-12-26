@@ -1,6 +1,6 @@
 import {
-  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, THEME_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, dressed, hidesLook, inUse, itemsOf, paintHero, setLook,
-  levelAt, lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type ShopItem, type ThemeId,
+  FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, dressed, hidesLook, inUse, itemsOf, paintHero, partArt, partLabel, setLook,
+  levelAt, lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type GroupId, type ShopItem, type ShopPart, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { Pixels } from '../Pixels';
@@ -196,18 +196,22 @@ function Themes({ tried, onTry, onOpen }: { tried: ThemeId | null; onTry: (theme
 export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
   const data = useData();
   const { coins, room } = data;
-  const [kind, setKind] = useState<ShopItem['kind'] | 'themes'>('themes');
+  const [group, setGroup] = useState<GroupId>('you');
+  const [parts, setParts] = useState<Partial<Record<GroupId, ShopPart>>>({}); // the one last open in each tab
+  const partIn = (id: GroupId) => parts[id] ?? SHOP_GROUPS.find(g => g.id === id)!.parts[0];
+  const part = group === 'themes' ? null : partIn(group);
   const [theme, setTheme] = useState<ThemeId | null>(null); // of which all is tried on
   const [tried, setTried] = useState<ShopItem | null>(null);
   const [bought, setBought] = useState<ShopItem | null>(null);
   const trying = tried && !owns(data, tried) ? tried : null;
   const shown = useMemo(() => (trying ? { ...room, [trying.kind]: trying.id } as RoomStyle : theme ? dressed(room, itemsOf(theme)) : room), [room, trying, theme]);
   const themeName = THEMES.find(t => t.id === theme)?.name;
-  const isYou = kind === 'costume';
+  const isYou = group === 'you';
   const short = trying ? trying.price - coins : 0;
 
-  function open(tab: typeof kind, item: ShopItem | null = null) {
-    setKind(tab);
+  function open(tab: GroupId, inside?: ShopPart, item: ShopItem | null = null) {
+    setGroup(tab);
+    if (inside) setParts(p => ({ ...p, [tab]: inside }));
     setTheme(null);
     setBought(null);
     setTried(item);
@@ -219,10 +223,10 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
     if (owns(data, item)) store.update(d => placeItem(d, item));
   }
 
-  function pickLook(part: LookPart, id: string) {
+  function pickLook(what: LookPart, id: string) {
     setBought(null);
-    if (trying?.kind === 'costume' && hidesLook(trying.id, part)) setTried(null);
-    store.update(d => setLook(d, part, id));
+    if (trying?.kind === 'costume' && hidesLook(trying.id, what)) setTried(null);
+    store.update(d => setLook(d, what, id));
   }
 
   return (
@@ -263,22 +267,30 @@ export function Customize({ ref }: { ref: Ref<HTMLElement> }) {
                 <span><b>{themeName} room</b><small>Trying it all on</small></span>
                 <button type="button" onClick={() => setTheme(null)}>Take off</button>
               </>
-            ) : <span><b>{bought ? `${bought.name} is yours!` : isYou ? 'You' : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : isYou ? 'Hair and colors are free. Try on any costume.' : kind === 'themes' ? 'Collect a whole theme for a room that matches.' : 'Pick anything to try it on first.'}</small></span>}
+            ) : <span><b>{bought ? `${bought.name} is yours!` : isYou ? 'You' : 'Your room'}</b><small>{bought ? bought.kind === 'costume' ? 'You are wearing it now.' : 'It is in your room now.' : isYou ? part === 'look' ? 'Hair and colors are free.' : 'Pick a costume to try it on first.' : group === 'themes' ? 'Collect a whole theme for a room that matches.' : 'Pick anything to try it on first.'}</small></span>}
           </div>
         </div>
-        <div className={`stall kind-${kind}`}>
+        <div className={`stall group-${group}`}>
           <div className="tabs" role="group" aria-label="What to change">
-            <button type="button" className="kind-themes" aria-pressed={kind === 'themes'} onClick={() => open('themes')}><Pixels art={THEME_ART} size={2} />Themes</button>
-            {SHOP_KINDS.map(k => (
-              <button key={k.kind} type="button" className={`kind-${k.kind}`} aria-pressed={k.kind === kind} onClick={() => open(k.kind)}><Pixels art={KIND_ART[k.kind]} size={2} />{k.label}</button>
+            {SHOP_GROUPS.map(({ id, label }) => (
+              <button key={id} type="button" className={`group-${id}`} aria-pressed={id === group} onClick={() => open(id)}><Pixels art={GROUP_ART[id]} size={2} />{label}</button>
             ))}
           </div>
           <div className="goods">
-            {kind === 'themes' && <Themes tried={theme} onTry={setTheme} onOpen={item => open(item.kind, item)} />}
-            {kind === 'outside' && <WeatherSwitch />}
-            {isYou && <><LookPicker onPick={pickLook} /><h2>Costumes</h2></>}
-            {kind !== 'themes' && <ul>
-              {SHOP.filter(i => i.kind === kind).map(item => {
+            {part && (
+              <div className="parts" role="group" aria-label={SHOP_GROUPS.find(g => g.id === group)!.label}>
+                {SHOP_GROUPS.find(g => g.id === group)!.parts.map(p => (
+                  <button key={p} type="button" className={`part-${p}`} aria-label={partLabel(p)} aria-pressed={p === part} onClick={() => open(group, p)}>
+                    <Pixels art={partArt(p)} size={2} /><span>{partLabel(p)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {group === 'themes' && <Themes tried={theme} onTry={setTheme} onOpen={item => open(SHOP_GROUPS.find(g => g.parts.includes(item.kind))!.id, item.kind, item)} />}
+            {part === 'outside' && <WeatherSwitch />}
+            {part === 'look' && <LookPicker onPick={pickLook} />}
+            {part && part !== 'look' && <ul>
+              {SHOP.filter(i => i.kind === part).map(item => {
                 const owned = owns(data, item), used = inUse(data, item);
                 return (
                   <li key={item.id}>

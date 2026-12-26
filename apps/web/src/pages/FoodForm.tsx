@@ -1,5 +1,5 @@
 import { MACROS, MEALS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Meal, type Nutrition } from '@homebase/core';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { searchProducts } from '../products';
 import { store, useData } from '../store';
 import { onSubmit } from './fields';
@@ -23,6 +23,7 @@ interface ProductSearch { query: string; state: 'busy' | 'done' | 'failed'; prod
 export function FoodForm({ date, food, meal, onDone }: { date: string; food: Food | null; meal?: Meal; onDone: () => void }) {
   const { foods } = useData();
   const form = useRef<HTMLFormElement>(null);
+  const combo = useRef<HTMLDivElement>(null); // the name and its suggestions
   const [query, setQuery] = useState(''); // empty when the suggestions are closed
   const [active, setActive] = useState(0);
   const [picked, setPicked] = useState<FoodMatch | null>(null);
@@ -34,6 +35,15 @@ export function FoodForm({ date, food, meal, onDone }: { date: string; food: Foo
   const canSearch = typed.length > 1 && (!searched || searched.state === 'failed');
   const count = matches.length + (canSearch ? 1 : 0); // the search itself is the last choice
   const isOpen = typed !== '' && (count > 0 || searched !== null);
+
+  // A tap elsewhere closes the suggestions. Losing the focus doesn't, because on an iPhone the field loses it before a tap
+  // on a suggestion counts, and also when the keyboard is put away to see more of them.
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (e: PointerEvent) => { if (!combo.current?.contains(e.target as Node)) setQuery(''); };
+    document.addEventListener('pointerup', close); // not sent for a finger that scrolls
+    return () => document.removeEventListener('pointerup', close);
+  }, [isOpen]);
 
   async function findProducts() {
     const set = (state: ProductSearch['state'], products: FoodMatch[] = []) =>
@@ -84,7 +94,7 @@ export function FoodForm({ date, food, meal, onDone }: { date: string; food: Foo
           <label key={m.id}><input type="radio" name="meal" value={m.id} defaultChecked={m.id === (food ? food.meal : meal)} />{m.label}</label>
         ))}
       </div>
-      <div className="name">
+      <div className="name" ref={combo}>
         <label>Food
           <input name="name" required autoComplete="off" defaultValue={food?.name} placeholder="Search a dish or a product"
             role="combobox" aria-expanded={isOpen} aria-controls="food-matches"
@@ -94,20 +104,21 @@ export function FoodForm({ date, food, meal, onDone }: { date: string; food: Foo
               setActive(0);
               setPicked(null);
             }}
-            onKeyDown={onKeyDown} onBlur={() => setQuery('')} />
+            onKeyDown={onKeyDown} onBlur={e => { if (e.relatedTarget) setQuery(''); }} />
         </label>
         {isOpen && (
-          <ul id="food-matches" className="matches" role="listbox">
+          <ul id="food-matches" className="matches" role="listbox"
+            onMouseDown={e => e.preventDefault() /* the field keeps the focus */}>
             {matches.map((m, i) => (
               <li key={i} id={`food-match-${i}`} role="option" aria-selected={i === active}
-                onPointerDown={e => e.preventDefault()} onPointerMove={() => setActive(i)} onClick={() => pick(m)}>
+                onPointerMove={() => setActive(i)} onClick={() => pick(m)}>
                 <span>{m.name} <small>{m.yours ? '★ yours' : m.serving}</small></span>
                 <small>{m.kcal} kcal · P {m.protein} · C {m.carbs} · F {m.fat}</small>
               </li>
             ))}
             {canSearch && (
               <li id={`food-match-${matches.length}`} role="option" aria-selected={active >= matches.length} className="find"
-                onPointerDown={e => e.preventDefault()} onPointerMove={() => setActive(matches.length)} onClick={findProducts}>
+                onPointerMove={() => setActive(matches.length)} onClick={findProducts}>
                 <span>Search products for “{typed}”</span>
                 <small>{searched ? 'That didn’t work. Try again in a minute.' : 'Asks Open Food Facts, on the internet'}</small>
               </li>

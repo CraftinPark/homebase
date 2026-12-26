@@ -4,6 +4,9 @@ import { useAccount } from '../cloud/account';
 import { store } from '../store';
 import { AccountSection } from './AccountSection';
 
+declare const BUILT_AT: number; // from vite.config.ts
+const version = new Date(BUILT_AT).toLocaleString('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
 function saveFile() {
   const url = URL.createObjectURL(new Blob([JSON.stringify(store.get(), null, 2)], { type: 'application/json' }));
   const link = document.createElement('a');
@@ -42,6 +45,8 @@ export function DataPage() {
           if (file) restore(file);
         }} />
       </div>
+      <h2>Version</h2>
+      <p className="muted">Updated {version}</p>
     </div>
   );
 }

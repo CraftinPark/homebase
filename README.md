@@ -53,8 +53,9 @@ only work on the website.
 
 ## The website, accounts and syncing
 
-The website, the accounts and the data in them are on [Firebase](https://firebase.google.com). `npm run deploy` tests, builds and
-publishes the website and the database rules. The first time, on your computer:
+The website, the accounts and the data in them are on [Firebase](https://firebase.google.com). Every push to
+main is tested, built and published by GitHub (`.github/workflows`); the Data page shows when the version you see was built.
+The database rules are only published by `npm run deploy`. The first time, on your computer:
 
 ```bash
 npx firebase-tools@16 login

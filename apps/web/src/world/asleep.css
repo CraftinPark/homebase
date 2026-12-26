@@ -9,6 +9,12 @@ main:has(.asleep) { overflow: hidden; scrollbar-gutter: stable; } /* the space o
 nav { position: relative; z-index: 1; transition: opacity 1.5s; } /* over the darkness, which covers the window */
 #root:has(.asleep) nav { opacity: .3; transition: opacity 5s 1s; }
 #root:has(.asleep) nav:is(:hover, :focus-within) { opacity: 1; transition: opacity .3s; }
+/* On a wide screen the level, coins and music are over the menu, and so over the darkness too. */
+@media (min-width: 1280px) {
+  .status, .now-playing { transition: opacity 1.5s; }
+  #root:has(.asleep) :is(.status, .now-playing) { opacity: .3; transition: opacity 5s 1s; }
+  #root:has(.asleep) :is(.status, .now-playing):is(:hover, :focus-within) { opacity: 1; transition: opacity .3s; }
+}
 .asleep .room canvas { cursor: default; }
 
 .sleep-panel { flex: none; display: flex; align-items: center; justify-content: center; gap: 24px; height: 72px; margin: 0 16px auto; animation: fade-in 1.5s 1s backwards; transition: opacity .8s; }

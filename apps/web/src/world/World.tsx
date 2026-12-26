@@ -1,5 +1,5 @@
 import {
-  LIGHTS, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks,
+  LIGHTS, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, lightsAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -71,14 +71,15 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let left: number | null = null; // where the view starts, in art pixels from the left of the outer wall
   let frameId = 0;
 
-  // What the bookshelves show, worked out again only when the data changes.
-  let data: Data | null = null, books = roomBooks([]);
-  function booksShown() {
+  // What the bookshelves and the cork board show, worked out again only when the data changes.
+  let data: Data | null = null, books = roomBooks([]), todos = roomTodos([]);
+  function shownData() {
     if (data !== store.get()) {
       data = store.get();
       books = roomBooks(data.books);
+      todos = roomTodos(data.todos);
     }
-    return books;
+    return { books, todos };
   }
 
   // Uses the object in front of the hero.
@@ -175,7 +176,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
     };
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);
-    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, books: booksShown(), room: store.get().room, player, lights, now, calm };
+    const scene = { hero, pets: pets.map(pet => pet.figure(now, snap)), sky, date, ...shownData(), room: store.get().room, player, lights, now, calm };
     paintWorld(painter, scene);
     drawLight(g, lightingAt(sky, hero, now, calm, player.power, lights, scene.room.clock));
     const hovered = mouse && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);

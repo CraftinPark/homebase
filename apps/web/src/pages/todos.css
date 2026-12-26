@@ -19,39 +19,51 @@ main.todos dialog button.primary { color: #221d3d; background: var(--gold); bord
   background: radial-gradient(#b07a48 2px, transparent 2px) 0 0 / 24px 20px, radial-gradient(#d3a06a 2px, transparent 2px) 12px 8px / 28px 24px, #c28d58;
 }
 .board .empty { margin: 28px 0 16px; text-align: center; color: #3b230c; }
-.board summary { color: #3b230c; font-weight: 700; margin-top: 20px; }
 .add-todo, .add-step { flex-wrap: nowrap; gap: 0; }
 .add-todo input { color: #2c2440; background: #fffdf4; border-color: #2a1a14; }
 .add-todo button { color: #2c2440; background: var(--gold); border-color: #2a1a14; border-left: 0; font-weight: 700; }
 main.todos input::placeholder { color: inherit; opacity: .65; }
 
 .notes-board { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 20px; align-items: start; }
-.note { position: relative; padding: 20px 14px 14px; color: #2c2440; background: #fff0b3; box-shadow: inset 0 4px rgba(255, 255, 255, .6), inset -4px -4px rgba(90, 60, 40, .18), 4px 4px rgba(60, 35, 20, .35); }
-.note:nth-child(4n + 2) { background: #cdeedd; }
-.note:nth-child(4n + 3) { background: #ffd6d9; }
-.note:nth-child(4n) { background: #d6defc; }
-.note::before { /* a pin */
+.todo-note { position: relative; padding: 20px 14px 14px; color: #2c2440; background: #fff0b3; box-shadow: inset 0 4px rgba(255, 255, 255, .6), inset -4px -4px rgba(90, 60, 40, .18), 4px 4px rgba(60, 35, 20, .35); }
+.board .yellow { background: #fff0b3; }
+.board .green { background: #cdeedd; }
+.board .pink { background: #ffd6d9; }
+.board .blue { background: #d6defc; }
+.todo-note::before { /* a pin */
   content: ''; position: absolute; left: calc(50% - 6px); top: -6px; width: 12px; height: 12px; background: #e0504f;
   box-shadow: inset 4px 4px #ff9a8f, inset -2px -2px #a5313b, 2px 4px rgba(60, 35, 20, .4);
 }
-.note header { display: flex; align-items: flex-start; gap: 8px; }
-.note h3 { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
-.note small { font-size: 12px; line-height: 20px; opacity: .75; }
-.note .edit { min-height: 0; margin: -6px -6px -6px 0; padding: 6px; border: 0; color: inherit; background: none; line-height: 20px; opacity: .75; }
-.note .edit:hover { opacity: 1; text-decoration: underline; }
-.note > p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; opacity: .8; }
-.note ul { list-style: none; margin: 8px 0 0; padding: 0; }
-.note label { flex-direction: row; align-items: flex-start; gap: 8px; padding: 5px 0; color: inherit; line-height: 20px; cursor: pointer; }
-.note label span { min-width: 0; overflow-wrap: anywhere; }
-.note label.done span, .note.finished h3 { text-decoration: line-through; opacity: .6; }
-.note input[type=checkbox] {
+.todo-note header { display: flex; align-items: flex-start; gap: 8px; }
+.todo-note h3 { flex: 1; min-width: 0; margin: 0; font-size: 12px; line-height: 20px; overflow-wrap: anywhere; }
+.todo-note small { font-size: 12px; line-height: 20px; opacity: .75; }
+.todo-note .edit { min-height: 0; margin: -6px -6px -6px 0; padding: 6px; border: 0; color: inherit; background: none; line-height: 20px; opacity: .75; }
+.todo-note .edit:hover { opacity: 1; text-decoration: underline; }
+.todo-note > p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; opacity: .8; }
+.todo-note ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.todo-note label { flex-direction: row; align-items: flex-start; gap: 8px; padding: 5px 0; color: inherit; line-height: 20px; cursor: pointer; }
+.todo-note label span { min-width: 0; overflow-wrap: anywhere; }
+.todo-note label.done span, .todo-note.finished h3 { text-decoration: line-through; opacity: .6; }
+.todo-note input[type=checkbox] {
   flex: none; appearance: none; width: 20px; height: 20px; min-height: 0; padding: 0; cursor: pointer; background: #fffdf4; border: 2px solid #2c2440;
 }
-.note input[type=checkbox]:checked { background: #2c2440; box-shadow: inset 0 0 0 3px #fffdf4; }
-.note .add-step { margin-top: 8px; }
-.note .add-step input, .note .add-step button { min-height: 32px; padding: 4px 0; color: inherit; background: none; border: 0; border-bottom: 2px dashed rgba(44, 36, 64, .35); }
-.note .add-step button { padding: 4px 10px; font-weight: 700; }
-.note .finish { width: 100%; margin-top: 12px; color: #fffdf4; background: #2c2440; border-color: #2c2440; }
+.todo-note input[type=checkbox]:checked { background: #2c2440; box-shadow: inset 0 0 0 3px #fffdf4; }
+.todo-note .add-step { margin-top: 8px; }
+.todo-note .add-step input, .todo-note .add-step button { min-height: 32px; padding: 4px 0; color: inherit; background: none; border: 0; border-bottom: 2px dashed rgba(44, 36, 64, .35); }
+.todo-note .add-step button { padding: 4px 10px; font-weight: 700; }
+.todo-note .finish { width: 100%; margin-top: 12px; color: #fffdf4; background: #2c2440; border-color: #2c2440; }
+/* The pile of finished ones is always in the bottom right corner, as on the board in the room. */
+.finished-todos { margin-top: 28px; }
+.pile { position: relative; display: block; margin-left: auto; width: 200px; height: 88px; min-height: 0; padding: 0; border: 0; background: none; color: #2c2440; text-align: left; }
+.pile-note {
+  position: absolute; right: 0; bottom: calc(var(--up) * 6px); width: 190px; height: 64px; padding: 10px 14px; overflow: hidden;
+  box-shadow: inset 0 4px rgba(255, 255, 255, .6), inset -4px -4px rgba(90, 60, 40, .18), 2px 4px rgba(60, 35, 20, .35);
+}
+.pile-note:nth-child(even) { right: 6px; }
+.pile-note b, .pile-note > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+.pile-note b { color: #22664a; }
+.pile-note > span { text-decoration: line-through; opacity: .7; }
+.pile:hover .pile-note:last-child, .pile[aria-expanded=true] .pile-note:last-child { translate: 0 -4px; }
 .edit-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
 @media (max-width: 560px) {

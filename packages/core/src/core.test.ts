@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isPartlyRead, armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
+  roomTodos, isPartlyRead, armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, SPACE, WORLD_H, WORLD_W, distance, setWeightGoal, shelves, skyAt, weightSummary,
   weekStart, weeklyAverages, weightScale,
 } from './index';
@@ -354,7 +354,7 @@ describe('world', () => {
       const rows: string[] = [];
       paintWorld({ rect: () => {}, sprite: image => { rows.push(...image); } }, {
         hero: { x: 300, y: 112, dir, frame, moving: frame > 0 }, sky: skyAt(new Date()), date: new Date(), lights: lightsAt(skyAt(new Date())),
-        books: roomBooks([]), room: emptyData().room, pets: [], player: { ...playerAt(true), levels: [1, 0.5, 0] }, now: 0, calm: false,
+        books: roomBooks([]), todos: roomTodos([]), room: emptyData().room, pets: [], player: { ...playerAt(true), levels: [1, 0.5, 0] }, now: 0, calm: false,
       });
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -450,7 +450,7 @@ describe('world', () => {
   it('tints an object, but not the hero in front of it, and finds its top', () => {
     const sky = skyAt(new Date()), lamp = THINGS.find(t => t.name === 'lamp')!;
     const sceneWith = (x: number, y: number) => ({
-      hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), room: emptyData().room,
+      hero: { x, y, dir: 'up' as const, frame: 0, moving: false }, sky, date: new Date(), books: roomBooks([]), todos: roomTodos([]), room: emptyData().room,
       pets: [], player: playerAt(false), lights: lightsAt(sky), now: 0, calm: true,
     });
     const tintWith = (x: number, y: number) => {

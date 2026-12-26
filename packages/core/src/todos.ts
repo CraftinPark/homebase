@@ -51,3 +51,8 @@ export const sortTodos = (todos: Todo[]) => ({
   open: todos.filter(t => !t.finished),
   finished: todos.filter(t => t.finished).sort((a, b) => b.finished.localeCompare(a.finished)),
 });
+
+export const NOTE_COLORS = ['yellow', 'green', 'pink', 'blue'] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+// Each to-do keeps its color. An id starts with the time in 8 letters, one more for each to-do of a pasted list, so they take turns.
+export const noteColor = ({ id }: Todo): NoteColor => NOTE_COLORS[(parseInt(id.slice(0, 8), 36) || 0) % NOTE_COLORS.length];

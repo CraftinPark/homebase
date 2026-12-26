@@ -17,6 +17,7 @@ export * from './pages';
 export * from './shop';
 export * from './weather';
 export * from './astronomy';
+export * from './room/board';
 export * from './room/clocks';
 export * from './room/decoration';
 export * from './room/mats';

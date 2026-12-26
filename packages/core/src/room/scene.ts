@@ -1,5 +1,6 @@
 import { paintClock } from './clocks';
 import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
+import type { RoomTodos } from './board';
 import type { RoomBooks } from '../library';
 import type { Levels } from '../music';
 import type { RecordPlayer } from './player';
@@ -20,6 +21,7 @@ export interface Scene {
   sky: Sky;
   date: Date;
   books: RoomBooks;
+  todos: RoomTodos;
   room: RoomStyle;
   player: RecordPlayer;
   lights: Lights; // from lightsAt
@@ -39,7 +41,7 @@ function paintShell({ rect }: Painter, { wall, floor }: RoomStyle) {
 }
 
 // Paints the whole room without its light, which is in light.ts.
-export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, player, lights, now, calm }: Scene) {
+export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, room, player, lights, now, calm }: Scene) {
   const { rect } = p;
   paintShell(p, room);
   MAT_PAINT[room.mat]((color, x, y, w, h) => rect(color, (WORLD_W - MAT_W) / 2 + x, MAT_Y + y, w, h));
@@ -56,7 +58,7 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, room, pla
   const items = THINGS.map(o => ({
     base: o.front,
     paint: () => furniture[o.name](rect, o.x, o.y, {
-      books, lights, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
+      books, todos, lights, player: calm && player.power ? { ...player, levels: STILL } : player, now: calm ? 0 : now,
     }),
   }));
   items.push({
@@ -77,12 +79,12 @@ type Pixels = Map<string, [number, number]>;
 const pixelKey = (x: number, y: number) => `${x},${y}`;
 
 // The pixels of an object, without its shadows and steam.
-function shapeOf(thing: Thing, { books, lights, player, now }: Scene): Pixels {
+function shapeOf(thing: Thing, { books, todos, lights, player, now }: Scene): Pixels {
   const shape: Pixels = new Map();
   furniture[thing.name]((color, x, y, w, h) => {
     if (color.startsWith('rgba')) return;
     for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) shape.set(pixelKey(px, py), [px, py]);
-  }, thing.x, thing.y, { books, lights, player, now });
+  }, thing.x, thing.y, { books, todos, lights, player, now });
   return shape;
 }
 

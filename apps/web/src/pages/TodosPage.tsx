@@ -1,8 +1,8 @@
 import {
-  addSteps, addTodos, changeStep, changeTodo, deleteStep, deleteTodo, finishTodo, linesOf, reopenTodo, sortTodos, stepsDone,
+  addSteps, addTodos, changeStep, changeTodo, deleteStep, deleteTodo, finishTodo, linesOf, noteColor, reopenTodo, sortTodos, stepsDone,
   type Data, type Todo,
 } from '@homebase/core';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { store, useData } from '../store';
 import { Dialog } from './Dialog';
 
@@ -31,7 +31,7 @@ function AddLine({ label, className, add }: { label: string; className?: string;
 function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
   const done = stepsDone(todo), total = todo.steps.length;
   return (
-    <li className={todo.finished ? 'note finished' : 'note'}>
+    <li className={`todo-note ${noteColor(todo)}${todo.finished ? ' finished' : ''}`}>
       <header>
         <input type="checkbox" checked={!!todo.finished} aria-label={`${todo.title} is done`}
           onChange={() => store.update(d => (todo.finished ? reopenTodo(d, todo.id) : finishTodo(d, todo.id)))} />
@@ -99,6 +99,7 @@ function TodoDialog({ todo, onClose }: { todo: Todo; onClose: () => void }) {
 export function TodosPage() {
   const { todos } = useData();
   const { open, finished } = sortTodos(todos);
+  const [spread, setSpread] = useState(false); // whether the pile of finished ones is laid out
   const [editId, setEditId] = useState<string | null>(null);
   const edited = todos.find(t => t.id === editId);
   const notes = (list: Todo[]) => <ul className="notes-board">{list.map(t => <Note key={t.id} todo={t} onEdit={() => setEditId(t.id)} />)}</ul>;
@@ -112,10 +113,18 @@ export function TodosPage() {
         <AddLine label="Add a to-do" className="add-todo" add={addTodos} />
         {open.length > 0 ? notes(open) : <p className="empty">{finished.length ? 'All done!' : 'What do you want to get done?'}</p>}
         {finished.length > 0 && (
-          <details>
-            <summary>Done ({finished.length})</summary>
-            {notes(finished)}
-          </details>
+          <section className="finished-todos">
+            <button type="button" className="pile" aria-expanded={spread} aria-label={`${finished.length} done, ${spread ? 'put back on the pile' : 'show them'}`}
+              onClick={() => setSpread(!spread)}>
+              {/* The latest on top; a pile doesn't get higher than a few. */}
+              {finished.slice(0, 4).reverse().map((t, i, sheets) => (
+                <span key={t.id} className={`pile-note ${noteColor(t)}`} style={{ '--up': i } as CSSProperties}>
+                  {i === sheets.length - 1 && <><b>✓ {finished.length} done</b><span>{t.title}</span></>}
+                </span>
+              ))}
+            </button>
+            {spread && notes(finished)}
+          </section>
         )}
       </div>
       {edited && <TodoDialog todo={edited} onClose={() => setEditId(null)} />}

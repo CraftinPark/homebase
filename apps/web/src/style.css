@@ -34,9 +34,11 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .curtain.closed { opacity: 1; pointer-events: auto; transition: opacity .24s ease-in; }
 @media (prefers-reduced-motion: reduce) { .curtain { display: none; } }
 .page { max-width: 960px; margin: 0 auto; padding: 16px 16px 48px; }
-.world { min-height: 100%; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.world { height: 100%; position: relative; }
+.first-screen { min-height: 100%; display: flex; flex-direction: column; align-items: center; }
+.first-screen .room { margin-top: auto; }
 .room { flex: none; position: relative; max-width: 100%; }
-.world canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
+.room canvas { display: block; max-width: 100%; touch-action: none; cursor: pointer; }
 .thing-name {
   --fill: #fff; --edge: #5f5674; color: #1d1830;
   position: absolute; inset: 0 auto 0 var(--room-left, 0); width: var(--whole-room, 100%); /* the whole room, of which a phone shows a part */
@@ -59,11 +61,11 @@ main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-color: var(--line) va
 .thing-name .line { fill: var(--edge); }
 .thing-name .fill { fill: var(--fill); }
 @media (prefers-reduced-motion: reduce) { .thing-name { transition: none; animation: none; } }
-.world p {
-  flex: none; display: grid; place-content: center; height: 72px; margin: 0 12px;
+.first-screen p {
+  flex: none; display: grid; place-content: center; height: 72px; margin: 0 12px auto;
   text-align: center; font-size: 13px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 8px #000;
 }
-.world p button { font-size: 15px; }
+.first-screen p button { font-size: 15px; }
 kbd { font: inherit; font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 1px 5px; margin-left: 6px; }
 @media (hover: none) { kbd { display: none; } }
 

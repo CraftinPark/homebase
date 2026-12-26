@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { MAT_H, MAT_PAINT, MAT_W, SHOP, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, paintOutside, skyAt, WALL_PAINT, FLOOR_PAINT, buyItem, emptyData, inUse, owns, placeItem, upgrade } from './index';
+import { FLOOR_PAINT, KIND_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_KINDS, TEST_COINS, VIEW_H, VIEW_PAINT, VIEW_W, WALL_PAINT, buyItem, emptyData, inUse, owns, paintOutside, placeItem, skyAt, upgrade } from './index';
 
 const brick = SHOP.find(i => i.id === 'brick')!;
 const lavender = SHOP.find(i => i.id === 'lavender')!;
+
+it('has whole pictures for every kind', () => {
+  for (const { rows, colors } of [...SHOP_KINDS.map(k => KIND_ART[k.kind]), PAINT_POT]) {
+    expect(new Set(rows.map(r => r.length)).size, rows.join('\n')).toBe(1);
+    for (const letter of rows.join('').replaceAll('.', '')) expect(colors).toHaveProperty(letter);
+  }
+});
 
 describe('shop', () => {
   it('takes the price once and puts the item in the room', () => {

@@ -1,0 +1,92 @@
+/* The way down to Customize, at the bottom of the first screen. */
+.to-customize { flex: none; height: 44px; min-height: 0; margin-bottom: 4px; padding: 0 16px; border: 0; background: none; color: var(--muted); font: 12px/1 Galmuri, ui-monospace, monospace; }
+.to-customize:hover { color: #ffd05e; }
+.to-customize i { display: block; width: 14px; height: 8px; margin: 7px auto 0; background: currentColor; clip-path: polygon(0 0, 28% 0, 28% 25%, 42% 25%, 42% 50%, 58% 50%, 58% 25%, 72% 25%, 72% 0, 100% 0, 100% 25%, 86% 25%, 86% 50%, 72% 50%, 72% 75%, 58% 75%, 58% 100%, 42% 100%, 42% 75%, 28% 75%, 28% 50%, 14% 50%, 14% 25%, 0 25%); animation: nudge 1.6s steps(3) infinite alternate; }
+@keyframes nudge { to { transform: translateY(4px); } }
+
+/* Customize is a market stall. The pixel font is sharp at multiples of 12 pixels. */
+.customize {
+  --ink: #2a1a3a; --paper: #fff3d9; --muted: #cbb6e6;
+  min-height: 100%; padding-bottom: 40px; color: #fff6e4; font: 12px/1.5 Galmuri, ui-monospace, monospace;
+  background: radial-gradient(#5b3f86 2px, transparent 2px) 0 0 / 32px 32px, radial-gradient(#5b3f86 2px, transparent 2px) 16px 16px / 32px 32px, linear-gradient(#4a3174, #2c1d4a);
+}
+.customize button { font: inherit; }
+.awning { height: 44px; background: radial-gradient(circle at 24px 24px, #ef6a5b 20px, transparent 21px) 0 0 / 96px 44px, radial-gradient(circle at 72px 24px, #fff3d9 20px, transparent 21px) 0 0 / 96px 44px, repeating-linear-gradient(90deg, #ef6a5b 0 48px, #fff3d9 48px 96px) 0 0 / 100% 26px no-repeat; filter: drop-shadow(0 6px rgba(20, 10, 40, .35)); }
+.customize > header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px 24px; padding: 20px 16px 24px; }
+.customize h1 { margin: 0; font-size: 48px; line-height: 1; letter-spacing: 3px; color: #ffd05e; text-shadow: 0 4px #ef6a5b, 0 8px #7a2f5c; }
+.customize header p { margin: 14px 0 0; color: var(--muted); }
+.coins { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.purse { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 24px; line-height: 1; color: #ffe9a8; background: #20133a; box-shadow: inset 0 4px #140b26, 0 0 0 4px #ffd05e, 0 0 0 8px #20133a; }
+.purse svg { width: 24px; height: 24px; }
+.purse button { min-height: 0; padding: 4px 8px; font-size: 12px; border-style: dashed; color: var(--muted); background: none; }
+
+.workshop { display: grid; grid-template-columns: minmax(0, 504px) minmax(0, 1fr); align-items: start; gap: 28px; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.easel { position: sticky; top: 16px; z-index: 2; background: #b5733f; box-shadow: inset 0 4px #dba063, inset -4px -4px #7e4b29, 0 0 0 4px var(--ink), 0 12px 0 4px rgba(20, 10, 40, .35); padding: 12px; }
+.easel.trying { background: #e8a33a; box-shadow: inset 0 4px #ffd98a, inset -4px -4px #b06f22, 0 0 0 4px var(--ink), 0 12px 0 4px rgba(20, 10, 40, .35); }
+.picture { position: relative; box-shadow: 0 0 0 4px var(--ink); }
+.picture canvas { display: block; width: 100%; image-rendering: pixelated; }
+.deal { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 12px; color: var(--ink); }
+.deal > span { flex: 1; min-width: 0; line-height: 16px; }
+.deal b, .deal small { display: block; font-size: 12px; }
+.deal button { min-height: 40px; padding: 4px 12px; white-space: nowrap; color: var(--ink); background: var(--paper); border-color: var(--ink); }
+.deal .buy { display: flex; align-items: center; gap: 8px; font-weight: 700; background: #8fe08a; box-shadow: inset 0 3px #c9f7bd, inset 0 -3px #56a860; }
+.deal .buy:hover:not(:disabled) { background: #a9f0a0; }
+.deal .buy:disabled { opacity: .5; cursor: not-allowed; }
+.sparks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sparks i { position: absolute; left: calc(5% + var(--i) * 10%); bottom: 10%; width: 8px; height: 8px; background: #ffd05e; box-shadow: 0 0 0 2px var(--ink); opacity: 0; animation: spark .9s calc(var(--i) * 37ms) steps(9); }
+.sparks i:nth-child(3n) { background: #8fe08a; } .sparks i:nth-child(3n + 1) { background: #ef8fb8; }
+@keyframes spark { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-220px) rotate(180deg); } }
+
+/* Each kind has its own color, which its tab shares with the shelf below. */
+.wall { --tint: #c39bf0; --deep: #7a55ad; } .floor { --tint: #f0b070; --deep: #a8683a; } .mat { --tint: #ff958a; --deep: #b8494a; }
+.outside { --tint: #86cdf5; --deep: #3f7fb0; } .clock { --tint: #ffd76a; --deep: #b98528; }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 0 4px; }
+.tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 8px 2px 6px; margin-top: 8px; border: 0; color: var(--ink); background: var(--deep); box-shadow: 0 0 0 4px var(--ink); }
+.tabs button:hover { background: var(--tint); }
+.tabs button[aria-pressed=true] { margin-top: 0; padding-bottom: 14px; font-weight: 700; background: var(--tint); }
+.tabs button:not([aria-pressed=true]) { color: #fff6e4; }
+.goods { position: relative; padding: 16px; background: var(--tint); box-shadow: inset 0 -6px var(--deep), 0 0 0 4px var(--ink), 0 12px 0 4px rgba(20, 10, 40, .35); }
+.goods ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 16px; }
+.goods li { display: grid; }
+.good { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 8px 8px 12px; border: 0; color: var(--ink); background: var(--paper); line-height: 14px; box-shadow: inset 0 -4px #e2cda2, 0 0 0 3px var(--ink); transition: transform .12s; }
+.good:hover, .good:focus-visible { transform: translateY(-4px) rotate(-1deg); }
+.good canvas { display: block; width: 100%; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--ink); }
+.good b { flex: 1; }
+.good[aria-pressed=true] { outline: 4px solid #fff; outline-offset: 3px; }
+.tag { padding: 3px 10px; color: var(--ink); background: #ffd76a; box-shadow: inset 0 2px #fff0b8, 0 0 0 2px var(--ink); }
+.tag .coins { gap: 5px; }
+.good .tag:not(:has(.coins)) { background: #d9ecd2; }
+.good.used .tag { color: #fff; background: #3f8f5a; box-shadow: inset 0 2px #6fc088, 0 0 0 2px var(--ink); }
+.weather { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; color: var(--ink); }
+.weather button { min-height: 38px; padding: 4px 12px; color: var(--ink); background: var(--paper); border-color: var(--ink); }
+.weather button[aria-pressed=true] { background: #8fe08a; }
+.weather span { flex: 1 1 200px; font-size: 12px; color: inherit; }
+.weather a { color: inherit; }
+
+@media (max-width: 860px) {
+  .workshop { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 0 12px; }
+  .easel { top: 8px; width: min(100%, 340px); margin: 0 auto; padding: 8px; }
+  .deal { min-height: 44px; margin-top: 8px; }
+  .deal button { padding: 4px 8px; }
+}
+@media (max-width: 560px) {
+  .customize > header { gap: 14px; padding: 12px 12px 20px; }
+  .customize > header > .pixels { display: none; }
+  .customize h1 { font-size: 36px; letter-spacing: 1px; }
+  .customize header p { display: none; }
+  .purse { margin-top: 4px; }
+  /* The picture stays small and on top, beside what it is about, so that a whole kind fits below it. */
+  .easel { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 12px; width: 100%; }
+  .deal { flex-wrap: wrap; align-content: center; margin: 0; }
+  .deal > span { flex: 1 0 100%; }
+  .deal button { flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 4px 6px; }
+  .deal .buy { order: -1; } .deal > span { order: -2; }
+  .tabs button, .good { scroll-margin-top: 190px; }
+  .goods { padding: 12px; }
+  .goods ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .good { gap: 6px; padding: 6px 4px 10px; }
+  .tag { padding: 3px 7px; }
+}
+@media (max-height: 560px) { .easel { position: static; } }
+@media (prefers-reduced-motion: reduce) { .to-customize i, .sparks i { animation: none; } .good { transition: none; } .good:hover { transform: none; } }

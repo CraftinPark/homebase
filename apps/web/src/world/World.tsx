@@ -11,13 +11,13 @@ import { pets, savePets } from '../pets';
 import { store } from '../store';
 import { localSky } from '../weather';
 import { canvasLighting, canvasPainter } from './canvas';
-import { Shop } from './Shop';
+import { Customize } from './Customize';
 import { ThingName, type Tip } from './ThingName';
 
 const EDGE = 6; // the wall around the room, in art pixels
 const VIEW_W = WORLD_W + EDGE * 2, VIEW_H = WORLD_H + EDGE * 2;
 const MAX_WIDTH = 760; // of the room on the page, in CSS pixels
-const HINT_HEIGHT = 72, SHOP_BAR_HEIGHT = 56; // kept free below the room for the text and the top of the shop
+const HINT_HEIGHT = 72, CUE_HEIGHT = 56; // kept free below the room for the text and the way down to Customize
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
 const FOLLOW_MS = 350; // how far the view stays behind the hero, where the room is wider than the screen
@@ -95,10 +95,10 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
 
   // The whole room is visible, but on a phone it is as high as the screen allows, and the view follows the hero sideways.
   function fit() {
-    const page = box.parentElement!; // it scrolls when the shop doesn't fit
+    const page = box.parentElement!; // it scrolls down to Customize
     const dpr = window.devicePixelRatio || 1;
     const across = Math.round(box.clientWidth * dpr);
-    const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - SHOP_BAR_HEIGHT) * dpr;
+    const width = Math.min(across, MAX_WIDTH * dpr), height = (page.clientHeight - HINT_HEIGHT - CUE_HEIGHT) * dpr;
     // Whole device pixels per art pixel keep the art sharp.
     scale = Math.max(1, phone.matches
       ? Math.max(Math.floor(height / VIEW_H), Math.ceil(across / VIEW_W))
@@ -240,6 +240,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   window.addEventListener('blur', letGo, { signal });
 
   window.addEventListener('keydown', e => {
+    if (canvas.getBoundingClientRect().bottom < box.parentElement!.getBoundingClientRect().top + 40) return; // scrolled away: the keys scroll
     if (isLeaving() || isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const near = walker.facing();
     if (near && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(e.target as Element).closest?.('a, button')) {
@@ -277,6 +278,7 @@ export function World() {
   const [tips, setTips] = useState<Tip[]>([]); // every name so far, so that each fades on its own
   const [named, setNamed] = useState<Use | null>(null);
   const world = useRef<ReturnType<typeof runWorld>>(null);
+  const customize = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const running = runWorld(box.current!, canvas.current!, () => setWalked(true), setNear, next => {
       if (next) setTips(before => [...before.filter(t => t.use !== next.use), next]);
@@ -288,26 +290,32 @@ export function World() {
 
   return (
     <div className="world" ref={box}>
-      <div className="room">
-        <canvas ref={canvas} role="img"
-          aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
-        {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
+      {/* What is visible without scrolling: the room, with space around it for more. */}
+      <div className="first-screen">
+        <div className="room">
+          <canvas ref={canvas} role="img"
+            aria-label="Your room, with a bookshelf and a book table for Books, a fridge for Health, a desk for Routines, a cork board for To-do, a record player for music, a cat that lives there, and lamps and a switch for the lights. The links above open them too." />
+          {tips.map(tip => <ThingName key={tip.use} tip={tip} shown={tip.use === named} />)}
+        </div>
+        <p>
+          {near ? (
+            <button type="button" onClick={() => world.current?.open(near)}>
+              {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
+                : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
+                : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
+            </button>
+          ) : !walked && (
+            <>
+              <span className="with-mouse">Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
+              <span className="with-finger">Tap or hold where you want to go.<br />Tap things to use them, such as the bookshelf, the fridge or a lamp.</span>
+            </>
+          )}
+        </p>
+        <button type="button" className="to-customize" onClick={() => customize.current?.scrollIntoView({
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        })}>Customize<i aria-hidden="true" /></button>
       </div>
-      <p>
-        {near ? (
-          <button type="button" onClick={() => world.current?.open(near)}>
-            {near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
-              : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
-              : PAGES.find(p => p.id === near)!.label} <kbd>Space</kbd>
-          </button>
-        ) : !walked && (
-          <>
-            <span className="with-mouse">Walk with the arrow keys, or click or hold where you want to go.<br />Click things to use them, such as the bookshelf, the fridge or a lamp.</span>
-            <span className="with-finger">Tap or hold where you want to go.<br />Tap things to use them, such as the bookshelf, the fridge or a lamp.</span>
-          </>
-        )}
-      </p>
-      <Shop />
+      <Customize ref={customize} />
     </div>
   );
 }

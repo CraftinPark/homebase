@@ -1,6 +1,6 @@
 import { BAR_BEATS, BEAT_SECONDS, composeBar, type Note } from './music';
 
-// Wind, waves or rain under a track: noise around a pitch, which swells and fades.
+// Wind, waves or rain, barely there under a track: noise around a pitch, which swells and fades.
 export interface Air { hz: number; level: number; depth: number; seconds: number }
 
 export interface Track {
@@ -46,32 +46,32 @@ export function composeAmbient({ chords, seconds, glints = 0, breath }: Piece, b
 
 const ambient = (id: string, title: string, piece: Piece, air?: Air): Track => ({
   id, title, beatSeconds: 1, barBeats: piece.seconds, bars: piece.bars, compose: (bar, random) => composeAmbient(piece, bar, random),
-  hall: true, crackle: 0.08, drift: 3, air,
+  hall: true, crackle: 0.03, drift: 3, air,
 });
 
 export const ALBUMS: Album[] = [
   {
     title: 'Homebase',
-    tracks: [{ id: 'evening', title: 'Slow Evening', beatSeconds: BEAT_SECONDS, barBeats: BAR_BEATS, compose: composeBar, crackle: 0.35, drift: 7 }],
+    tracks: [{ id: 'evening', title: 'Slow Evening', beatSeconds: BEAT_SECONDS, barBeats: BAR_BEATS, compose: composeBar, crackle: 0.12, drift: 7 }],
   },
   {
     title: 'Quiet Hours',
     tracks: [
       ambient('snow', 'Snow on the Roof', {
         chords: [[38, 57, 62, 64, 69], [43, 55, 62, 66, 69], [35, 54, 62, 66, 69], [43, 57, 59, 62, 66]], seconds: 16, bars: 16, glints: 0.5,
-      }, { hz: 420, level: 0.1, depth: 0.7, seconds: 13 }),
+      }, { hz: 420, level: 0.035, depth: 0.7, seconds: 13 }),
       ambient('tide', 'Low Tide', {
         chords: [[41, 53, 60, 64, 67], [36, 55, 60, 62, 67], [38, 53, 57, 64, 65], [34, 53, 58, 62, 65]], seconds: 18, bars: 16, glints: 0.2,
-      }, { hz: 700, level: 0.16, depth: 0.9, seconds: 9 }),
+      }, { hz: 700, level: 0.056, depth: 0.9, seconds: 9 }),
       ambient('rain', 'Rain on the Window', {
         chords: [[33, 57, 60, 64, 71], [41, 57, 60, 64, 67], [36, 55, 59, 64, 67], [40, 55, 59, 62, 66]], seconds: 15, bars: 16, glints: 0.35,
-      }, { hz: 2600, level: 0.13, depth: 0.25, seconds: 21 }),
+      }, { hz: 2600, level: 0.045, depth: 0.25, seconds: 21 }),
       ambient('lamp', 'Lamplight', {
         chords: [[39, 55, 58, 62, 65], [44, 55, 60, 63, 67], [36, 55, 58, 63, 65], [44, 56, 58, 63, 67]], seconds: 17, bars: 16, glints: 0.4,
       }),
       ambient('asleep', 'The Cat Is Asleep', {
         chords: [[40, 56, 59, 63, 66], [45, 56, 59, 61, 64], [37, 56, 59, 64, 66], [45, 57, 59, 64, 66]], seconds: 14, bars: 18, breath: true,
-      }, { hz: 260, level: 0.09, depth: 0.8, seconds: 7 }),
+      }, { hz: 260, level: 0.032, depth: 0.8, seconds: 7 }),
     ],
   },
 ];

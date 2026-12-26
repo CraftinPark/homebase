@@ -488,7 +488,10 @@ describe('world', () => {
       expect(right[0][0] - left[1][0]).toBeCloseTo(2);
       expect(right[3][0] - left[2][0]).toBeCloseTo(2);
     }
-    for (const [near, far] of [[nearLeft, farLeft], [nearRight, farRight]]) expect(far[0][1] - near[3][1]).toBe(3);
+    for (const [near, far] of [[nearLeft, farLeft], [nearRight, farRight]]) {
+      expect(far[0][1] - near[3][1]).toBe(6);
+      expect(far[3][1] - far[0][1]).toBe(near[3][1] - near[0][1]); // the bar is in the middle
+    }
     expect([nearLeft[0][1], farLeft[3][1]]).toEqual([50, 128]);
   });
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {

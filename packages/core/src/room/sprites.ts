@@ -345,7 +345,7 @@ export const decor = {
     r('#7a4a2b', x, y, 44, 30);
     paintOutside((color, px, py, w, h) => r(color, x + 2 + px, y + 2 + py, w, h), outside, sky, now);
     r('#7a4a2b', x + 21, y + 2, 2, 26);
-    r('#7a4a2b', x + 2, y + 14, 40, 1);
+    r('#7a4a2b', x + 2, y + 14, 40, 2);
     r('#94603a', x - 2, y + 30, 48, 2);
   },
 };

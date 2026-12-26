@@ -90,7 +90,7 @@ const MUSIC_LAMP: Lamp = { x: 228, y: 154, radius: 40, color: '255,150,200', lig
 export const WINDOW_X = 98; // the window's left edge
 export const WINDOW_Y = 8;
 // Its four panes. The light in the room doesn't change what is outside.
-const PANES = [2, 23].flatMap(x => [[2, 12], [15, 13]].map(([y, h]) => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h, color: '#ffffff' })));
+const PANES = [2, 23].flatMap(x => [2, 16].map(y => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h: 12, color: '#ffffff' })));
 
 // Where the light through each pane falls on the floor, three times as long as the pane is high. The bottom of the window
 // lands next to the wall, and the bars leave their shadows between the panes.

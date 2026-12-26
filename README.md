@@ -27,7 +27,7 @@ from your time zone, until you turn on the local weather and sun under Outside i
 [Open-Meteo](https://open-meteo.com), which gets only your rough location. Backups don't contain it.
 
 The record player plays music, which the app composes itself: an endless lofi track, and Quiet Hours, an ambient album. Click it, or the label
-over it, from anywhere in the room. While it plays, every page shows the track; click its name to choose another. The tracks are in
+over it, from anywhere in the room. While it plays, every page shows the track; click its name to choose another track or album. The tracks are in
 `packages/core/src/tracks.ts`, and `apps/web/src/music.ts` turns them into sound.
 It goes on after a reload; if the browser blocks sound at first, it starts with your first click or key press.
 

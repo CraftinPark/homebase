@@ -1,3 +1,4 @@
+import { HOMEBASE_COVER, QUIET_HOURS_COVER, type Cover } from './covers';
 import { BAR_BEATS, BEAT_SECONDS, composeBar, type Note } from './music';
 
 // Wind, waves or rain, barely there under a track: noise around a pitch, which swells and fades. With a depth of 1 it fades out completely.
@@ -15,7 +16,7 @@ export interface Track {
   drift: number; // how far the pitch wavers, in cents
   air?: Air;
 }
-export interface Album { title: string; tracks: Track[] }
+export interface Album { title: string; cover: Cover; tracks: Track[] }
 
 interface Piece {
   chords: number[][]; // the low note, then the notes above it
@@ -56,10 +57,12 @@ const ambient = (id: string, title: string, piece: Piece, air?: Air): Track => (
 export const ALBUMS: Album[] = [
   {
     title: 'Homebase',
+    cover: HOMEBASE_COVER,
     tracks: [{ id: 'evening', title: 'Slow Evening', beatSeconds: BEAT_SECONDS, barBeats: BAR_BEATS, compose: composeBar, crackle: 0.12, drift: 7 }],
   },
   {
     title: 'Quiet Hours',
+    cover: QUIET_HOURS_COVER,
     tracks: [
       ambient('snow', 'Snow on the Roof', {
         chords: [[38, 57, 62, 64, 69], [43, 55, 62, 66, 69], [35, 54, 62, 66, 69], [43, 57, 59, 62, 66]], seconds: 16, bars: 16, glints: 0.5,
@@ -81,10 +84,11 @@ export const ALBUMS: Album[] = [
 ];
 
 const ALL = ALBUMS.flatMap(a => a.tracks);
-const after = (tracks: Track[], track: Track) => tracks[(tracks.indexOf(track) + 1) % tracks.length];
+const after = (tracks: Track[], track: Track, steps = 1) => tracks[(tracks.indexOf(track) + steps + tracks.length) % tracks.length];
 
 export const trackById = (id: string | null) => ALL.find(t => t.id === id) ?? ALL[0];
 export const albumOf = (track: Track) => ALBUMS.find(a => a.tracks.includes(track))!;
-// The one after it on all albums, and the one that follows by itself, which stays on the album.
+// The ones after and before it on all albums, and the one that follows by itself, which stays on the album.
 export const nextTrack = (track: Track) => after(ALL, track);
+export const previousTrack = (track: Track) => after(ALL, track, -1);
 export const nextOnAlbum = (track: Track) => after(albumOf(track).tracks, track);

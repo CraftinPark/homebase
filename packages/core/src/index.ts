@@ -14,6 +14,7 @@ export * from './routines';
 export * from './todos';
 export * from './music';
 export * from './tracks';
+export * from './covers';
 export * from './pages';
 export * from './pageArt';
 export * from './shop';

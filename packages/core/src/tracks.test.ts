@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALBUMS, albumOf, nextOnAlbum, nextTrack, trackById } from './index';
+import { ALBUMS, albumOf, nextOnAlbum, nextTrack, previousTrack, trackById } from './index';
 
 const all = ALBUMS.flatMap(a => a.tracks);
 const [lofi, quiet] = ALBUMS;
@@ -14,8 +14,15 @@ describe('tracks', () => {
   it('skips through all albums, but stays on the album by itself', () => {
     expect(nextTrack(lofi.tracks[0])).toBe(quiet.tracks[0]);
     expect(nextTrack(all[all.length - 1])).toBe(all[0]);
+    for (const t of all) expect(previousTrack(nextTrack(t))).toBe(t);
     for (const t of all) expect(albumOf(nextOnAlbum(t))).toBe(albumOf(t));
     expect(nextOnAlbum(quiet.tracks[quiet.tracks.length - 1])).toBe(quiet.tracks[0]);
+  });
+  it('has a square cover for every album, with only its own colors', () => {
+    for (const { cover } of ALBUMS) {
+      expect(cover.rows.length).toBe(16);
+      for (const row of cover.rows) expect(row.length === 16 && [...row].every(c => c in cover.colors)).toBe(true);
+    }
   });
   it('starts every note inside its bar', () => {
     for (const t of all) for (let bar = 0; bar < 60; bar++) for (const n of t.compose(bar)) {

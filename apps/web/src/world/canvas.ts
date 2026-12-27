@@ -1,5 +1,5 @@
 import {
-  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, type Glow, type Lighting, type Painter, type Sprite,
+  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, type Figure, type Glow, type Lighting, type Painter, type Sprite,
 } from '@homebase/core';
 
 type Context = CanvasRenderingContext2D;
@@ -51,13 +51,22 @@ function drawGlow(g: Context, { x, y, radius, color, alpha }: Glow) {
 export function canvasLighting() {
   const shade = newCanvas(WORLD_W, WORLD_H);
   const shine = newCanvas(WORLD_W, WORLD_H);
-  return (g: Context, light: Lighting) => {
+  const panes = newCanvas(WORLD_W, WORLD_H);
+  panes.imageSmoothingEnabled = false;
+  // `before` is what can be in front of the window, such as a cat on its sill: the light of the room falls on it.
+  return (g: Context, light: Lighting, before: readonly Pick<Figure, 'paint'>[]) => {
+    panes.globalCompositeOperation = 'source-over';
+    panes.clearRect(0, 0, WORLD_W, WORLD_H);
+    light.panes.forEach(b => canvasPainter(panes).rect(b.color, b.x, b.y, b.w, b.h));
+    panes.globalCompositeOperation = 'destination-out';
+    before.forEach(figure => figure.paint(canvasPainter(panes)));
+
     shade.globalCompositeOperation = 'source-over';
     shade.fillStyle = light.ambient;
     shade.fillRect(0, 0, WORLD_W, WORLD_H);
     shade.globalCompositeOperation = 'lighter';
     light.pools.forEach(p => drawGlow(shade, p));
-    light.panes.forEach(b => canvasPainter(shade).rect(b.color, b.x, b.y, b.w, b.h));
+    shade.drawImage(panes.canvas, 0, 0);
 
     shine.clearRect(0, 0, WORLD_W, WORLD_H);
     shine.globalCompositeOperation = 'lighter';

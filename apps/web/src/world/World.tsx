@@ -276,7 +276,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       light.glows.push({ ...at, radius: 24, color: '255,205,110', alpha: 0.12 + 0.1 * dim });
     }
     if (scene.bible.candle) light.glows.push({ x: BIBLE_CASE.x + 37.5, y: BIBLE_CASE.y - 13, radius: 18, color: '255,180,90', alpha: 0.4 - 0.25 * lights.ceiling });
-    drawLight(g, light);
+    drawLight(g, light, scene.pets);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;
     // Lights are tinted; everything else says what it is.

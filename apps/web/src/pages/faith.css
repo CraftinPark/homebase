@@ -60,7 +60,9 @@ main.faith textarea::placeholder { color: #7d6648; }
   .faith-title { gap: 14px; padding-bottom: 16px; }
   .faith-title h1 { font-size: 36px; letter-spacing: 2px; }
   .lectern { border-width: 12px 8px 8px; }
-  .scrolls { padding: 0 8px; justify-content: center; }
-  .tome { width: 24px; }
+  /* Full rows: 3 of 13 for the Old Testament, and 14 and 13 for the New. */
+  .scrolls { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); padding: 0 4px; }
+  .lectern section + section .scrolls { grid-template-columns: repeat(14, minmax(0, 1fr)); }
+  .tome { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { main.faith *, main.faith *::before { animation: none !important; transition: none !important; } }

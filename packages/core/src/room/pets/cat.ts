@@ -148,7 +148,7 @@ const eatOrDrink = (need: 'hunger' | 'thirst') => function* (cat: Cat): Part {
   // It stops now and then, and a careful cat looks up more.
   for (const enough = 0.25 * cat.random() * (1 - read('greedy')); read(need) > enough;) {
     const ms = between(cat, 5000, 16_000);
-    yield { pose: 'eat', dir: 'left', ms };
+    yield { pose: 'eat', dir: 'right', ms };
     cat.mind.relieve(need, ms / 75_000);
     if (cat.random() < 0.2 + 0.5 * read('suspicion')) yield { pose: 'sit', dir: 'down', look: 'hero', ms: between(cat, 2000, 9000) };
   }
@@ -244,7 +244,7 @@ const PLAYER: Spot = { x: thingNamed('music').x + 20, y: thingNamed('music').y +
 function goalOf(cat: Cat, { activity, place }: CatOption): Interest['at'] {
   if (place) return place === cat.placeName ? null : spotOf(place);
   if (activity === 'visit') return cat.heroSpot;
-  return activity === 'eat' ? { ...BOWLS.food, x: 9, z: 0 } : activity === 'drink' ? { ...BOWLS.water, x: 9, z: 0 } : null;
+  return activity === 'eat' ? { ...BOWLS.food, x: 232, z: 0 } : activity === 'drink' ? { ...BOWLS.water, x: 232, z: 0 } : null;
 }
 
 // What it may look at. Mostly that is what it has on its mind: what it feels like doing, even if it never gets up for it.

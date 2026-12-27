@@ -26,6 +26,7 @@ const MUSIC_HEIGHT = 36; // of the strip that says what plays on a phone, as in 
 const GIFT_OPEN_MS = 1300, GIFT_NEAR = 24; // how long the open gift stays, and how near the hero is for the keys to open it
 const inGift = ({ x, y }: { x: number; y: number }) => Math.abs(x - GIFT.x) < 12 && y > GIFT.y - 20 && y < GIFT.y + 5; // easy to hit with a finger
 type Near = Use | 'gift';
+const BIBLE_CASE = thingNamed('bible');
 const OUT_OF_VIEW = 12; // CSS pixels from the edge of the screen, where a name can't point at its object any more
 const TINT = 0.22, TINT_IN_MS = 180, TINT_OUT_MS = 300; // how strong a light under the mouse is tinted, and how fast
 const HOLD_MS = 220; // a press longer than this steers instead of choosing a spot
@@ -274,7 +275,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       light.pools.push({ ...at, radius: 46, alpha: 0.95 * dim });
       light.glows.push({ ...at, radius: 24, color: '255,205,110', alpha: 0.12 + 0.1 * dim });
     }
-    if (scene.bible.candle) light.glows.push({ x: 135.5, y: 35, radius: 18, color: '255,180,90', alpha: 0.4 - 0.25 * lights.ceiling });
+    if (scene.bible.candle) light.glows.push({ x: BIBLE_CASE.x + 37.5, y: BIBLE_CASE.y - 13, radius: 18, color: '255,180,90', alpha: 0.4 - 0.25 * lights.ceiling });
     drawLight(g, light);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;

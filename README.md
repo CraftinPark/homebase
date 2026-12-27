@@ -6,7 +6,7 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   their chapters, and take notes on both. A book can be read without finishing it; its spine then shows how far you got. The icon on a cover fits the title when a word in it is known (`packages/core/src/bookIcons.ts`,
   English and Korean), and is random otherwise; you can also pick one. In the room, the shelf holds the books you have read,
   and the table those you are reading, with those you want to read in stacks beside them.
-- **Faith** (the low bookcase below the window): the 66 books of the Bible, which fill with color as you tick off their chapters, on
+- **Faith** (the low bookcase beyond the bed): the 66 books of the Bible, which fill with color as you tick off their chapters, on
   the page and in the room, and where to read on. Below them are your prayers, which can be marked as answered; the candle in the
   room burns while there are open ones. Prayer has no counts, streaks or rewards on purpose. The rules are in `packages/core/src/faith.ts`.
 - **Health** (the fridge, which is open on its page): what you ate, each food with a picture picked by its name (`packages/core/src/pantry.ts`) and on the shelf of its meal, with calories and macros against your daily targets; weigh in, your weekly average weight as a graph.

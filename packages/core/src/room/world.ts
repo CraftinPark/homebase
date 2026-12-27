@@ -28,8 +28,8 @@ const PLACED: Placed[] = [
   { name: 'lamp', x: 224, y: 112, solid: [{ x: 4, y: 12, w: 8, h: 2 }], hit: { x: 0, y: -28, w: 16, h: 44 }, opens: 'lamp' },
   { name: 'bedlamp', x: 0, y: 80, solid: [{ x: 4, y: 6, w: 13, h: 10 }], hit: { x: 2, y: -6, w: 17, h: 20 }, opens: 'bedlamp' }, // on a nightstand
   { name: 'bed', x: 0, y: 96, solid: [{ x: 0, y: 0, w: 47, h: 30 }], hit: { x: 0, y: -10, w: 48, h: 41 }, opens: 'sleep' },
-  // Low, below the window: the books of the Bible.
-  { name: 'bible', x: 98, y: 48, solid: [{ x: 0, y: 0, w: 44, h: 15 }], hit: { x: 0, y: -9, w: 44, h: 25 }, opens: 'faith' },
+  // Low, in the corner beyond the bed, with space to walk behind it: the books of the Bible.
+  { name: 'bible', x: 0, y: 146, solid: [{ x: 0, y: 0, w: 44, h: 15 }], hit: { x: 0, y: -9, w: 44, h: 25 }, opens: 'faith' },
   // On the wall over the book table. It is used from beside the table, below the window.
   { name: 'board', x: 54, y: 10, hit: { x: -2, y: -2, w: 38, h: 24 }, use: { x: 30, y: 22, w: 12, h: 16 }, opens: 'todos' },
   // On the wall beside the fridge.
@@ -38,7 +38,7 @@ const PLACED: Placed[] = [
   // Deeper than it looks, because it would hide a cat right behind it.
   { name: 'music', x: 208, y: 144, solid: [{ x: 9, y: 6, w: 22, h: 25 }], hit: { x: 8, y: 2, w: 24, h: 30 }, opens: 'music' },
   // For the pets; where they stand is in pets/places.ts.
-  { name: 'bowls', x: 0, y: 144, solid: [{ x: 3, y: 7, w: 11, h: 21 }], hit: { x: 2, y: 5, w: 13, h: 25 } },
+  { name: 'bowls', x: 224, y: 61, solid: [{ x: 3, y: 7, w: 11, h: 17 }], hit: { x: 2, y: 5, w: 12, h: 21 } },
 ];
 
 export const THINGS: Thing[] = PLACED.map(({ solid = [], hit, use, ...thing }) => {

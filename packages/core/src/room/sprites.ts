@@ -138,7 +138,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
   // Food above, and water below.
   bowls(r, x, y) {
     for (const [top, bowl, light, dark, content, shine] of [
-      [y + 7, '#e2574f', '#f08a7c', '#b03f3f', '#8a5a34', '#b07a48'], [y + 23, '#5a8fd0', '#8ab8ea', '#4270ab', '#a8e4ff', '#e6faff'],
+      [y + 7, '#e2574f', '#f08a7c', '#b03f3f', '#8a5a34', '#b07a48'], [y + 19, '#5a8fd0', '#8ab8ea', '#4270ab', '#a8e4ff', '#e6faff'],
     ] as const) {
       r(light, x + 4, top, 9, 1);
       r(content, x + 5, top, 7, 2);

@@ -50,6 +50,21 @@ function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
   r(on ? '#e8a33a' : '#8a8299', x + 1, on ? y + 1 : y + 3, 2, 2);
 }
 
+// As if something breathed on the open Bible: every now and then a page turns by itself, and a few specks of light rise
+// from it. (x, y) is the top of its fold.
+const BREATH_MS = 17_000, TURN_MS = 1500;
+function paintBreath(r: Rect, x: number, y: number, now: number) {
+  const turn = now % BREATH_MS / TURN_MS;
+  if (turn < 1) {
+    const angle = Math.PI * turn * turn * (3 - 2 * turn), across = Math.cos(angle) * 6, up = Math.sin(angle) * 2;
+    for (let i = 1; i <= 6; i++) r(i < 6 ? '#fffaf0' : '#d9c9a3', x + Math.round(across * i / 6), y - Math.round(up * i / 6), 1, 3);
+  }
+  for (let i = 0; i < 4; i++) {
+    const t = (now / (6100 + i * 900) + i * 0.29) % 1;
+    r(`rgba(255,236,180,${(0.55 * Math.sin(t * Math.PI)).toFixed(3)})`, x - 5 + i * 3 + Math.round(Math.sin(t * 6 + i * 2) * 1.5), y - 1 - Math.round(t * 9), 1, 1);
+  }
+}
+
 // Each painter draws at (x, y), where the furniture is in world.ts.
 interface Extra {
   books: RoomBooks;
@@ -173,6 +188,7 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
     r('#a3987f', x + 6, y - 9, 4, 1);
     r('#a3987f', x + 13, y - 9, 4, 1);
     r('#c33d4b', x + 11, y - 10, 1, 6); // the ribbon
+    if (now) paintBreath(r, x + 11, y - 10, now);
     r('#c98a2b', x + 35, y - 6, 5, 1);
     r('#f6ead0', x + 36, y - 11, 3, 5);
     r('#d3c09a', x + 38, y - 10, 1, 4);

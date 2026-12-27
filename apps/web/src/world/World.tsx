@@ -275,6 +275,8 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       light.pools.push({ ...at, radius: 46, alpha: 0.95 * dim });
       light.glows.push({ ...at, radius: 24, color: '255,205,110', alpha: 0.12 + 0.1 * dim });
     }
+    // The open Bible shines a little, slowly brighter and dimmer.
+    light.glows.push({ x: BIBLE_CASE.x + 11.5, y: BIBLE_CASE.y - 10, radius: 15, color: '255,226,160', alpha: (0.17 + (calm ? 0 : 0.06 * Math.sin(now / 1900))) * (1 - 0.6 * lights.ceiling) });
     if (scene.bible.candle) light.glows.push({ x: BIBLE_CASE.x + 37.5, y: BIBLE_CASE.y - 13, radius: 18, color: '255,180,90', alpha: 0.4 - 0.25 * lights.ceiling });
     drawLight(g, light, scene.pets);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);

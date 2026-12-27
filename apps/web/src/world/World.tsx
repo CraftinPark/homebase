@@ -1,5 +1,5 @@
 import {
-  BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, bedLights, bedPlace, blendLighting, distance, goToSleep, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBooks, roomTodos,
+  BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, bedLights, bedPlace, blendLighting, distance, goToSleep, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBible, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
   type Data, type Dir, type Scene, type Thing, type Use,
 } from '@homebase/core';
@@ -97,14 +97,15 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
   let resting = false; // the screen is black, so there is nothing to draw
 
   // What the bookshelves and the cork board show, worked out again only when the data changes.
-  let data: Data | null = null, books = roomBooks([]), todos = roomTodos([]);
+  let data: Data | null = null, books = roomBooks([]), todos = roomTodos([]), bible = roomBible(store.get());
   function shownData() {
     if (data !== store.get()) {
       data = store.get();
       books = roomBooks(data.books);
       todos = roomTodos(data.todos);
+      bible = roomBible(data);
     }
-    return { books, todos };
+    return { books, todos, bible };
   }
 
   let giftOpened: number | null = null; // when, until it is gone
@@ -273,6 +274,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       light.pools.push({ ...at, radius: 46, alpha: 0.95 * dim });
       light.glows.push({ ...at, radius: 24, color: '255,205,110', alpha: 0.12 + 0.1 * dim });
     }
+    if (scene.bible.candle) light.glows.push({ x: 135.5, y: 35, radius: 18, color: '255,180,90', alpha: 0.4 - 0.25 * lights.ceiling });
     drawLight(g, light);
     const hovered = mouse && !busy && !isLeaving() && !pointer?.steering && thingUnder(mouse.x, mouse.y);
     const use = hovered ? hovered.opens : undefined;

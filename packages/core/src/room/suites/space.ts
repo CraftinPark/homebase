@@ -44,6 +44,14 @@ export const SPACE_AGE: Suite = {
     r(WHITE, 1, -5, 30, 1);
     r(CYAN, 2, 0, 28, 1);
   }),
+  lowcase: placed((r, { now }) => {
+    hull(r, 0, -8, 44, 22);
+    r(GRAY, 0, -4, 44, 1);
+    r(CYAN, 2, 4, 40, 1);
+    r(CYAN, 2, 12, 40, 1);
+    r(NIGHT, 3, 14, 38, 1);
+    r(pulse(now, 1) ? CYAN : DIM, 1, 0, 1, 3);
+  }),
   desk: placed((r, { now }) => {
     r(GRAY, 2, 2, 3, 11);
     r(DARK, 4, 2, 1, 11);

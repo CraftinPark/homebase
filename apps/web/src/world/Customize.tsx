@@ -1,6 +1,6 @@
 import {
   FLOOR_PAINT, HAIR, KIND_ART, LOOK_COLORS, PIECES, THEMES, GIFT_ART, GROUP_ART, MAT_H, MAT_PAINT, MAT_W, PAINT_POT, SHOP, SHOP_GROUPS, TEST_COINS, VIEW_H, VIEW_W, WALL_PAINT, WORLD_H, WORLD_W, buyItem, coinsOf, dressed, giftOf, hidesLook, inUse, isComplete, itemsOf, soldOf, paintHero, partArt, partLabel, setLook,
-  lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type GroupId, type ShopItem, type ShopPart, type ThemeId,
+  lightingAt, lightsAt, nextSunEvent, owns, paintClock, paintOutside, paintPiece, paintWorld, placeItem, playerAt, roomBible, roomBooks, roomTodos, skyAt, type HairId, type Look, type LookPart, type RoomStyle, type GroupId, type ShopItem, type ShopPart, type ThemeId,
 } from '@homebase/core';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { CoinIcon } from '../CoinIcon';
@@ -121,9 +121,9 @@ const EDGE = 6, FRAME_MS = 200, CLOSE = 3; // how much larger the hero is up clo
 // With `close`, it shows the hero up close and from all sides.
 function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; close: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { books, todos, look } = useData();
+  const { books, todos, bible, prayers, look } = useData();
   useEffect(() => {
-    const g = canvas.current!.getContext('2d')!, painter = canvasPainter(g), drawLight = canvasLighting(), shelves = roomBooks(books), notes = roomTodos(todos);
+    const g = canvas.current!.getContext('2d')!, painter = canvasPainter(g), drawLight = canvasLighting(), shelves = roomBooks(books), notes = roomTodos(todos), scripture = roomBible({ bible, prayers });
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const start = performance.now();
     let visible = true;
@@ -134,7 +134,7 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
       if (close) g.setTransform(CLOSE, 0, 0, CLOSE, g.canvas.width / 2 - HERO.x * CLOSE, g.canvas.height * 0.72 - HERO.y * CLOSE);
       else g.setTransform(1, 0, 0, 1, EDGE, EDGE);
       g.imageSmoothingEnabled = false;
-      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, room, look, player, bedtime: 0, lights, now, calm });
+      paintWorld(painter, { hero, pets: pets.map(pet => pet.figure(now, Math.round)), sky, date, books: shelves, todos: notes, bible: scripture, room, look, player, bedtime: 0, lights, now, calm });
       drawLight(g, lightingAt(sky, HERO, now, calm, 0, lights, room.clock, room));
     }
     const watch = new IntersectionObserver(([entry]) => {
@@ -148,7 +148,7 @@ function RoomPreview({ room, label, close }: { room: RoomStyle; label: string; c
       clearInterval(timer);
       watch.disconnect();
     };
-  }, [room, books, todos, look, close]);
+  }, [room, books, todos, bible, prayers, look, close]);
   return <canvas ref={canvas} width={WORLD_W + EDGE * 2} height={WORLD_H + EDGE * 2} role="img" aria-label={label} />;
 }
 

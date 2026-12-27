@@ -58,6 +58,19 @@ export const MEDIEVAL: Suite = {
     r(GOLD, 11, 3, 10, 1);
     dots(r, GOLD, [11, 4], [14, 4], [17, 4], [20, 4]);
   }),
+  lowcase: placed(r => {
+    r(DARK, 0, -4, 44, 19);
+    r(OAK, 1, -3, 42, 17);
+    r(LIGHT, 0, -8, 44, 4);
+    r('#94694a', 0, -8, 44, 1);
+    band(r, 0, -4, 44);
+    r(LIGHT, 2, 4, 40, 1);
+    r(LIGHT, 2, 12, 40, 1);
+    for (const x of [0, 38]) {
+      r(IRON, x, 12, 6, 3);
+      r(SHINE, x + 1, 12, 1, 1);
+    }
+  }),
   desk: placed(r => {
     r(DARK, 1, 2, 5, 13);
     r(OAK, 1, 2, 3, 13);

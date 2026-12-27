@@ -19,7 +19,7 @@
 }
 @media (min-width: 1280px) {
   .hud { display: contents; }
-  .status { position: absolute; z-index: 3; top: env(safe-area-inset-top); left: 160px; height: 52px; width: calc(50vw - 420px); max-width: 330px; padding: 0; }
+  .status { position: absolute; z-index: 3; top: env(safe-area-inset-top); left: 160px; height: 52px; width: calc(50vw - 460px); max-width: 330px; padding: 0; }
   .status .level { flex: 1 1 auto; }
   .status .xp { width: auto; flex: 1 1 60px; }
 }

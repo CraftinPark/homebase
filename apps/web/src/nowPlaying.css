@@ -10,7 +10,7 @@
 .album-cover { flex: none; display: block; }
 
 @media (min-width: 1280px) {
-  .now-playing { position: absolute; z-index: 3; top: env(safe-area-inset-top); right: 8px; height: 54px; max-width: calc(50vw - 285px); }
+  .now-playing { position: absolute; z-index: 3; top: env(safe-area-inset-top); right: 8px; height: 54px; max-width: calc(50vw - 325px); }
 }
 
 .albums { width: min(340px, calc(100vw - 24px)); }

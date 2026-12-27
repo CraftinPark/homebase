@@ -9,6 +9,7 @@ import { VIEW_PAINT } from './room/scenery';
 import { SUITES } from './room/suites';
 import { NO_REST, cleanRest, type Rest } from './rest';
 import { cleanEarned, type Earning } from './rewards';
+import { cleanBible, cleanPrayers, type BibleReading, type Prayer } from './faith';
 
 export type BookStatus = 'reading' | 'want' | 'read';
 export type WeightUnit = 'kg' | 'lb';
@@ -57,6 +58,8 @@ export interface Data {
   dietTarget: Nutrition | null; // for each day
   routines: Routine[];
   todos: Todo[]; // in the order they were added
+  bible: BibleReading[]; // one for each book that was begun
+  prayers: Prayer[]; // in the order they were added
   coins: number; // without what was earned: rewards.ts has the sum
   earned: Earning[];
   owned: string[]; // what was bought in the shop, as kind:id
@@ -69,7 +72,7 @@ export interface Data {
 export const TEST_COINS = 1000; // to start with, until there are more ways to earn coins
 
 export const emptyData = (): Data => ({
-  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [],
+  books: [], weights: [], weightGoal: null, unit: 'kg', goals: [], foods: [], dietTarget: null, routines: [], todos: [], bible: [], prayers: [],
   coins: TEST_COINS, earned: [], owned: [], room: { wall: 'lavender', floor: 'oak', outside: 'rural', clock: 'digital', mat: 'classic', bed: 'classic', books: 'classic', board: 'classic', desk: 'classic', fridge: 'classic', music: 'classic', costume: 'sweater' }, lights: {}, look: DEFAULT_LOOK, rest: NO_REST,
 });
 
@@ -103,7 +106,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
   for (const part of ['bed', 'books', 'board', 'desk', 'fridge', 'music'] as const) if (data.room[part] in SUITES) room[part] = data.room[part];
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
-  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest), earned: cleanEarned(data.earned) };
+  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest), earned: cleanEarned(data.earned), bible: cleanBible(data.bible), prayers: cleanPrayers(data.prayers) };
 }
 
 export function parseBackup(text: string): Data {

@@ -1,3 +1,4 @@
+import { roomBible } from '../faith';
 import { roomBooks } from '../library';
 import { roomTodos } from './board';
 import { FLOOR_PAINT, WALL_PAINT, type RoomStyle } from './decoration';
@@ -25,6 +26,6 @@ export function paintPiece(r: Rect, kind: FurnitureKind, room: RoomStyle) {
   };
   WALL_PAINT[room.wall](inside(0, wall), w, wall);
   if (h > wall) FLOOR_PAINT[room.floor](inside(wall, h), w, h - wall);
-  const extra = { books: roomBooks([]), todos: roomTodos([]), room, player: playerAt(false), lights: { ceiling: 1, lamp: 1, bedlamp: 1, desklamp: 1 }, now: 0 };
+  const extra = { books: roomBooks([]), todos: roomTodos([]), bible: roomBible({ bible: [], prayers: [] }), room, player: playerAt(false), lights: { ceiling: 1, lamp: 1, bedlamp: 1, desklamp: 1 }, now: 0 };
   for (const [name, x, y] of things) furniture[name](r, x, y, extra);
 }

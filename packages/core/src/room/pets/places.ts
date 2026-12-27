@@ -10,11 +10,11 @@ export interface Place {
   warm?: (around: Around) => number;
 }
 
-const over = (name: 'bed' | 'shelf') => thingNamed(name).front + 0.5;
+const over = (name: 'bed' | 'shelf' | 'bible') => thingNamed(name).front + 0.5;
 
 export const PLACES = {
   bed: { perch: { x: 33, y: 108, base: over('bed'), from: [{ x: 55, y: 108 }, { x: 55, y: 119 }] }, soft: true, warm: () => 0.6 },
-  sill: { perch: { x: 120, y: 38, base: 1, from: [{ x: 120, y: 56 }, { x: 108, y: 57 }] }, high: true, view: true, warm: ({ sunny }) => (sunny ? 0.6 : 0) },
+  sill: { perch: { x: 120, y: 38, base: over('bible'), from: [{ x: 120, y: 69 }, { x: 108, y: 70 }] }, high: true, view: true, warm: ({ sunny }) => (sunny ? 0.6 : 0) },
   shelf: { perch: { x: 26, y: 20, base: over('shelf'), from: [{ x: 26, y: 69 }, { x: 38, y: 70 }] }, high: true, hidden: true, warm: () => 0.2 },
   sun: { area: { x: 80, y: 78, w: 34, h: 40 }, warm: ({ sunny }) => (sunny ? 1 : 0) },
   lamp: { area: { x: 200, y: 108, w: 40, h: 38 }, warm: ({ lamp }) => (lamp ? 0.8 : 0) },

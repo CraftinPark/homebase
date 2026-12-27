@@ -5,6 +5,7 @@ import type { Rect } from '../sprites';
 type Draw = (r: Rect, x: number, y: number, state: { on: boolean; now: number }) => void; // on: its lamp is on
 export interface Suite {
   shelf: Draw; table: Draw; desk: Draw; desklamp: Draw; bedlamp: Draw; lamp: Draw; bed: Draw; board: Draw; fridge: Draw;
+  lowcase: Draw; // for the Bible, with two rows for books that are drawn later. From (0, -8) to (44, 15)
   // The record turns when it is on, and the bars follow the sound. From (0, -12) to (22, 15), and a horn can be higher.
   music: (r: Rect, x: number, y: number, player: RecordPlayer) => void;
   back: string; plank: string; // behind and below the books in the shelf

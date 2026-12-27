@@ -12,6 +12,7 @@ export * from './pantry';
 export * from './products';
 export * from './routines';
 export * from './todos';
+export * from './faith';
 export * from './rest';
 export * from './rewards';
 export * from './music';

@@ -9,6 +9,7 @@ const art = (...rows: string[]): Art => ({ rows, colors: COLORS });
 export const PAGE_ART: Record<Page, Art> = {
   home: art('..TTTTTTTT..', '..TttttttT..', '..TtTTTTtT..', '..TtTTTTtT..', '..TtTTTTtT..', '..TttttttT..', '..TttttyyT..', '..TtTTTTtT..', '..TtTTTTtT..', '..TtTTTTtT..', '..TttttttT..', '..TttttttT..'),
   books: art('............', '.wwww..wwww.', 'rwwwwwWwwwwr', 'rwWWWwWWWWwr', 'rwwwwwWwwwwr', 'rwWWWwWWWWwr', 'rwwwwwWwwwwr', 'rwWWwwWWWwwr', 'rwwwwwWwwwwr', 'rrrrrwWrrrrr', '.RRRRRRRRRR.', '............'),
+  faith: art('............', '.oorrrrrrrr.', '.oRrrryyrrr.', '.oRrrryyrrr.', '.oRryyyyyyr.', '.oRryyyyyyr.', '.oRrrryyrrr.', '.oRrrryyrrr.', '.oRrrryyrrr.', '.oRwwwwwwww.', '.oWWWWWWWWW.', '.oorrrrrrrr.'),
   health: art('............', '..rrr..rrr..', '.rwwrrrrrrr.', 'rrwrrrrrrrrR', 'rrrrrrrrrrrR', 'rrrrrrrrrrrR', '.rrrrrrrrrR.', '..rrrrrrrR..', '...rrrrrR...', '....rrrR....', '.....rR.....', '............'),
   routines: art('............', '.....yy.....', '.y...yy...y.', '..y......y..', '....yyyy....', '...yyyyyy...', 'yy.yyyyyy.yy', '..yyyyyyyy..', '..YYYYYYYY..', '............', 'gggggggggggg', '.gggggggggg.'),
   todos: art('.....rr.....', '.wwwwrrwwww.', '.wwwwwwwwww.', '.wwwwwwwwBw.', '.wwwwwwwBBw.', '.wBwwwwBBww.', '.wBBwwBBwww.', '.wwBBBBwwww.', '.wwwBBwwwww.', '.wwwwwwwwww.', '.WWWWWWWWWW.', '............'),

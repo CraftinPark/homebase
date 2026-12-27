@@ -70,6 +70,21 @@ export const FOREST: Suite = {
     moss(r, 0, 1, 7);
     mushroom(r, 27, 14);
   }),
+  lowcase: placed(r => {
+    r(DARK, 0, -4, 44, 19);
+    r(BARK, 1, -4, 42, 18);
+    r(LIGHT, 0, 0, 1, 8);
+    r(LIGHT, 43, 3, 1, 9);
+    r(WOOD, 0, -8, 44, 4);
+    r('#e2bd86', 0, -8, 44, 1);
+    r(RING, 24, -6, 9, 1);
+    r(LIGHT, 2, 4, 40, 1);
+    r(LIGHT, 2, 12, 40, 1);
+    r(MOSS, 0, -4, 44, 1);
+    for (let x = 0; x < 44; x += 6) r(SUN, x, -4, 3, 1);
+    r('#2b2119', 6, 14, 32, 1);
+    mushroom(r, 0, 15);
+  }),
   desk: placed(r => {
     r(BARK, 1, 2, 5, 13);
     r(LIGHT, 2, 3, 1, 10);

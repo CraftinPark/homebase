@@ -8,7 +8,7 @@ export const WALL_H = 48; // the back wall is above this, and the floor below
 export const START: Point = { x: 120, y: 125 }; // where the hero is at first
 
 export type ThingName =
-  | 'shelf' | 'booktable' | 'desk' | 'desklamp' | 'bedlamp' | 'lamp' | 'switch' | 'bed' | 'fridge' | 'music' | 'bowls' | 'board';
+  | 'shelf' | 'booktable' | 'desk' | 'desklamp' | 'bedlamp' | 'lamp' | 'switch' | 'bed' | 'fridge' | 'music' | 'bowls' | 'board' | 'bible';
 
 // Furniture. It can be anywhere: its picture in sprites.ts starts from (x, y), and the boxes are from there too.
 interface Placed {
@@ -28,6 +28,8 @@ const PLACED: Placed[] = [
   { name: 'lamp', x: 224, y: 112, solid: [{ x: 4, y: 12, w: 8, h: 2 }], hit: { x: 0, y: -28, w: 16, h: 44 }, opens: 'lamp' },
   { name: 'bedlamp', x: 0, y: 80, solid: [{ x: 4, y: 6, w: 13, h: 10 }], hit: { x: 2, y: -6, w: 17, h: 20 }, opens: 'bedlamp' }, // on a nightstand
   { name: 'bed', x: 0, y: 96, solid: [{ x: 0, y: 0, w: 47, h: 30 }], hit: { x: 0, y: -10, w: 48, h: 41 }, opens: 'sleep' },
+  // Low, below the window: the books of the Bible.
+  { name: 'bible', x: 98, y: 48, solid: [{ x: 0, y: 0, w: 44, h: 15 }], hit: { x: 0, y: -9, w: 44, h: 25 }, opens: 'faith' },
   // On the wall over the book table. It is used from beside the table, below the window.
   { name: 'board', x: 54, y: 10, hit: { x: -2, y: -2, w: 38, h: 24 }, use: { x: 30, y: 22, w: 12, h: 16 }, opens: 'todos' },
   // On the wall beside the fridge.

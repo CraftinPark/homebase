@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { currentPage, onPageChange, openPage, pageHref } from './navigation';
 import { NowPlaying } from './NowPlaying';
 import { BooksPage } from './pages/BooksPage';
+import { FaithPage } from './pages/FaithPage';
 import { DataPage } from './pages/DataPage';
 import { HealthPage } from './pages/HealthPage';
 import { RoutinesPage } from './pages/RoutinesPage';
@@ -13,7 +14,7 @@ import { Status } from './Status';
 import { World } from './world/World';
 
 const PAGE_COMPONENTS: Record<Page, () => React.JSX.Element> = {
-  home: World, books: BooksPage, health: HealthPage, routines: RoutinesPage, todos: TodosPage, data: DataPage,
+  home: World, books: BooksPage, faith: FaithPage, health: HealthPage, routines: RoutinesPage, todos: TodosPage, data: DataPage,
 };
 
 const FADE_LIMIT_MS = 700; // the page changes by then, even if the browser never says that the fade ended

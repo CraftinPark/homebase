@@ -17,6 +17,7 @@ const CASTERS: Partial<Record<ThingName, Caster[]>> = {
   shelf: [{ on: { x: 0, y: 0, w: 48, h: 15 }, to: 34 }],
   booktable: [{ on: { x: 0, y: 0, w: 32, h: 14 }, to: 13 }],
   desk: [{ on: { x: 0, y: 0, w: 48, h: 14 }, to: 13 }],
+  bible: [{ on: { x: 0, y: 0, w: 44, h: 14 }, to: 17 }],
   // Its foot, its pole and its shade.
   lamp: [
     { on: { x: 4, y: 12, w: 8, h: 2 }, to: 2 }, { on: { x: 7, y: 12, w: 2, h: 1 }, to: 36 },

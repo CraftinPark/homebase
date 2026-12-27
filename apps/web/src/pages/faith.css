@@ -1,0 +1,65 @@
+/* The Faith page is a quiet corner by candlelight. The pixel font is sharp at multiples of 12 pixels. */
+main.faith {
+  --muted: #c4b08f; --line: #5b4630; --surface: #231a14; --gold: #ffd06a; --accent: #ffd06a;
+  font: 12px/1.5 Galmuri, ui-monospace, monospace;
+  background: radial-gradient(ellipse 900px 560px at 50% 0, #59401f, transparent), #17110d;
+}
+main.faith dialog h1 { font-size: 24px; line-height: 1.25; }
+main.faith label, main.faith .muted { margin: 0; font-size: 12px; }
+.faith-title { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 12px 0 24px; }
+.faith-title p { margin: 4px 0 0; color: var(--muted); }
+.faith-title h1 { margin: 0; font-size: 60px; line-height: 1; letter-spacing: 4px; color: #ffe2a0; text-shadow: 0 4px #c98a2b, 0 8px #5f3a17, 0 0 28px rgba(255, 190, 90, .5); }
+
+.next-chapter { display: flex; align-items: center; justify-content: center; gap: 24px; min-height: 58px; margin-bottom: 20px; }
+.next-chapter p { margin: 0; color: var(--muted); }
+.next-chapter b { display: block; font-size: 24px; line-height: 1.25; color: var(--text); }
+
+/* A book is dark until it is read, and fills from the bottom. */
+.lectern { border: solid #5b3a22; border-width: 16px 12px 12px; box-shadow: 0 0 0 4px #21130b, inset 0 0 0 4px #21130b, 0 18px 40px rgba(0, 0, 0, .5); }
+.lectern section { position: relative; padding-top: 32px; background: #20140c; }
+.lectern h2 { position: absolute; top: 8px; left: 16px; margin: 0; font-size: 12px; line-height: 16px; color: var(--gold); }
+.scrolls {
+  --row: 176px;
+  list-style: none; margin: 0; padding: 0 12px; display: flex; flex-wrap: wrap;
+  background: linear-gradient(transparent 160px, #94603a 160px 163px, #6b4128 163px 172px, #38200f 172px) 0 0 / 100% var(--row);
+}
+.scrolls li { flex: 0 0 auto; display: flex; align-items: end; height: var(--row); padding: 0 1px 16px; }
+.tome {
+  position: relative; width: 20px; min-height: 0; padding: 0; border: 0; color: #b7a68c; text-align: center; transition: transform .12s;
+  background: linear-gradient(0deg, var(--base) calc(var(--read) * 100%), color-mix(in srgb, var(--base) 24%, #17100b) 0);
+  box-shadow: inset 2px 0 rgba(255, 255, 255, .14), inset -2px 0 rgba(0, 0, 0, .28), 0 0 0 1px #120a06;
+}
+.tome span { display: block; margin: auto; height: 100%; padding: 12px 0 8px; writing-mode: vertical-rl; line-height: 20px; white-space: nowrap; text-shadow: 1px 1px rgba(0, 0, 0, .6); }
+.tome.whole { color: #fff3d6; }
+.tome.whole::before { content: ''; position: absolute; inset: 5px 0 auto; height: 4px; background: var(--gold); }
+.tome:hover, .tome:focus-visible { z-index: 1; color: #fff; transform: translateY(-8px); }
+
+.tome-dialog .window { max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.chapter-grid { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.chapter-grid button { width: 100%; height: 44px; padding: 0; color: #43301f; background: #efe0bf; border: 0; box-shadow: inset 0 3px #fff6df, inset -3px -3px #c9b084, 0 0 0 2px #120a06; }
+.chapter-grid button[aria-pressed=true] { font-weight: 700; background: #e0a840; box-shadow: inset 0 3px #ffd98a, inset -3px -3px #a06f22, 0 0 0 2px #120a06; }
+
+.prayers { max-width: 600px; margin: 40px auto 0; }
+.prayers > header { display: flex; align-items: end; justify-content: center; gap: 16px; margin-bottom: 16px; }
+.prayers h2 { margin: 0; font-size: 24px; line-height: 1.25; color: #ffe2a0; }
+.prayer-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.prayer-list button { display: grid; gap: 4px; width: 100%; padding: 12px 16px; text-align: left; color: #43301f; background: #f3e6c8; border: 0; box-shadow: inset 0 3px #fffaf0, inset -3px -3px #d3bd92, 0 0 0 2px #120a06; }
+.prayer-list button:hover { background: #fff0cf; }
+.prayer-list button > * { overflow-wrap: anywhere; }
+.prayer-list span { white-space: pre-wrap; color: #6f5637; }
+.prayer-list small { font-size: 12px; color: #7d5f3c; }
+.prayers > form { flex-wrap: nowrap; gap: 0; }
+.prayers > form button { flex: none; border-left: 0; }
+.prayers details { margin-top: 20px; }
+.prayers summary { margin-bottom: 12px; }
+main.faith textarea { font: inherit; line-height: 20px; width: 100%; padding: 8px 12px; resize: vertical; color: #43301f; background: #f3e6c8; border: 0; box-shadow: 0 0 0 2px #120a06; }
+main.faith textarea::placeholder { color: #7d6648; }
+
+@media (max-width: 560px) {
+  .faith-title { gap: 14px; padding-bottom: 16px; }
+  .faith-title h1 { font-size: 36px; letter-spacing: 2px; }
+  .lectern { border-width: 12px 8px 8px; }
+  .scrolls { padding: 0 8px; justify-content: center; }
+  .tome { width: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { main.faith *, main.faith *::before { animation: none !important; transition: none !important; } }

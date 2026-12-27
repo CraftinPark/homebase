@@ -1,4 +1,5 @@
 import { TINY_ROW, type RoomBooks, type TinyBook } from '../library';
+import { BIBLE, BIBLE_COLORS, OLD_TESTAMENT, type RoomBible } from '../faith';
 import type { Body } from '../astronomy';
 import { coverOf } from '../weather';
 import { paintNotes, type RoomTodos } from './board';
@@ -53,6 +54,7 @@ function paintSwitch(r: Rect, x: number, y: number, on: boolean) {
 interface Extra {
   books: RoomBooks;
   todos: RoomTodos;
+  bible: RoomBible;
   player: RecordPlayer;
   lights: Lights;
   room: RoomStyle; // the bed, books, board, desk and fridge look as chosen in it; those are in suites.ts
@@ -145,6 +147,41 @@ export const furniture: Record<ThingName, (r: Rect, x: number, y: number, extra:
       r(bowl, x + 12, top + 1, 2, 3);
       r(bowl, x + 4, top + 2, 9, 2);
       r(dark, x + 4, top + 4, 9, 1);
+    }
+  },
+  // The Old Testament above and the New Testament below, one pixel wide each. A book fills with color as it is read. On top
+  // are an open Bible and a candle.
+  bible(r, x, y, { bible: { read, candle }, room, now }) {
+    const suite = SUITES[room.books];
+    suite.lowcase(r, x, y, { on: false, now });
+    for (const top of [y - 2, y + 6]) r(suite.back, x + 2, top, 40, 6);
+    BIBLE.forEach(({ group }, i) => {
+      const old = i < OLD_TESTAMENT.length, { base, light } = BIBLE_COLORS[group];
+      const left = x + 2 + (old ? i : i - OLD_TESTAMENT.length), bottom = y + (old ? 4 : 12);
+      const high = 5 + (i * 7 % 5 < 3 ? 1 : 0), color = i % 2 ? base : light, full = read[i] > 0 ? Math.max(1, Math.floor(read[i] * high)) : 0;
+      r(mix(suite.back, color, 0.24), left, bottom - high, 1, high);
+      if (full) r(color, left, bottom - full, 1, full);
+      if (read[i] === 1) r('#ffe39a', left, bottom - high + 1, 1, 1); // a gold band
+    });
+    r('#e0ae48', x + 35, y + 7, 1, 5);
+    r('#e0ae48', x + 34, y + 8, 3, 1);
+    r('rgba(20,16,30,.3)', x + 5, y - 5, 15, 1);
+    r('#7d2a36', x + 4, y - 9, 15, 4);
+    r('#d9c9a3', x + 5, y - 9, 13, 3);
+    r('#f6ecd2', x + 5, y - 10, 6, 3);
+    r('#f6ecd2', x + 12, y - 10, 6, 3);
+    r('#a3987f', x + 6, y - 9, 4, 1);
+    r('#a3987f', x + 13, y - 9, 4, 1);
+    r('#c33d4b', x + 11, y - 10, 1, 6); // the ribbon
+    r('#c98a2b', x + 35, y - 6, 5, 1);
+    r('#f6ead0', x + 36, y - 11, 3, 5);
+    r('#d3c09a', x + 38, y - 10, 1, 4);
+    if (!candle) r('#3a2418', x + 37, y - 12, 1, 1);
+    else {
+      const high = 2 + Math.floor(now / 280) % 2;
+      r('#ffb040', x + 36, y - 13, 3, 2);
+      r('#ffb040', x + 37, y - 12 - high, 1, high);
+      r('#fff3b8', x + 37, y - 13, 1, 2);
     }
   },
   // A board with the to-dos.

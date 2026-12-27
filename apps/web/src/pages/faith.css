@@ -29,7 +29,8 @@ main.faith label, main.faith .muted { margin: 0; font-size: 12px; }
   background: linear-gradient(0deg, var(--base) calc(var(--read) * 100%), color-mix(in srgb, var(--base) 24%, #17100b) 0);
   box-shadow: inset 2px 0 rgba(255, 255, 255, .14), inset -2px 0 rgba(0, 0, 0, .28), 0 0 0 1px #120a06;
 }
-.tome span { display: block; margin: auto; height: 100%; padding: 12px 0 8px; writing-mode: vertical-rl; line-height: 20px; white-space: nowrap; text-shadow: 1px 1px rgba(0, 0, 0, .6); }
+/* Held on all sides, because Safari makes vertical text in a button as high as the screen. */
+.tome span { position: absolute; inset: 12px 0 8px; writing-mode: vertical-rl; line-height: 20px; white-space: nowrap; text-shadow: 1px 1px rgba(0, 0, 0, .6); }
 .tome.whole { color: #fff3d6; }
 .tome.whole::before { content: ''; position: absolute; inset: 5px 0 auto; height: 4px; background: var(--gold); }
 .tome:hover, .tome:focus-visible { z-index: 1; color: #fff; transform: translateY(-8px); }

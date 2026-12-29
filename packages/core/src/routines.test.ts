@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUNRISE, deleteRoutine, emptyData, formatTimes, lastBegun, parseBackup, readRoutine, saveRoutine, stepAt, upgrade } from './index';
+import { SUNRISE, deleteRoutine, emptyData, formatLength, formatTimes, lastBegun, parseBackup, readRoutine, saveRoutine, stepAt, stepLengths, upgrade } from './index';
 
 // Copied from a document: two empty lines above each list, three between steps, and one stray bullet.
 const TEXT = `Get Up - 5:45am-6:00am
@@ -91,5 +91,13 @@ describe('routines', () => {
   });
   it('has a whole picture', () => {
     expect(new Set(SUNRISE.rows.map(r => r.length)).size).toBe(1);
+  });
+
+  it('knows how long steps take, and what is free between them', () => {
+    const lengths = (text: string) => stepLengths(readRoutine(text)).map(l => [l.length, l.free]);
+    expect(lengths('Eat 6:30am\n\nSwim 7am-8am\n\nWork 8:30am-3pm\n\nRead 9pm')).toEqual([[30, 0], [60, 30], [390, 360], [60, 0]]);
+    expect(lengths('Out 10pm-1am\n\nSleep 1:30am-6am')).toEqual([[180, 30], [270, 0]]); // over midnight
+    expect(lengths('Work 9am-5pm\n\nRest\n\nEat 6pm-7pm')).toEqual([[480, 0], [0, 0], [60, 0]]);
+    expect([390, 60, 45, 0].map(formatLength)).toEqual(['6h 30m', '1h', '45m', '0m']);
   });
 });

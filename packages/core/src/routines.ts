@@ -66,14 +66,30 @@ export const formatTimes = ({ start, end }: Step) =>
 const DAY = 24 * 60;
 export const intoDay = (time: number) => (time - 4 * 60 + DAY) % DAY;
 
-// The step for this time of day, or -1. One without an end lasts until the next.
+// When a step with a start is over. One without an end lasts until the next, and the last one an hour.
+const endOf = (steps: Step[], i: number) =>
+  steps[i].end ?? steps.slice(i + 1).find(s => s.start !== null)?.start ?? (steps[i].start! + 60) % DAY;
+
+// The step for this time of day, or -1.
 export function stepAt(steps: Step[], time: number): number {
-  return steps.findIndex(({ start, end }, i) => {
+  return steps.findIndex(({ start }, i) => {
     if (start === null) return false;
-    const until = end ?? steps.slice(i + 1).find(s => s.start !== null)?.start ?? (start + 60) % DAY;
+    const until = endOf(steps, i);
     return until < start ? time >= start || time < until : time >= start && time < until; // over midnight
   });
 }
+// How many minutes each step takes, 0 without a time, and how many are free between it and the next.
+export const stepLengths = (steps: Step[]) => steps.map(({ start }, i) => {
+  if (start === null) return { length: 0, free: 0 };
+  const until = endOf(steps, i), next = steps[i + 1]?.start ?? null;
+  return { length: (until - start + DAY) % DAY, free: next === null ? 0 : Math.max(0, intoDay(next) - intoDay(until)) };
+});
+
+export function formatLength(minutes: number): string {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return [h && `${h}h`, (m || !h) && `${m}m`].filter(Boolean).join(' ');
+}
+
 // The last step that has begun today, or -1.
 export const lastBegun = (steps: Step[], time: number) =>
   steps.reduce((last, s, i) => (s.start !== null && intoDay(s.start) <= intoDay(time) ? i : last), -1);

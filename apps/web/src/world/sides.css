@@ -18,10 +18,14 @@
 .room-side > ol, .room-side > ul { position: relative; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .room-side select { flex: none; min-height: 32px; padding: 4px 8px; background: #151413; }
 
-.side-today > ol > li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 6px 8px 6px 4px; line-height: 18px; overflow-wrap: anywhere; }
+.side-today:has(> ol) { height: 100%; box-sizing: border-box; }
+.side-today > ol { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.side-today > ol > li { flex: 0 0 0; min-height: min-content; background: #2f2b28; display: grid; align-content: start; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 6px 8px 6px 4px; line-height: 18px; overflow-wrap: anywhere; }
 .side-today time { text-align: right; white-space: nowrap; color: var(--muted); }
 .side-past { opacity: .5; }
-.side-now { color: #2e1f14; background: #ffd36b; }
+.side-today > ol > .side-free { padding: 0; background: none; }
+.side-today > ol > .side-now { color: #2e1f14; background: linear-gradient(#dba63f var(--passed), #ffd36b var(--passed)); }
+.side-now small { display: block; font-size: 12px; }
 .side-now time { color: inherit; }
 .side-now ul { margin-top: 2px; }
 .side-now ul li::before { content: '· '; }

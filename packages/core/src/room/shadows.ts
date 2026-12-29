@@ -1,13 +1,13 @@
 import { coverOf } from '../weather';
 import { paintClock, type ClockId } from './clocks';
 import type { LightName } from '../pages';
-import { BEAMS, CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
+import { CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
 import type { Box } from './space';
 import type { Rect } from './sprites';
 import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type ThingName } from './world';
 
-// Shadows that things cast, away from each light that is on: the sun or the moon where it falls through the window, the room
-// light above, and the lamps around themselves. Daylight that comes from everywhere leaves only a faint line below things. They have a clear edge and are longer for higher things. Where they meet, the darkest counts.
+// Shadows that things cast, away from each light that is on: the room light above, and the lamps around themselves. Daylight that comes from everywhere leaves only a faint line below things. Where the sun or the moon shines through the
+// window is in sun.ts. They have a clear edge and are longer for higher things. Where they meet, the darkest counts.
 
 // Something from `from` to `to` pixels over the floor, above the area `on`.
 interface Caster { on: Box; from?: number; to: number }
@@ -30,16 +30,14 @@ const CASTERS: Partial<Record<ThingName, Caster[]>> = {
 };
 
 // Lights so far away that all shadows go one way: how far for each pixel of height.
-// The window's go the way of its beams.
-const FAR = { window: { dx: -0.55 * 22 / 78, dy: 0.55 }, daylight: { dx: 0, dy: 0.06 }, ceiling: { dx: 0, dy: 0.1 } };
+const FAR = { daylight: { dx: 0, dy: 0.06 }, ceiling: { dx: 0, dy: 0.1 } };
 // Where the lamps are over the floor.
 const NEAR: Partial<Record<LightName, { x: number; y: number; height: number }>> = {
   lamp: { x: 232, y: 124, height: 38 }, bedlamp: { x: 10, y: 94, height: 24 }, desklamp: { x: 184, y: 56, height: 26 },
 };
-type SourceName = 'window' | 'daylight' | LightName;
+type SourceName = 'daylight' | LightName;
 
 // On the wall, where a shadow is as far away as the thing sticks out.
-// None from the window, which is in that wall itself.
 const WALL_SHADOWS: Partial<Record<SourceName, Box[]>> = {
   ceiling: [{ x: WINDOW_X - 2, y: WINDOW_Y + 31, w: 48, h: 3 }, { x: 230, y: 30, w: 4, h: 6 }, { x: 54, y: 12, w: 34, h: 21 }],
   desklamp: [{ x: 221, y: 24, w: 12, h: 24 }], // fridge
@@ -52,7 +50,6 @@ export function shadowSources(sky: Sky, lights: Lights): Source[] {
   const light = 1 - sky.dark, cover = coverOf(sky.weather), day = light * (1 - 0.7 * cover);
   const moon = (1 - lights.ceiling) * moonlight(sky); // the room light outshines it
   const sources: Source[] = [
-    { name: 'window', alpha: Math.max(0.3 * light * (1 - 0.85 * cover), 0.2 * moon) },
     { name: 'daylight', alpha: Math.max(0.1 * light, 0.06 * moon) },
     { name: 'ceiling', alpha: lights.ceiling * (0.26 - 0.14 * day) },
     ...(Object.keys(NEAR) as LightName[]).map(name => ({ name, alpha: 0.42 * lights[name] })),
@@ -61,15 +58,8 @@ export function shadowSources(sky: Sky, lights: Lights): Source[] {
   return sources.map(s => ({ ...s, alpha: Math.round(s.alpha * 50) / 50 })).filter(s => s.alpha > 0);
 }
 
-// Where the window's beams are in a row of pixels, from left to right.
-const beamsIn = (row: number) => BEAMS.flatMap(([[left, top], [right], , [end, bottom]]): [number, number][] => {
-  const part = (row + 0.5 - top) / (bottom - top), shift = (end - left) * part;
-  return part > 0 && part < 1 ? [[left + shift, right + shift]] : [];
-}).sort(([a], [b]) => a - b);
-
 // How much of a light arrives at a point, from 0 to 1.
 function reachOf(name: SourceName, x: number, y: number) {
-  if (name === 'window') return beamsIn(Math.floor(y)).some(([from, to]) => x + 0.5 > from && x + 0.5 < to) ? 1 : 0;
   const lamp = LAMPS.find(l => l.name === name);
   return lamp ? Math.min(1, 1.4 * Math.max(0, 1 - Math.hypot(x - lamp.x, y - lamp.y) / lamp.radius)) : 1;
 }
@@ -179,8 +169,7 @@ function rowsOf(wide: number, { dx, dy }: { dx: number; dy: number }) {
 export function paintStanding(rect: Rect, standing: Standing, clock: ClockId, sources: Source[]) {
   const { dark } = still(clock, sources);
   for (const { name, alpha: full } of sources) {
-    // Feet beside a beam can still have their shadow in it, so that is cut out below.
-    const alpha = name === 'window' ? full : full * reachOf(name, standing.x, standing.y);
+    const alpha = full * reachOf(name, standing.x, standing.y);
     if (alpha < 0.02) continue;
     const color = colorOf(alpha);
     for (const row of rowsOf(standing.wide, tipOf(name, standing))) {
@@ -188,18 +177,15 @@ export function paintStanding(rect: Rect, standing: Standing, clock: ClockId, so
       const top = Math.max(WALL, standing.y + row.y), bottom = Math.min(WORLD_H, standing.y + row.y + 1);
       for (let y = top; y < bottom; y = Math.floor(y) + 1) {
         const line = Math.floor(y) * WORLD_W, height = Math.min(bottom, Math.floor(y) + 1) - y;
-        for (const [from, to] of name === 'window' ? beamsIn(Math.floor(y)) : [[left, right]]) {
-          const end = Math.min(right, to);
-          let start: number | null = null;
-          for (let x = Math.max(left, from); x < end; x = Math.floor(x) + 1) {
-            if (dark[line + Math.floor(x)] < alpha / 2) start ??= x;
-            else if (start !== null) {
-              rect(color, start, y, Math.floor(x) - start, height);
-              start = null;
-            }
+        let start: number | null = null;
+        for (let x = left; x < right; x = Math.floor(x) + 1) {
+          if (dark[line + Math.floor(x)] < alpha / 2) start ??= x;
+          else if (start !== null) {
+            rect(color, start, y, Math.floor(x) - start, height);
+            start = null;
           }
-          if (start !== null && end > start) rect(color, start, y, end - start, height);
         }
+        if (start !== null && right > start) rect(color, start, y, right - start, height);
       }
     }
   }

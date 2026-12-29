@@ -42,6 +42,7 @@ export { Pet, type Around, type Figure } from './room/pets/pet';
 export * from './room/player';
 export * from './room/gift';
 export * from './room/scene';
+export { SUNNY, SUN_FROM, paintSun } from './room/sun';
 export { COSTUMES, type CostumeId } from './room/costumes';
 export { HAIR, LOOK_COLORS, DEFAULT_LOOK, type HairId, type Look, type LookPart } from './room/look';
 export { COLORS, heroSprite, paintHero } from './room/hero';

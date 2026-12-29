@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SUNNY, SUN_FROM, paintSun,
   roomBible,
   roomTodos, isPartlyRead, armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, SPACE, WORLD_H, WORLD_W, distance, setWeightGoal, shelves, skyAt, weightSummary,
@@ -400,23 +401,11 @@ describe('world', () => {
     paintStanding(add, { x: 60, y: 62, wide: 11, high: 21 }, 'digital', [{ name: 'ceiling', alpha: 0.3 }]); // half in the shadow of the table
     expect(dark.size).toBeGreaterThan(before);
   });
-  it('casts shadows from the window only where its light falls', () => {
-    const paint = (at: { x: number; y: number } | null, name: 'window' | 'daylight') => {
-      const cells: [number, number][] = [];
-      const rect = (_: string, x: number, y: number, w: number) => { for (let i = 0; i < w; i++) cells.push([x + i, y]); };
-      if (at) paintStanding(rect, { ...at, wide: 11, high: 21 }, 'digital', [{ name, alpha: 0.3 }]);
-      else paintShadows(rect, 'digital', [{ name, alpha: 0.3 }]);
-      return cells;
-    };
-    expect(paint(null, 'window')).toEqual([]); // no furniture stands in it
-    const below = paint(null, 'daylight');
-    expect(below.some(([x, y]) => x === 20 && y === 64)).toBe(true); // a thin line below the shelf
-    expect(below.some(([x, y]) => x === 20 && y === 66)).toBe(false);
-    expect(below.some(([, y]) => y < 48)).toBe(false); // and none on the wall
-    expect(paint({ x: 200, y: 110 }, 'window')).toEqual([]);
-    const inSun = paint({ x: 105, y: 100 }, 'window');
-    expect(Math.max(...inSun.map(([, y]) => y))).toBeGreaterThan(107); // away from the window
-    expect(paint({ x: 105, y: 122 }, 'window').every(([, y]) => y < 128)).toBe(true); // up to the end of the light
+  it('leaves only a thin line below furniture in plain daylight', () => {
+    const cells = new Set<string>();
+    paintShadows((_, x, y, w) => { for (let i = 0; i < w; i++) cells.add(`${x + i},${y}`); }, 'digital', [{ name: 'daylight', alpha: 0.1 }]);
+    expect([cells.has('20,64'), cells.has('20,66')]).toEqual([true, false]); // below the shelf
+    expect([...cells].some(cell => Number(cell.split(',')[1]) < 48)).toBe(false);
   });
   it('casts shadows only from lights that are on, and away from them', () => {
     const toronto = { latitude: 43.7, longitude: -79.4 };
@@ -424,7 +413,7 @@ describe('world', () => {
     const off = { ceiling: false, lamp: false, desklamp: false, bedlamp: false };
     const names = (sky: typeof newMoon, on = {}) => shadowSources(sky, lightsAt(sky, { ...off, ...on })).map(s => s.name);
     expect(names(newMoon)).toEqual([]);
-    expect(names(fullMoon)).toEqual(['window', 'daylight']);
+    expect(names(fullMoon)).toEqual(['daylight']);
     expect(names(newMoon, { lamp: true })).toEqual(['lamp']);
     for (const moon of [newMoon, fullMoon]) expect(names(moon, { ceiling: true })).toEqual(['ceiling']);
     // The floor lamp is at (232, 124).
@@ -501,18 +490,56 @@ describe('world', () => {
       }
     }
   });
+  // Which pixels the light through the window falls on, with blocks of solid pixels in the way.
+  const sunOn = (...blocks: { x: number; depth: number; w: number; h: number; up?: number }[]) => {
+    const lit = new Set<string>();
+    const each = (x: number, y: number, w: number, h: number, use: (cell: string) => void) => {
+      for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) use(`${i},${j}`);
+    };
+    const light = (_: string, x: number, y: number, w: number, h: number) => each(x, y, w, h, cell => lit.add(cell));
+    const dark = {
+      rect: (_: string, x: number, y: number, w: number, h: number) => each(x, y, w, h, cell => lit.delete(cell)),
+      sprite: (image: readonly string[], x: number, y: number) => each(x, y, image[0].length, image.length, cell => lit.delete(cell)),
+    };
+    paintSun(light, dark, { floor: '#111', body: '#222', edge: '#333' }, blocks.map(({ x, depth, w, h, up = 0 }) => ({
+      depth, paint: p => p.sprite(Array<string>(h).fill('o'.repeat(w)), x, depth - up - h + 1, 0, h),
+    })));
+    return lit;
+  };
+  const has = (lit: Set<string>, x: number, y: number) => lit.has(`${x},${y}`);
   it('lets light in through each pane, with the shadows of both bars between', () => {
-    const beams = lightingAt(skyAt(new Date(2026, 11, 25, 12)), { x: 0, y: 0 }, 0, true).beams.map(b => b.points);
-    const [farLeft, nearLeft, farRight, nearRight] = beams;
-    for (const [left, right] of [[farLeft, farRight], [nearLeft, nearRight]]) {
-      expect(right[0][0] - left[1][0]).toBeCloseTo(2);
-      expect(right[3][0] - left[2][0]).toBeCloseTo(2);
+    const lit = sunOn(), rows = [...lit].map(cell => Number(cell.split(',')[1]));
+    expect([Math.min(...rows), Math.max(...rows)]).toEqual([SUN_FROM, SUNNY.y + SUNNY.h - 1]);
+    for (let y = SUN_FROM; y < SUNNY.y + SUNNY.h; y++) {
+      const count = Array.from({ length: WORLD_W }, (_, x) => has(lit, x, y)).filter(Boolean).length;
+      expect(count).toBe(y >= 96 && y < 100 ? 0 : 38); // two panes, and the bar across that is 2 high
     }
-    for (const [near, far] of [[nearLeft, farLeft], [nearRight, farRight]]) {
-      expect(far[0][1] - near[3][1]).toBe(6);
-      expect(far[3][1] - far[0][1]).toBe(near[3][1] - near[0][1]); // the bar is in the middle
-    }
-    expect([nearLeft[0][1], farLeft[3][1]]).toEqual([50, 128]);
+  });
+  it('takes the light from the floor behind someone, joined with the shadow of the frame', () => {
+    const free = sunOn(), lit = sunOn({ x: 104, depth: 80, w: 10, h: 14 });
+    expect([has(free, 98, 104), has(lit, 98, 104)]).toEqual([true, false]);
+    expect([has(free, 88, 98), has(lit, 100, 98)]).toEqual([false, false]);
+    expect([...free].filter(cell => !lit.has(cell)).every(cell => Number(cell.split(',')[1]) >= 66)).toBe(true);
+    // Nobody makes light on the floor where there was none.
+    const [x, y] = [104, 80];
+    for (const cell of lit) if (!free.has(cell)) expect(cell.split(',').map(Number).every((v, i) => (i ? v > y - 14 && v <= y : v >= x && v < x + 10))).toBe(true);
+  });
+  it('shines on more of someone the closer they are to the window, and not beside it', () => {
+    const on = (depth: number, x = 112) => {
+      const lit = sunOn({ x, depth, w: 6, h: 21 });
+      return Array.from({ length: 21 }, (_, h) => has(lit, x + 1, depth - h));
+    };
+    expect(on(54).slice(12, 20)).toEqual(Array(8).fill(true)); // the upper body, right below the window
+    expect(on(54).slice(0, 8)).toEqual(Array(8).fill(false)); // but not the legs, which are lower than the window
+    expect(on(80)[1]).toBe(true); // the feet, in the light on the floor
+    expect(on(140)).not.toContain(true);
+    expect(on(80, 200)).not.toContain(true);
+  });
+  it('takes the light from who stands behind someone else, and from the floor for a cat on the sill', () => {
+    const back = { x: 100, depth: 92, w: 8, h: 8 };
+    const lit = sunOn(back), shaded = sunOn(back, { x: 96, depth: 80, w: 20, h: 21 });
+    expect([has(lit, 103, 88), has(shaded, 103, 88)]).toEqual([true, false]);
+    expect(sunOn({ x: 104, depth: 48, w: 9, h: 9, up: 12 }).size).toBeLessThan(sunOn().size);
   });
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
     const brightness = (hour: number, ceiling: boolean) => {

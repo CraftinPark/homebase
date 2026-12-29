@@ -28,7 +28,7 @@ describe('weather', () => {
   });
   it('weakens the sunlight on the floor under clouds', () => {
     const date = new Date(2026, 5, 1, 12);
-    const beam = (weather = FAIR) => Number(lightingAt(skyAt(date, weather), { x: 0, y: 0 }, 0, true).beams[0].color.split(',')[3].slice(0, -1));
+    const beam = (weather = FAIR) => Number(lightingAt(skyAt(date, weather), { x: 0, y: 0 }, 0, true).sun.floor.match(/\d+/)![0]);
     expect(beam(parseWeather(answer(3)))).toBeLessThan(beam() / 4);
   });
 });

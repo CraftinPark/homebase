@@ -91,34 +91,32 @@ const MUSIC_LAMP: Lamp = { x: 228, y: 154, radius: 40, color: '255,150,200', lig
 export const WINDOW_X = 98; // the window's left edge
 export const WINDOW_Y = 8;
 // Its four panes. The light in the room doesn't change what is outside.
-const PANES = [2, 23].flatMap(x => [2, 16].map(y => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h: 12, color: '#ffffff' })));
-
-// Where the light through each pane falls on the floor, three times as long as the pane is high. The bottom of the window
-// lands next to the wall, and the bars leave their shadows between the panes.
-export const BEAMS = PANES.map(({ x, y, w, h }) => {
-  const near = 50 + (WINDOW_Y + 28 - y - h) * 3, far = near + h * 3;
-  const at = (floor: number) => x - (floor - 50) * 22 / 78;
-  return [[at(near), near], [at(near) + w, near], [at(far) + w, far], [at(far), far]] as [number, number][];
-});
+export const PANES = [2, 23].flatMap(x => [2, 16].map(y => ({ x: WINDOW_X + x, y: WINDOW_Y + y, w: 19, h: 12, color: '#ffffff' })));
 
 export interface Glow { x: number; y: number; radius: number; color: string; alpha: number } // color as 'r,g,b'
 export interface Box { x: number; y: number; w: number; h: number; color: string }
-export interface Beam { color: string; points: [number, number][] }
 
 // How far a glow has faded, as [distance from its center, part of its alpha].
 export const GLOW_STOPS: [number, number][] = [[0, 1], [0.4, 0.42], [1, 0]];
 
 // The light over the painted world, for an app to draw in this order:
 // 1. on a separate layer, fill with `ambient`, add `pools` and fill `panes`; multiply the world by that layer
-// 2. add `beams`, `glows` and `dust`
+// 2. where the light through the window falls, as in sun.ts, divide by 1 - `sun`: the canvas calls that color-dodge
+// 3. add `glows` and `dust`
 export interface Lighting {
   ambient: string;
   pools: Glow[];
   panes: Box[];
-  beams: Beam[];
+  sun: SunColors;
   glows: Glow[];
   dust: Box[];
 }
+
+export interface SunColors { floor: string; body: string; edge: string }
+type Parts = [number, number, number];
+const tone = (parts: Parts, strength: number) => `rgb(${parts.map(p => Math.round(255 * p * strength)).join()})`;
+
+const sunColors = (floor: Parts, body: Parts, edge: Parts, strength: number): SunColors => ({ floor: tone(floor, strength), body: tone(body, strength), edge: tone(edge, strength) });
 
 // `music` is the power of the record player.
 export function lightingAt(
@@ -144,12 +142,11 @@ export function lightingAt(
       { x: WINDOW_X + 22, y: 62, radius: 130, color: '255,248,232', alpha: 0.4 * (1 - sky.dark) * (0.6 + 0.4 * sun) },
     ],
     panes: PANES,
-    // Sun or moonlight falling through the window onto the floor. It comes from so far away that the beams stay as wide as
-    // their panes.
-    beams: BEAMS.map(points => ({
-      color: sky.dark > 0.5 ? `rgba(120,150,255,${0.09 * moonlight(sky)})` : `rgba(255,226,150,${0.17 * (1 - sky.dark) * sun})`,
-      points,
-    })),
+    // Painted things get brighter by this part of their own color, so that what is black stays black.
+    // It is stronger on who stands upright in it, and most on the edges that face the window.
+    sun: sky.dark > 0.5
+      ? sunColors([0.16, 0.21, 0.34], [0.26, 0.32, 0.46], [0.45, 0.55, 0.72], moonlight(sky))
+      : sunColors([0.15, 0.15, 0.1], [0.36, 0.33, 0.22], [0.72, 0.68, 0.52], (1 - sky.dark) * sun),
     glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
     dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({
       x: Math.round(WINDOW_X - 22 + (i * 37 + now / (260 + i * 23)) % 90),

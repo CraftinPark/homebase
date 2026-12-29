@@ -1,5 +1,5 @@
 import { paintClock } from './clocks';
-import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky } from './light';
+import { CLOCK_X, CLOCK_Y, WINDOW_X, WINDOW_Y, type Lights, type Sky, type SunColors } from './light';
 import type { RoomTodos } from './board';
 import type { RoomBible } from '../faith';
 import type { RoomBooks } from '../library';
@@ -12,7 +12,8 @@ import { BEDSIDE, isOnBed, paintGettingIn, paintInBed } from './bedtime';
 import { GIFT, paintGift } from './gift';
 import { paintHero } from './hero';
 import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
-import { decor, furniture, type Painter } from './sprites';
+import { paintSun } from './sun';
+import { decor, furniture, type Painter, type Rect } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
 import { THINGS, thingNamed, WALL_H as WALL, WORLD_H, WORLD_W, type Thing } from './world';
@@ -85,6 +86,12 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, bi
     },
   });
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
+}
+
+// The light through the window, on the floor and on who is in its way. `light` and `dark` are as in sun.ts.
+export function paintSunlight(light: Rect, dark: Painter, colors: SunColors, { hero, pets, room, look, bedtime, now, calm }: Scene) {
+  const people = bedtime ? [] : [{ depth: hero.y, paint: (p: Painter) => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) }];
+  paintSun(light, dark, colors, [...people, ...pets.map(pet => ({ depth: Math.max(WALL, pet.base), paint: (p: Painter) => pet.paint(p) }))]);
 }
 
 type Pixels = Map<string, [number, number]>;

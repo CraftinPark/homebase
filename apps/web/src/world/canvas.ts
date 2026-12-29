@@ -1,5 +1,5 @@
 import {
-  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, type Figure, type Glow, type Lighting, type Painter, type Sprite,
+  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, SUNNY, paintSunlight, type Glow, type Lighting, type Painter, type Scene, type Sprite,
 } from '@homebase/core';
 
 type Context = CanvasRenderingContext2D;
@@ -53,13 +53,24 @@ export function canvasLighting() {
   const shine = newCanvas(WORLD_W, WORLD_H);
   const panes = newCanvas(WORLD_W, WORLD_H);
   panes.imageSmoothingEnabled = false;
-  // `before` is what can be in front of the window, such as a cat on its sill: the light of the room falls on it.
-  return (g: Context, light: Lighting, before: readonly Pick<Figure, 'paint'>[]) => {
+  const sun = newCanvas(1, 1), sunRect = canvasPainter(sun).rect;
+  const erase = (g: Context): Painter => {
+    const p = canvasPainter(g);
+    const taking = <A extends unknown[]>(draw: (...a: A) => void) => (...a: A) => {
+      g.globalCompositeOperation = 'destination-out';
+      draw(...a);
+      g.globalCompositeOperation = 'source-over';
+    };
+    return { rect: taking(p.rect), sprite: taking(p.sprite) };
+  };
+  const noSun = erase(sun);
+  return (g: Context, light: Lighting, scene: Scene) => {
     panes.globalCompositeOperation = 'source-over';
     panes.clearRect(0, 0, WORLD_W, WORLD_H);
     light.panes.forEach(b => canvasPainter(panes).rect(b.color, b.x, b.y, b.w, b.h));
     panes.globalCompositeOperation = 'destination-out';
-    before.forEach(figure => figure.paint(canvasPainter(panes)));
+    // Pets can be in front of the window, such as a cat on its sill: the light of the room falls on them.
+    scene.pets.forEach(figure => figure.paint(canvasPainter(panes)));
 
     shade.globalCompositeOperation = 'source-over';
     shade.fillStyle = light.ambient;
@@ -70,18 +81,27 @@ export function canvasLighting() {
 
     shine.clearRect(0, 0, WORLD_W, WORLD_H);
     shine.globalCompositeOperation = 'lighter';
-    for (const { color, points } of light.beams) {
-      shine.fillStyle = color;
-      shine.beginPath();
-      points.forEach(([x, y]) => shine.lineTo(x, y));
-      shine.fill();
-    }
     light.glows.forEach(p => drawGlow(shine, p));
     light.dust.forEach(b => canvasPainter(shine).rect(b.color, b.x, b.y, b.w, b.h));
+
+    // As large as on the screen, because those who walk are between whole pixels of the art.
+    const scale = g.getTransform().a, wide = SUNNY.w * scale, high = SUNNY.h * scale;
+    if (sun.canvas.width !== wide || sun.canvas.height !== high) {
+      sun.canvas.width = wide;
+      sun.canvas.height = high;
+    } else {
+      sun.setTransform(1, 0, 0, 1, 0, 0);
+      sun.clearRect(0, 0, wide, high);
+    }
+    sun.setTransform(scale, 0, 0, scale, -SUNNY.x * scale, -SUNNY.y * scale);
+    sun.imageSmoothingEnabled = false;
+    paintSunlight(sunRect, noSun, light.sun, scene);
 
     g.save();
     g.globalCompositeOperation = 'multiply';
     g.drawImage(shade.canvas, 0, 0);
+    g.globalCompositeOperation = 'color-dodge';
+    g.drawImage(sun.canvas, SUNNY.x, SUNNY.y, SUNNY.w, SUNNY.h);
     g.globalCompositeOperation = 'lighter';
     g.drawImage(shine.canvas, 0, 0);
     g.restore();

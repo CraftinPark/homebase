@@ -3,6 +3,7 @@ import {
   weightSummary, type WeightUnit,
 } from '@homebase/core';
 import { useState } from 'react';
+import { updateAndEarn } from '../rewards';
 import { store, useData } from '../store';
 import { onSubmit } from './fields';
 import { WeightGraph } from './WeightGraph';
@@ -98,8 +99,8 @@ function WeekSummary() {
 function WeighIn() {
   const { unit, weights } = useData();
   return (
-    <form key={JSON.stringify(weights)} onSubmit={onSubmit(f =>
-      store.update(d => logWeight(d, String(f.get('date')), Number(f.get('weight')))))}>
+    <form key={JSON.stringify(weights)} onSubmit={onSubmit((f, button) =>
+      updateAndEarn(d => logWeight(d, String(f.get('date')), Number(f.get('weight'))), button))}>
       <label>Weight ({unit})<input name="weight" type="number" step="0.1" min="1" required inputMode="decimal" /></label>
       <label>Date<input name="date" type="date" required defaultValue={today()} max={today()} /></label>
       <button className="primary">Log weight</button>

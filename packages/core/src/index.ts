@@ -15,6 +15,7 @@ export * from './todos';
 export * from './faith';
 export * from './rest';
 export * from './rewards';
+export * from './earning';
 export * from './music';
 export * from './tracks';
 export * from './covers';

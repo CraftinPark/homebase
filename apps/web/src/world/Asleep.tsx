@@ -1,5 +1,6 @@
 import { FULL_CHARGE, formatTime, fullAt, getUp, levelAt } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
+import { updateAndEarn } from '../rewards';
 import { store, useData } from '../store';
 
 const BLACK_AFTER_MS = 20_000; // without a touch or a key; going to bed takes about 7 seconds of it
@@ -103,7 +104,7 @@ export function Asleep({ inBed, onBlack }: { inBed: boolean; onBlack: (black: bo
   return (
     <>
       <div className={rest.asleep ? 'sleep-panel' : 'sleep-panel leaving'} inert={!rest.asleep}>
-        <button type="button" onClick={() => store.update(d => getUp(d))}>{isFull ? 'Good morning!' : 'Get up'}</button>
+        <button type="button" onClick={e => updateAndEarn(d => getUp(d), e.currentTarget)}>{isFull ? 'Good morning!' : 'Get up'}</button>
       </div>
       {/* Appears once the lights are out. */}
       <div className={`battery-place${inBed && rest.asleep ? ' shown' : ''}${wasInBed ? ' soon' : ''}`}>

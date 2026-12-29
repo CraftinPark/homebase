@@ -3,6 +3,7 @@ import {
 } from '@homebase/core';
 import { useEffect, useState } from 'react';
 import { Pixels } from '../Pixels';
+import { updateAndEarn } from '../rewards';
 import { store, useData } from '../store';
 import { Dialog } from './Dialog';
 import { FoodForm, NutritionFields, readNutrition } from './FoodForm';
@@ -156,7 +157,7 @@ export function DietSection() {
               {usual.map(f => (
                 <li key={f.name}>
                   <button type="button" className="food usual" title={`${describe(f)}\nper serving`} aria-label={`Add ${f.name}${servings(f.servings)}`}
-                    onClick={() => store.update(d => saveFood(d, { ...f, date, meal: date === today() ? mealAt(new Date().getHours()) : f.meal }))}>
+                    onClick={e => updateAndEarn(d => saveFood(d, { ...f, date, meal: date === today() ? mealAt(new Date().getHours()) : f.meal }), e.currentTarget)}>
                     <Pixels art={foodArt(f.name)} size={4} />
                     <b>{f.name}{servings(f.servings)}</b>
                   </button>

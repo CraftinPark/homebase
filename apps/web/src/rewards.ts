@@ -1,4 +1,4 @@
-import { coinsOf, levelOf, xpOf, type Data } from '@homebase/core';
+import { coinsOf, levelOf, rewarded, xpOf, type Data } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 import { playCoin, playLevelUp, playXp } from './sounds';
 import { store } from './store';
@@ -17,10 +17,19 @@ export const useOnTheWay = () => useSyncExternalStore(listener => {
   return () => { listeners.delete(listener); };
 }, () => way);
 
+// Over an open dialog too, which is over everything else but what is opened after it.
+function bringToTop(what: string) {
+  const el = document.querySelector<HTMLElement>(what)!;
+  if (!el.showPopover) return;
+  if (el.matches(':popover-open')) el.hidePopover();
+  el.showPopover();
+}
+
 const LEVEL_UP_MS = 4500;
 let levelUpTimer = 0;
 function showLevel(level: number) {
   set({ levelUp: level });
+  bringToTop('.level-up');
   playLevelUp();
   clearTimeout(levelUpTimer);
   levelUpTimer = window.setTimeout(() => set({ levelUp: null }), LEVEL_UP_MS);
@@ -77,6 +86,7 @@ export function reward(change: (data: Data) => Data, from: { x: number; y: numbe
     if (isUp) showLevel(level);
     return;
   }
+  if (coins > 0 || xp > 0) bringToTop('.flights');
   set({ coins: way.coins + coins, xp: way.xp + xp }); // first, so that the counters don't jump
   store.update(change);
   if (coins > 0) {
@@ -87,4 +97,10 @@ export function reward(change: (data: Data) => Data, from: { x: number; y: numbe
     say(`+${xp} XP`, 'xp', from.x + (coins > 0 ? 28 : 0), from.y - 30, 250);
     fly('xp', xp, Math.min(xp, 5), from, 450, () => { if (isUp) showLevel(level); });
   }
+}
+
+// Changes the data, and gives what this earns (earning.ts), if anything. It flies from the middle of `from`.
+export function updateAndEarn(change: (data: Data) => Data, from: Element) {
+  const { left, top, width, height } = from.getBoundingClientRect();
+  reward(data => rewarded(data, change(data)), { x: left + width / 2, y: top + height / 2 });
 }

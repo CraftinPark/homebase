@@ -4,7 +4,7 @@ import { today, type Data } from './data';
 // list: each entry has an id that says what it is for, so nothing counts twice, also when two devices collect it offline.
 export interface Earning { id: string; coins: number; xp: number }
 
-export const DAILY_GIFT = { coins: 25, xp: 10 };
+export const DAILY_GIFT = { coins: 25, xp: 0 }; // what other things earn is in earning.ts
 
 const sum = (data: Data, what: 'coins' | 'xp') => data.earned.reduce((all, e) => all + e[what], 0);
 export const coinsOf = (data: Data) => data.coins + sum(data, 'coins'); // data.coins is what there was at first, without what was spent

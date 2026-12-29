@@ -4,6 +4,7 @@ import {
 } from '@homebase/core';
 import { useState } from 'react';
 import { Pixels } from '../Pixels';
+import { updateAndEarn } from '../rewards';
 import { store } from '../store';
 import { BookCover } from './BookCover';
 import { Dialog } from './Dialog';
@@ -12,14 +13,14 @@ import { onSubmit } from './fields';
 function BookForm({ book, status: initial, onDone }: { book?: Book; status: BookStatus; onDone: () => void }) {
   const [status, setStatus] = useState(initial);
   return (
-    <form onSubmit={onSubmit(f => {
-      store.update(data => saveBook(data, {
+    <form onSubmit={onSubmit((f, button) => {
+      updateAndEarn(data => saveBook(data, {
         title: String(f.get('title')),
         author: String(f.get('author')),
         status,
         finished: String(f.get('finished')),
         rating: book?.rating ?? 0,
-      }, book?.id));
+      }, book?.id), button);
       onDone();
     })}>
       <label className="wide">Title<input name="title" required defaultValue={book?.title} autoComplete="off" autoFocus={!book} /></label>
@@ -90,7 +91,7 @@ function OpenChapter({ book, chapter, onClose }: { book: Book; chapter: Chapter;
       <div className="row">
         <input className="grow" aria-label="Chapter name" value={chapter.title} autoComplete="off"
           onChange={e => change({ title: e.target.value })} />
-        <button type="button" className={chapter.done ? '' : 'primary'} onClick={() => change({ done: !chapter.done })}>
+        <button type="button" className={chapter.done ? '' : 'primary'} onClick={e => updateAndEarn(d => changeChapter(d, book.id, chapter.id, { done: !chapter.done }), e.currentTarget)}>
           {chapter.done ? 'Not done yet' : 'Mark as done'}
         </button>
       </div>
@@ -132,7 +133,7 @@ function Chapters({ book }: { book: Book }) {
               {c.notes && <Pixels art={NOTE} size={2} className="has-notes" label="Has notes" />}
             </button>
             <input type="checkbox" checked={c.done} aria-label={`${c.title} is done`}
-              onChange={() => store.update(d => changeChapter(d, book.id, c.id, { done: !c.done }))} />
+              onChange={e => updateAndEarn(d => changeChapter(d, book.id, c.id, { done: !c.done }), e.currentTarget)} />
           </li>,
           // It takes a whole row, and the next tiles fill up the row before it.
           c === open && <OpenChapter key={`${c.id} open`} book={book} chapter={c} onClose={() => setOpenId(null)} />,
@@ -141,7 +142,7 @@ function Chapters({ book }: { book: Book }) {
       </ul>
       {(book.status === 'reading' || (book.status === 'want' && total > 0 && done === total)) && (
         <button type="button" className={total > 0 && done === total ? 'primary finish' : 'finish'}
-          onClick={() => store.update(d => finishBook(d, book.id))}>
+          onClick={e => updateAndEarn(d => finishBook(d, book.id), e.currentTarget)}>
           {total > 0 && done === total ? 'All chapters done! Move it to Read'
             : done > 0 ? `Stop at ${done} of ${total} chapters and move it to Read` : 'Move it to Read'}
         </button>

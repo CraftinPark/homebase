@@ -1,7 +1,8 @@
 import { MACROS, MEALS, saveFood, perServing, searchFoods, type Food, type FoodMatch, type Meal, type Nutrition } from '@homebase/core';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { searchProducts } from '../products';
-import { store, useData } from '../store';
+import { updateAndEarn } from '../rewards';
+import { useData } from '../store';
 import { onSubmit } from './fields';
 
 export const NUTRIENTS = ['kcal', 'protein', 'carbs', 'fat'] as const;
@@ -82,11 +83,11 @@ export function FoodForm({ date, food, meal, onDone }: { date: string; food: Foo
   }
 
   return (
-    <form ref={form} className="food-form" onSubmit={onSubmit(f => {
-      store.update(d => saveFood(d, {
+    <form ref={form} className="food-form" onSubmit={onSubmit((f, button) => {
+      updateAndEarn(d => saveFood(d, {
         date, name: String(f.get('name')), servings: Number(f.get('servings')), ...readNutrition(f),
         meal: (f.get('meal') as Meal | null) ?? undefined,
-      }, food?.id));
+      }, food?.id), button);
       onDone();
     })}>
       <div className="meals" role="radiogroup" aria-label="Meal">

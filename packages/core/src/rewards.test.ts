@@ -6,7 +6,7 @@ describe('rewards', () => {
     let data = emptyData();
     const before = coinsOf(data);
     data = openGift(openGift(data, '2026-12-26'), '2026-12-26');
-    expect([coinsOf(data) - before, xpOf(data)]).toEqual([25, 10]);
+    expect([coinsOf(data) - before, xpOf(data)]).toEqual([25, 0]);
     expect(hasGift(data, '2026-12-26')).toBe(false);
     expect(hasGift(data, '2026-12-25')).toBe(false);
     expect(hasGift(data, '2026-12-27')).toBe(true);

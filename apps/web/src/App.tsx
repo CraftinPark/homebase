@@ -55,7 +55,7 @@ export function App() {
         <main key={shown} className={shown}><PageComponent /></main>
         <div className={page === shown ? 'curtain' : 'curtain closed'} onTransitionEnd={() => setShown(page)} />
       </div>
-      <div className="flights" aria-hidden="true" />
+      <div className="flights" popover="manual" aria-hidden="true" />
     </>
   );
 }

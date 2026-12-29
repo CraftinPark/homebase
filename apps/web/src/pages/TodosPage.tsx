@@ -3,6 +3,7 @@ import {
   type Data, type Todo,
 } from '@homebase/core';
 import { useState, type CSSProperties } from 'react';
+import { updateAndEarn } from '../rewards';
 import { store, useData } from '../store';
 import { celebrateStep, celebrateTodo } from './celebrate';
 import { Dialog } from './Dialog';
@@ -31,7 +32,7 @@ export function AddLine({ label, className, add }: { label: string; className?: 
 
 function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
   const done = stepsDone(todo), total = todo.steps.length;
-  const finish = (from: HTMLElement) => celebrateTodo(from.closest('li')!, () => store.update(d => finishTodo(d, todo.id)));
+  const finish = (from: HTMLElement) => celebrateTodo(from.closest('li')!, () => updateAndEarn(d => finishTodo(d, todo.id), from));
   return (
     <li className={`todo-note ${noteColor(todo)}${todo.finished ? ' finished' : ''}`}>
       <header>
@@ -51,7 +52,7 @@ function Note({ todo, onEdit }: { todo: Todo; onEdit: () => void }) {
                   <label className={s.done ? 'done' : ''}>
                     <input type="checkbox" checked={s.done} onChange={e => {
                       if (!s.done) celebrateStep(e.currentTarget);
-                      store.update(d => changeStep(d, todo.id, s.id, { done: !s.done }));
+                      updateAndEarn(d => changeStep(d, todo.id, s.id, { done: !s.done }), e.currentTarget);
                     }} />
                     <span>{s.title}</span>
                   </label>

@@ -446,7 +446,7 @@ export function World() {
         {asleep || inBed ? <Asleep inBed={inBed} onBlack={black => world.current?.rest(black)} /> : <p>
           {near ? (
             <button type="button" onClick={() => world.current?.open(near)}>
-              {near === 'gift' ? `Open your daily gift: ${DAILY_GIFT.coins} coins and ${DAILY_GIFT.xp} XP`
+              {near === 'gift' ? `Open your daily gift: ${DAILY_GIFT.coins} coins`
                 : near === 'music' ? `Turn the music ${playing ? 'off' : 'on'}`
                 : isLight(near) ? `Turn the ${LIGHTS[near]} ${lights[near] > 0 ? 'off' : 'on'}`
                 : near === 'sleep' ? 'Go to sleep'

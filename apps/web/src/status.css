@@ -29,21 +29,26 @@
 .titles .window { max-height: calc(100dvh - 48px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .titles header p { margin: 4px 0 0; color: #a9dbff; }
 .titles .to-next small { display: block; margin-top: 6px; color: var(--muted); }
-.titles ol { list-style: none; margin: 0; padding: 0; }
+.titles :is(ol, ul) { list-style: none; margin: 0; padding: 0; }
 .titles li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; }
 .titles li small, .titles .locked { color: var(--muted); }
 .titles .current { color: #a9dbff; box-shadow: inset 3px 0 #6db8f2; }
 .titles .muted { margin: 0; }
+.titles h2 { margin: 4px 0 0; }
+.titles .ways li { align-items: center; padding: 5px 10px; }
+.titles .ways b { flex: none; display: flex; align-items: center; gap: 5px; }
+.titles .ways .coins { color: #ffd36b; }
+.titles .ways .xp-amount { color: #a9dbff; }
 
 /* What was earned, on its way to the counters: see rewards.ts. */
-.flights { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.flights { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; z-index: 15; overflow: hidden; pointer-events: none; }
 .flights > * { position: absolute; }
 .flights > i.coins { width: 16px; height: 16px; background: #f2c14e; box-shadow: inset 0 0 0 2px #a8691c, inset 4px 4px #ffe9a8; clip-path: polygon(25% 0, 75% 0, 75% 12.5%, 87.5% 12.5%, 87.5% 25%, 100% 25%, 100% 75%, 87.5% 75%, 87.5% 87.5%, 75% 87.5%, 75% 100%, 25% 100%, 25% 87.5%, 12.5% 87.5%, 12.5% 75%, 0 75%, 0 25%, 12.5% 25%, 12.5% 12.5%, 25% 12.5%); }
 .flights > i.xp { width: 12px; height: 12px; background: #8fd0ff; clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%); }
 .flights > b { white-space: nowrap; font-size: 12px; text-shadow: 2px 0 #100f0e, -2px 0 #100f0e, 0 2px #100f0e, 0 -2px #100f0e; }
 .flights > b.coins { color: #ffd36b; }
 .flights > b.xp { color: #a9dbff; }
-.level-up { position: fixed; z-index: 14; top: calc(env(safe-area-inset-top) + 110px); left: 50%; translate: -50%; pointer-events: none; }
+.level-up { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; z-index: 14; top: calc(env(safe-area-inset-top) + 110px); left: 50%; translate: -50%; pointer-events: none; }
 .level-up p { display: grid; gap: 4px; margin: 0; padding: 14px 26px; text-align: center; background: var(--surface); border: 4px solid #6db8f2; box-shadow: 0 0 0 4px #100f0e; animation: level-up .35s steps(6); }
 .level-up b { font-size: 24px; line-height: 1.2; color: #a9dbff; }
 @keyframes level-up { from { transform: translateY(20px) scale(.6); opacity: 0; } }

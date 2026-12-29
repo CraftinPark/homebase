@@ -3,7 +3,8 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { pageHref } from '../navigation';
 import { celebrateStep } from '../pages/celebrate';
 import { AddLine } from '../pages/TodosPage';
-import { store, useData } from '../store';
+import { updateAndEarn } from '../rewards';
+import { useData } from '../store';
 import { useTime } from '../time';
 
 // Beside the room, when the window is wide enough: when things happen today on the left, and what to do on the right.
@@ -71,7 +72,7 @@ function Next({ todo }: { todo: Todo }) {
         {/* A new box for each step, so that the next one doesn't start out ticked. */}
         <input key={step?.id ?? todo.id} type="checkbox" checked={false} onChange={e => {
           celebrateStep(e.currentTarget);
-          store.update(d => (step ? changeStep(d, todo.id, step.id, { done: true }) : finishTodo(d, todo.id)));
+          updateAndEarn(d => (step ? changeStep(d, todo.id, step.id, { done: true }) : finishTodo(d, todo.id)), e.currentTarget);
         }} />
         <span>{step?.title ?? todo.title}</span>
       </label>

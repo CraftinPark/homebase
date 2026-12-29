@@ -98,6 +98,13 @@ export class Mind {
       case 'whim': return whim;
       case 'tide': return 0.5 + 0.3 * wave('tide', 50, 160) + 0.2 * wave('undertow', 200, 600);
       case 'moonphase': return 0.5 + 0.5 * wave('moon', 1100, 1800);
+      case 'lively': {
+        // Every pet has its own time between two spells. They are longest around dawn and dusk, and short at night.
+        const hour = this.senses.clock * 24, around = (at: number) => Math.max(0, 1 - Math.abs(hour - at) / 2.5);
+        const long = 0.15 + 0.17 * Math.max(around(7), around(19)) - (hour < 5 || hour > 23 ? 0.06 : 0);
+        const every = 90 + 60 * hash(seed, 'spells'), at = (age / every + hash(seed, 'spells at') + 0.12 * wave('spell', 300, 700) + 1) % 1;
+        return clamp(Math.min(at, long - at) / 0.02);
+      }
       case 'myHour': {
         const apart = Math.abs(this.senses.clock - this.own('hour')) * 24;
         return Math.max(0, 1 - Math.min(apart, 24 - apart) / 2);

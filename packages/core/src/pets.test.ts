@@ -20,7 +20,7 @@ const AROUND: Around = {
 // Lives through some hours of days and nights, music, storms and someone who walks around, and checks it all the time.
 function live(seed: number, hours: number) {
   const random = numbers(seed), cat = new Pet(CAT, random), hero = { ...AROUND.hero };
-  const did: Record<string, number> = {}, poses = new Set<string>(), at: Record<string, number> = {}, stays: number[] = [], high: number[] = [];
+  const did: Record<string, number> = {}, poses = new Set<string>(), at: Record<string, number> = {}, high: number[] = [], quiet = { ms: 0, moves: 0 }, lively = { ms: 0, moves: 0 };
   let last = cat.at, before = '', sameSince = 0, movedAt = 0, moving = false, still = 0, step = 50;
   for (let now = 0; now < hours * 3_600_000; now += step) {
     const hour = now / 3_600_000, dark = hour % 24 > 12 ? 1 : 0;
@@ -40,8 +40,9 @@ function live(seed: number, hours: number) {
     const { hunger, thirst } = cat.mind.state.needs;
     if (hunger > 0.999 || thirst > 0.999) expect.fail(`in need at ${now}, ${cat.doing}: ${JSON.stringify(cat.mind.state.needs)}`);
     const moves = v.pose === 'walk' || v.pose === 'jump';
+    const spell = cat.mind.read('lively') > 0.5 ? lively : quiet;
     if (moves && !moving) {
-      stays.push((now - movedAt) / 60_000);
+      spell.moves++;
       if (v.pose === 'jump' && last.y < 25) high.push((now - movedAt) / 60_000);
     }
     if (!moves && moving) movedAt = now;
@@ -51,12 +52,13 @@ function live(seed: number, hours: number) {
     poses.add(v.pose);
     // It can't jump far within a second while it sits or sleeps, so there is no need to look at every frame of that.
     step = moves || v.pose === 'crouch' ? 50 : 1000;
+    spell.ms += step;
     if (!moves) still += step;
     did[cat.doing] = (did[cat.doing] ?? 0) + step;
     const place = cat.placeName ?? '';
     at[place] = (at[place] ?? 0) + step;
   }
-  return { cat, did, poses, at, stays, high, still: still / hours / 3_600_000 };
+  return { cat, did, poses, at, high, quiet, lively, still: still / hours / 3_600_000 };
 }
 
 describe('cat', () => {
@@ -64,16 +66,24 @@ describe('cat', () => {
     const lives = [11, 22, 33, 44, 55, 66, 77, 202].map(seed => live(seed, 20)); // in the last one it gets to step aside, which is rare
     const seen = new Set(lives.flatMap(l => Object.keys(l.did))), poses = new Set(lives.flatMap(l => [...l.poses]));
     expect([...seen].sort()).toEqual([...CAT_ACTIVITIES, 'aside'].sort());
-    expect([...poses].sort()).toEqual(['crouch', 'eat', 'jump', 'loaf', 'sit', 'sleep', 'stretch', 'walk', 'wash', 'watch']);
+    expect([...poses].sort()).toEqual(['crouch', 'eat', 'jump', 'loaf', 'sit', 'sleep', 'stretch', 'walk', 'wash', 'watch', 'lick', 'roll', 'scratch', 'knead', 'yawn', 'sprawl', 'bat', 'spin'].sort());
     const middle = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
-    for (const { cat, still, stays } of lives) {
+    for (const { cat, still, quiet } of lives) {
       expect(still).toBeGreaterThan(0.985);
-      expect(middle(stays)).toBeGreaterThan(2);
+      expect(quiet.moves / quiet.ms * 3_600_000).toBeLessThan(3); // an hour, for each of them
       for (const name of [...FEELING_NAMES, ...NEED_NAMES, 'trust', 'myHour'] as const) {
         const value = cat.mind.read(name);
         if (!(value >= 0 && value <= 1)) expect.fail(`${name} is ${value}`);
       }
     }
+    // Between long quiet times there are spells in which it is up and about.
+    const total = (which: 'quiet' | 'lively', what: 'ms' | 'moves') => lives.reduce((sum, l) => sum + l[which][what], 0);
+    const perHour = (which: 'quiet' | 'lively') => total(which, 'moves') / total(which, 'ms') * 3_600_000;
+    expect(perHour('quiet')).toBeLessThan(2.5);
+    expect(perHour('lively')).toBeGreaterThan(8);
+    const part = total('lively', 'ms') / (total('lively', 'ms') + total('quiet', 'ms'));
+    expect(part).toBeGreaterThan(0.08);
+    expect(part).toBeLessThan(0.3);
     // Once up on the bookcase, it stays for a while.
     expect(middle(lives.flatMap(l => l.high))).toBeGreaterThan(8);
     // How differently two of them spend their time, from 0 to 1.
@@ -227,7 +237,7 @@ describe('cat', () => {
     expect(pixels[2]).toEqual(pixels[0]);
   });
   it('has a picture with known colors for every pose', () => {
-    for (const pose of ['sit', 'wash', 'sleep', 'loaf', 'watch', 'stretch', 'crouch', 'eat', 'walk', 'jump'] as const) {
+    for (const pose of ['sit', 'wash', 'sleep', 'loaf', 'watch', 'stretch', 'crouch', 'eat', 'walk', 'jump', 'lick', 'roll', 'scratch', 'knead', 'yawn', 'sprawl', 'bat', 'spin'] as const) {
       for (const dir of ['up', 'down', 'left', 'right'] as const) for (let turn = 0; turn < 16; turn++) for (const tilt of [-1, 0, 1] as const) {
         for (let time = 0; time < 27_000; time += 1370) {
           const look = { turn, tilt, eyes: ([-1, 0, 1] as const)[time % 3], lids: ([0, 1, 2] as const)[(time + turn) % 3] };

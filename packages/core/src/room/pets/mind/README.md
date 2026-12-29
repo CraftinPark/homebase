@@ -27,6 +27,8 @@ places it can get attached to.
   No one can look up what a cat is like, only get to know it.
 - **It is calm.** `stay` is what a cat does unless something is worth the effort of getting up, and then it takes its time.
   Times are in minutes, and each cat has its own idea of how long things take.
+- **It has a rhythm.** Most of the day it naps, or stays where it is and looks around. In between, a few times a day, comes a spell in
+  which it is `lively` and does one thing after another. How much each activity belongs to those is in `lively` in `../cat.ts`.
 - **Places:** a pet gets attached to where it feels good. Whether it ends up with one favorite, a few, or none comes from
   its traits and from what happened to it.
 

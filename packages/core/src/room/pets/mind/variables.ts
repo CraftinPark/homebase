@@ -28,6 +28,7 @@ export type Inner =
   | 'whim' // changes at random within minutes
   | 'tide' // slow waves that never repeat, with lengths of its own
   | 'moonphase' // a wave of about a day
+  | 'lively' // in one of the spells in which it is up and about, a few times a day
   | 'myHour'; // around one time of day that means something to this pet only
 
 export type Variable = Trait | Need | Feeling | Inner | keyof Senses;

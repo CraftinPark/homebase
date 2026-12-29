@@ -163,6 +163,82 @@ function eating(bite: number): Sprite {
   return g.outlined();
 }
 
+// Cleans the fur on its side, with one hind leg up.
+function licking(up: number): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['.uu', 'uuu', 'uuU'], MIDDLE - 9, FLOOR - 2);
+  g.stamp(['..ccccccc..', '.ccccccccc.', '.cciiiiccc.', 'ccciiiicccc', 'CcuuCcCcccC'], BODY_X, FLOOR - 4);
+  g.stamp(['..uu', '..uu', '.ccu', 'ccc.', 'ccC.'], MIDDLE + 5, FLOOR - 8);
+  g.stamp(headOf({ turn: 2, tilt: -1, eyes: 0, lids: 2 }), HEAD_X + 1, FLOOR - 9 - up);
+  if (!up) g.stamp(['bb'], HEAD_X + 11, FLOOR - 3);
+  return g.outlined();
+}
+
+// A hind leg is quick behind its ear.
+function scratching(kick: number): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['.uu', 'uuu', 'uuU'], MIDDLE - 9, FLOOR - 2);
+  g.stamp(['..ccccccc..', '.cciiiiccc.', '.cciiiiccc.', 'ccciiiccccc', 'CcuuCuuCccC'], BODY_X, FLOOR - 4);
+  g.stamp(headOf({ turn: 14, tilt: 0, eyes: 0, lids: 2 }), HEAD_X - 1, FLOOR - 10 + kick);
+  g.stamp(kick ? ['.uu.', '.uuu', '..cc', '.ccc'] : ['uu..', 'uuu.', '.ucc', '.ccc'], MIDDLE + 4, FLOOR - 7 + kick);
+  return g.outlined();
+}
+
+// Pushes with one front paw and then the other, half asleep.
+function kneading(paw: number): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['uuuu', '.uuU'], MIDDLE + 4, FLOOR - 2);
+  g.stamp(['..ccccccccc..', '.ccccccccccc.', 'ccccciiiccccc', 'CcCcciiiccCcC'], MIDDLE - 7, FLOOR - 4);
+  g.stamp(headOf({ ...ahead('down'), tilt: -1, lids: 1 }), HEAD_X, FLOOR - 10 + paw);
+  [MIDDLE - 4, MIDDLE + 1].forEach((x, i) => g.stamp(i === paw ? ['uu', 'uu'] : ['uu', 'uu', 'uu'], x, FLOOR - 2));
+  return g.outlined();
+}
+
+function yawning(wide: boolean): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['...', 'uu.', 'uuu'], MIDDLE + 5, FLOOR - 2);
+  g.stamp(['..ciiiiic..', '.cciiiiicc.', '.cciiiiicc.', 'cccciiicccc', 'CcuuCcCuucC'], BODY_X, FLOOR - 4);
+  g.stamp(headOf({ ...ahead('down'), tilt: 1, lids: 2 }), HEAD_X, FLOOR - 11);
+  g.stamp(wide ? ['ooo', 'obo', 'bbb'] : ['ooo'], HEAD_X + 5, FLOOR - 6);
+  return g.outlined();
+}
+
+// On its side, with its legs towards us and its head to the right.
+function lying(breath: number, head: Sprite): Sprite {
+  const g = drawing(W, H);
+  const body = ['...ccccccc..', '.cccccccccc.', 'cccccccccccc', 'cciiiiiiiicc', 'CcciiiiiiccC'];
+  g.stamp(['.uu..', 'uuuu.', '.Uuuu'], 1, FLOOR - 3);
+  g.stamp(breath ? [body[0], body[1], ...body.slice(1)] : body, 4, FLOOR - 5 - breath);
+  for (const [x, leg] of [[5, 'uu'], [8, 'UU'], [12, 'uu'], [15, 'UU']] as const) g.stamp([leg, leg, leg], x, FLOOR - 1);
+  g.stamp(head, 11, FLOOR - 8);
+  return g.outlined();
+}
+
+// On its back, with its paws in the air and its head upside down, from side to side.
+function belly(sway: number): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['.uu..', 'uuuu.', '.Uuuu'], 1, FLOOR - 2);
+  g.stamp(['..iiiiiiii..', '.iiiiiiiiic.', 'ciiiiiiiiicc', 'cccccccccccc', 'CcCccccCccC.'], 4, FLOOR - 4);
+  for (const [x, leg, by] of [[5, 'uu', sway], [8, 'UU', -sway], [11, 'uu', sway]] as const) {
+    g.stamp([leg], x + by, FLOOR - 7);
+    g.stamp([leg, 'cc'], x, FLOOR - 6);
+  }
+  g.stamp([...headOf({ ...ahead('down'), eyes: sway as Look['eyes'] })].reverse(), 11 + (sway > 0 ? 1 : 0), FLOOR - 6);
+  return g.outlined();
+}
+
+// Strikes at something on the floor, to the right.
+function batting(paw: number): Sprite {
+  const g = drawing(W, H);
+  g.stamp(['uu..', 'uuu.', '.Uuu'], 1, FLOOR - 8);
+  g.stamp(['.cccccccc.', 'cccccccccc', 'cccccccccc', 'CccCcccccc', '.CcCCcCcC.'], 4, FLOOR - 6);
+  for (const x of [5, 7]) g.stamp(['uu', 'uu'], x, FLOOR - 1);
+  g.stamp(headOf({ turn: 3, tilt: -1, eyes: 0, lids: 0 }), 9, FLOOR - 9);
+  g.stamp(paw ? ['cuu.', '..uu', '..uu'] : ['cc..', '.uuu', '..uu'], 18, FLOOR - (paw ? 4 : 2));
+  g.stamp(['uu', 'uu'], 14, FLOOR - 1);
+  return g.outlined();
+}
+
 // Each picture is drawn once.
 const drawn = new Map<string, Sprite>();
 function once(key: string, draw: () => Sprite, flip = false): Sprite {
@@ -176,6 +252,10 @@ function once(key: string, draw: () => Sprite, flip = false): Sprite {
 }
 
 const WALK_FRAMES = 16;
+
+// Round and round after its tail, as if it walked.
+const spinning = (view: PetView<CatPose>): PetView<CatPose> => (view.pose === 'spin'
+  ? { ...view, pose: 'walk', dir: (['right', 'down', 'left', 'up'] as const)[Math.floor(view.time / 130) % 4], stride: view.time / 520 % 1 } : view);
 
 export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): Sprite {
   const flip = dir === 'left', way = flip ? 'right' : dir;
@@ -211,6 +291,36 @@ export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): 
       const bite = every(380, 2);
       return once(`eat ${bite}`, () => eating(bite), flip);
     }
+    case 'lick': {
+      const up = [0, 1, 0, 1, 0, 1, 1, 1][every(260, 8)];
+      return once(`lick ${up}`, () => licking(up), flip);
+    }
+    case 'scratch': {
+      const kick = every(110, 2);
+      return once(`scratch ${kick}`, () => scratching(kick), flip);
+    }
+    case 'knead': {
+      const paw = every(620, 2);
+      return once(`knead ${paw}`, () => kneading(paw));
+    }
+    case 'yawn': {
+      const wide = time > 350 && time < 1500;
+      return once(`yawn ${wide}`, () => yawning(wide));
+    }
+    case 'sprawl': {
+      const breath = every(2300, 2);
+      return once(`sprawl ${breath}`, () => lying(breath, facing('down', true)), flip);
+    }
+    case 'roll': {
+      // First on its side, then over on its back, where it wriggles, and back.
+      const step = every(420, 9), sway = [0, 1, 0, -1, 0, 1, 0][step - 1];
+      return sway === undefined ? once('roll side', () => lying(0, facing('down')), flip) : once(`roll ${sway}`, () => belly(sway), flip);
+    }
+    case 'bat': {
+      const paw = [0, 1, 0, 1, 0, 0, 0, 1, 0, 0][every(170, 10)];
+      return once(`bat ${paw}`, () => batting(paw), flip);
+    }
+    case 'spin': return catSprite(spinning({ pose, dir, look, time, stride } as PetView<CatPose>));
     case 'stretch': return once('stretch', stretching, flip);
     case 'crouch': {
       if (dir === 'up' || dir === 'down') return once(`walk ${dir} 2`, () => walking(dir, 2 / WALK_FRAMES));
@@ -220,12 +330,13 @@ export function catSprite({ pose, dir, look, time, stride }: PetView<CatPose>): 
   }
 }
 
-export function catShadow({ x, y, dir, pose }: PetView<CatPose>): Standing | null {
+export function catShadow(view: PetView<CatPose>): Standing | null {
+  const { x, y, dir, pose } = spinning(view);
   if (pose === 'jump' || pose === 'watch') return null;
   return { x, y, wide: dir === 'left' || dir === 'right' || pose === 'loaf' ? 15 : 9, high: 9 };
 }
 
 export function paintCat(p: Painter, view: PetView<CatPose>) {
-  const { x, y, dir } = view;
+  const { x, y, dir } = spinning(view);
   p.sprite(catSprite(view), x - (dir === 'left' ? W - MIDDLE : MIDDLE), y - FLOOR, 0, H);
 }

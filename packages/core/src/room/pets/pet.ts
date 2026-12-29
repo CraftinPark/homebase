@@ -54,6 +54,7 @@ export interface PetKind<Pose extends string> {
   start: Point;
   body: Body;
   asleep: { perch: Perch; pose: Pose }; // where it is for people who prefer less motion
+  sleeps: readonly Pose[]; // the poses in which it is asleep
   asideSpeed: number; // when it makes room for the hero
   watches: readonly Pose[]; // the poses in which it can look around
   eyes: number; // how high they are
@@ -244,7 +245,7 @@ export class Pet<Pose extends string> {
     this.mind.live(passed > AWAY_MS ? 0 : passed / 60_000, {
       near: Math.max(0, 1 - Math.max(0, this.heroDistance() - 18) / 96), heroMoves: hero.moving ? 1 : 0, dark, sunny: sunny ? 1 : 0, gloomy, storm,
       music: music ? 1 : 0, warm: place?.warm?.(this.around) ?? 0, high: place?.high ? 1 : 0,
-      asleep: this.action && 'pose' in this.action && this.action.pose === this.kind.asleep.pose ? 1 : 0, clock,
+      asleep: this.action && 'pose' in this.action && this.kind.sleeps.includes(this.action.pose) ? 1 : 0, clock,
     }, name ?? '', room);
   }
 

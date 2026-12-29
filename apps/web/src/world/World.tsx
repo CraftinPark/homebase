@@ -1,7 +1,7 @@
 import {
   BEDSIDE, BEDTIME_MS, DAILY_GIFT, GIFT, LIGHTS, hasGift, openGift, today, bedLights, bedPlace, blendLighting, distance, goToSleep, OUTSIDE, PAGES, THINGS, WORLD_H, WORLD_W, Walker, coverOf, isLight, lightingAt, paintTint, paintWorld, playerAt, roomBible, roomBooks, roomTodos,
   stepPlayer, thingAt, thingNamed, topOf,
-  type Data, type Dir, type Scene, type Thing, type Use,
+  type Data, type Dir, type Scene, type Thing, type Use, shineOn, sunDirection, sunnyFloor,
 } from '@homebase/core';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { toggleLight, useLights } from '../lights';
@@ -261,6 +261,7 @@ function runWorld(box: HTMLElement, canvas: HTMLCanvasElement, onWalk: () => voi
       gloomy: coverOf(sky.weather), storm: sky.weather.thunder ? 1 : sky.weather.amount * 0.5, room: Object.values(store.get().room).join(),
       clock: (date.getHours() + date.getMinutes() / 60) / 24,
     };
+    if (around.sunny) shineOn(sunnyFloor(sunDirection(sky)));
     pets.forEach(pet => pet.update(now, around, calm));
     savePets(now);
     if (giftOpened !== null && now - giftOpened > GIFT_OPEN_MS) giftOpened = null;

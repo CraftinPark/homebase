@@ -144,9 +144,9 @@ export function lightingAt(
     panes: PANES,
     // Painted things get brighter by this part of their own color, so that what is black stays black.
     // It is stronger on who stands upright in it, and most on the edges that face the window.
-    sun: sky.dark > 0.5
+    sun: sky.sun.altitude <= 0
       ? sunColors([0.16, 0.21, 0.34], [0.26, 0.32, 0.46], [0.45, 0.55, 0.72], moonlight(sky))
-      : sunColors([0.15, 0.15, 0.1], [0.36, 0.33, 0.22], [0.72, 0.68, 0.52], (1 - sky.dark) * sun),
+      : sunColors([0.15, 0.15, 0.1], [0.36, 0.33, 0.22], [0.72, 0.68, 0.52], (1 - sky.dark) * sun * Math.min(1, sky.sun.altitude / 4)), // it fades before it sets
     glows: lamps.map((p, i) => ({ ...p, radius: p.radius * 0.5, alpha: p.glow * lamp[i] })),
     dust: calm ? [] : Array.from({ length: 12 }, (_, i) => ({
       x: Math.round(WINDOW_X - 22 + (i * 37 + now / (260 + i * 23)) % 90),

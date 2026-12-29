@@ -4,16 +4,14 @@ import type { LightName } from '../pages';
 import { CLOCK_X, CLOCK_Y, LAMPS, WINDOW_X, WINDOW_Y, moonlight, type Lights, type Sky } from './light';
 import type { Box } from './space';
 import type { Rect } from './sprites';
+import type { Block } from './sun';
 import { THINGS, WALL_H as WALL, WORLD_H, WORLD_W, type ThingName } from './world';
 
 // Shadows that things cast, away from each light that is on: the room light above, and the lamps around themselves. Daylight that comes from everywhere leaves only a faint line below things. Where the sun or the moon shines through the
 // window is in sun.ts. They have a clear edge and are longer for higher things. Where they meet, the darkest counts.
 
-// Something from `from` to `to` pixels over the floor, above the area `on`.
-interface Caster { on: Box; from?: number; to: number }
-
 // From where an object's picture starts.
-const CASTERS: Partial<Record<ThingName, Caster[]>> = {
+export const CASTERS: Partial<Record<ThingName, Block[]>> = {
   shelf: [{ on: { x: 0, y: 0, w: 48, h: 15 }, to: 34 }],
   booktable: [{ on: { x: 0, y: 0, w: 32, h: 14 }, to: 13 }],
   desk: [{ on: { x: 0, y: 0, w: 48, h: 14 }, to: 13 }],

@@ -11,8 +11,8 @@ import { MAT_PAINT, MAT_W } from './mats';
 import { BEDSIDE, isOnBed, paintGettingIn, paintInBed } from './bedtime';
 import { GIFT, paintGift } from './gift';
 import { paintHero } from './hero';
-import { paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
-import { paintSun } from './sun';
+import { CASTERS, paintPerched, paintShadows, paintStanding, shadowSources } from './shadows';
+import { paintSun, sunDirection, type Block, type Furnishing } from './sun';
 import { decor, furniture, type Painter, type Rect } from './sprites';
 import type { Figure } from './pets/pet';
 import type { HeroView } from './walker';
@@ -88,10 +88,29 @@ export function paintWorld(p: Painter, { hero, pets, sky, date, books, todos, bi
   items.sort((a, b) => a.base - b.base).forEach(i => i.paint());
 }
 
-// The light through the window, on the floor and on who is in its way. `light` and `dark` are as in sun.ts.
-export function paintSunlight(light: Rect, dark: Painter, colors: SunColors, { hero, pets, room, look, bedtime, now, calm }: Scene) {
+// What of the furniture the light through the window can meet. Its shape is kept until something in the room changes.
+const furnished = new WeakMap<RoomStyle, { by: unknown[]; furniture: Furnishing[] }>();
+function furnishings(scene: Scene): Furnishing[] {
+  const by = [scene.books, scene.bible];
+  let known = furnished.get(scene.room);
+  if (!known || by.some((v, i) => v !== known!.by[i])) {
+    const furniture = THINGS.flatMap(thing => {
+      const blocks: Block[] | undefined = CASTERS[thing.name]?.map(b => ({ ...b, on: { ...b.on, x: b.on.x + thing.x, y: b.on.y + thing.y } }))
+        ?? (thing.name === 'bedlamp' ? thing.solid.map(on => ({ on, to: 12 })) : thing.name === 'desklamp' ? [{ on: { ...thing.use, h: 1 }, to: 0 }] : undefined);
+      return blocks ? [{ front: thing.front, blocks, pixels: [...shapeOf(thing, scene).values()] }] : []; // the rest is on the wall
+    });
+    furnished.set(scene.room, known = { by, furniture });
+  }
+  return known.furniture;
+}
+
+// The light through the window, on the floor, the furniture and who is in its way. `light` and `dark` are as in sun.ts.
+export function paintSunlight(light: Rect, dark: Painter, colors: SunColors, scene: Scene) {
+  const { hero, pets, room, look, bedtime, now, calm, sky, gift } = scene;
   const people = bedtime ? [] : [{ depth: hero.y, paint: (p: Painter) => paintHero(p, { ...hero, look, costume: room.costume, now, calm }) }];
-  paintSun(light, dark, colors, [...people, ...pets.map(pet => ({ depth: Math.max(WALL, pet.base), paint: (p: Painter) => pet.paint(p) }))]);
+  const things = gift ? [{ depth: GIFT.y, paint: (p: Painter) => paintGift(p.rect, calm ? HOP_FREE : now, gift.opened) }] : [];
+  const animals = pets.map(pet => ({ depth: Math.max(WALL, pet.base), paint: (p: Painter) => pet.paint(p) }));
+  paintSun(light, dark, colors, sunDirection(sky), [...people, ...animals, ...things], furnishings(scene));
 }
 
 type Pixels = Map<string, [number, number]>;

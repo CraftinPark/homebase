@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SUNNY, SUN_FROM, paintSun,
+  paintSun, sunDirection, sunnyBox, sunnyFloor, type Furnishing,
   roomBible,
   roomTodos, isPartlyRead, armAt, playerAt, stepPlayer, LIGHTS, lightingAt, lightsAt, COLORS, FOOD_DATABASE, MACROS, composeBar, levelsOf, searchFoods, usualFoods, STACK_BOOKS, TABLE_END, TABLE_ROW, TINY_ROW, ROW_BOOKS, bookLook, roomBooks, deleteFood, dietWeek, foodsOn, knownFoods, saveFood, setDietTarget, totalOf, addChapters, chapterProgress, finishBook, rateBook, changeChapter, noteBook, upgrade, Walker, paintTint, topOf, paintWorld, addGoal, changeGoal, createStore, deleteBook, emptyData, goalProgress, logWeight, parseBackup, saveBook,
   START, THINGS, SPACE, WORLD_H, WORLD_W, distance, setWeightGoal, shelves, skyAt, weightSummary,
@@ -491,6 +491,8 @@ describe('world', () => {
     }
   });
   // Which pixels the light through the window falls on, with blocks of solid pixels in the way.
+  const SLANTED = { forward: 2, aside: -0.5625 };
+  let furniture: Furnishing[] = [];
   const sunOn = (...blocks: { x: number; depth: number; w: number; h: number; up?: number }[]) => {
     const lit = new Set<string>();
     const each = (x: number, y: number, w: number, h: number, use: (cell: string) => void) => {
@@ -501,16 +503,17 @@ describe('world', () => {
       rect: (_: string, x: number, y: number, w: number, h: number) => each(x, y, w, h, cell => lit.delete(cell)),
       sprite: (image: readonly string[], x: number, y: number) => each(x, y, image[0].length, image.length, cell => lit.delete(cell)),
     };
-    paintSun(light, dark, { floor: '#111', body: '#222', edge: '#333' }, blocks.map(({ x, depth, w, h, up = 0 }) => ({
+    paintSun(light, dark, { floor: '#111', body: '#222', edge: '#333' }, SLANTED, blocks.map(({ x, depth, w, h, up = 0 }) => ({
       depth, paint: p => p.sprite(Array<string>(h).fill('o'.repeat(w)), x, depth - up - h + 1, 0, h),
-    })));
+    })), furniture);
     return lit;
   };
   const has = (lit: Set<string>, x: number, y: number) => lit.has(`${x},${y}`);
   it('lets light in through each pane, with the shadows of both bars between', () => {
     const lit = sunOn(), rows = [...lit].map(cell => Number(cell.split(',')[1]));
-    expect([Math.min(...rows), Math.max(...rows)]).toEqual([SUN_FROM, SUNNY.y + SUNNY.h - 1]);
-    for (let y = SUN_FROM; y < SUNNY.y + SUNNY.h; y++) {
+    const { y: top, h } = sunnyBox(SLANTED);
+    expect([Math.min(...rows), Math.max(...rows)]).toEqual([72, top + h - 1]);
+    for (let y = 72; y < top + h; y++) {
       const count = Array.from({ length: WORLD_W }, (_, x) => has(lit, x, y)).filter(Boolean).length;
       expect(count).toBe(y >= 96 && y < 100 ? 0 : 38); // two panes, and the bar across that is 2 high
     }
@@ -540,6 +543,36 @@ describe('world', () => {
     const lit = sunOn(back), shaded = sunOn(back, { x: 96, depth: 80, w: 20, h: 21 });
     expect([has(lit, 103, 88), has(shaded, 103, 88)]).toEqual([true, false]);
     expect(sunOn({ x: 104, depth: 48, w: 9, h: 9, up: 12 }).size).toBeLessThan(sunOn().size);
+  });
+  it('falls on furniture, which takes it from the floor behind', () => {
+    const on = { x: 84, y: 84, w: 12, h: 6 }, pixels: [number, number][] = [];
+    for (let x = 84; x < 96; x++) for (let y = 76; y < 90; y++) pixels.push([x, y]);
+    const free = sunOn();
+    furniture = [{ front: 90, blocks: [{ on, to: 8 }], pixels }];
+    const lit = sunOn();
+    furniture = [];
+    expect(has(lit, 90, 78)).toBe(true); // its top
+    expect([has(free, 90, 92), has(lit, 90, 92)]).toEqual([true, false]); // the floor behind it
+    expect([...lit].filter(cell => !free.has(cell)).every(cell => pixels.some(p => p.join() === cell))).toBe(true);
+  });
+  it('comes from where the sun is, at each hour and season', () => {
+    const toronto = { latitude: 43.7, longitude: -79.4 };
+    const at = (time: string, place = toronto) => sunDirection(skyAt(new Date(time), undefined, place));
+    const [morning, noon, evening] = ['2026-12-29T14:00Z', '2026-12-29T17:20Z', '2026-12-29T20:45Z'].map(t => at(t));
+    expect(morning.aside).toBeGreaterThan(1);
+    expect(Math.abs(noon.aside)).toBeLessThan(0.2);
+    expect(evening.aside).toBeLessThan(-1);
+    const long = (d: typeof noon) => Math.hypot(d.forward, d.aside);
+    expect(long(morning)).toBeGreaterThan(long(noon));
+    expect(long(evening)).toBeGreaterThan(long(noon));
+    expect(long(noon)).toBeGreaterThan(2 * long(at('2026-06-21T17:20Z'))); // the sun is higher in summer
+    expect(at('2026-12-28T20:00Z', { latitude: -36, longitude: 174 }).aside).toBeLessThan(0); // in the south it rises on the right
+    for (let hour = 0; hour < 24 * 365; hour += 5) {
+      const d = at(new Date(Date.UTC(2026, 0, 1, hour)).toISOString()), box = sunnyBox(d), floor = sunnyFloor(d);
+      expect(d.forward).toBeGreaterThan(0.3);
+      expect(box.w > 0 && box.h > 0 && box.x + box.w <= WORLD_W && box.y + box.h <= WORLD_H).toBe(true);
+      expect([floor.x >= 0, floor.y >= 48, floor.w > 8, floor.h >= 6, floor.x + floor.w <= WORLD_W, floor.y + floor.h <= WORLD_H], JSON.stringify([d, floor])).toEqual(Array(6).fill(true));
+    }
   });
   it('is as bright at night as by day with the room light on, and darker at any hour with it off', () => {
     const brightness = (hour: number, ceiling: boolean) => {

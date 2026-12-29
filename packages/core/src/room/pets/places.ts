@@ -26,6 +26,8 @@ export const PLACES = {
   desk: { area: { x: 126, y: 58, w: 62, h: 22 }, warm: () => 0.1 },
   front: { area: { x: 78, y: 160, w: 70, h: 16 } },
 } satisfies Record<string, Place>;
+// Where the light from the window falls moves with the sun.
+export const shineOn = (area: Box) => { PLACES.sun.area = area; };
 export type PlaceName = keyof typeof PLACES;
 export const PLACE_NAMES = Object.keys(PLACES) as PlaceName[];
 export const isPlace = (name: string): name is PlaceName => name in PLACES;

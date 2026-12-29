@@ -1,5 +1,5 @@
 import {
-  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, SUNNY, paintSunlight, type Glow, type Lighting, type Painter, type Scene, type Sprite,
+  COLORS, GLOW_STOPS, WORLD_H, WORLD_W, paintSunlight, sunDirection, sunnyBox, type Glow, type Lighting, type Painter, type Scene, type Sprite,
 } from '@homebase/core';
 
 type Context = CanvasRenderingContext2D;
@@ -85,7 +85,7 @@ export function canvasLighting() {
     light.dust.forEach(b => canvasPainter(shine).rect(b.color, b.x, b.y, b.w, b.h));
 
     // As large as on the screen, because those who walk are between whole pixels of the art.
-    const scale = g.getTransform().a, wide = SUNNY.w * scale, high = SUNNY.h * scale;
+    const lit = sunnyBox(sunDirection(scene.sky)), scale = g.getTransform().a, wide = lit.w * scale, high = lit.h * scale;
     if (sun.canvas.width !== wide || sun.canvas.height !== high) {
       sun.canvas.width = wide;
       sun.canvas.height = high;
@@ -93,7 +93,7 @@ export function canvasLighting() {
       sun.setTransform(1, 0, 0, 1, 0, 0);
       sun.clearRect(0, 0, wide, high);
     }
-    sun.setTransform(scale, 0, 0, scale, -SUNNY.x * scale, -SUNNY.y * scale);
+    sun.setTransform(scale, 0, 0, scale, -lit.x * scale, -lit.y * scale);
     sun.imageSmoothingEnabled = false;
     paintSunlight(sunRect, noSun, light.sun, scene);
 
@@ -101,7 +101,7 @@ export function canvasLighting() {
     g.globalCompositeOperation = 'multiply';
     g.drawImage(shade.canvas, 0, 0);
     g.globalCompositeOperation = 'color-dodge';
-    g.drawImage(sun.canvas, SUNNY.x, SUNNY.y, SUNNY.w, SUNNY.h);
+    g.drawImage(sun.canvas, lit.x, lit.y, lit.w, lit.h);
     g.globalCompositeOperation = 'lighter';
     g.drawImage(shine.canvas, 0, 0);
     g.restore();

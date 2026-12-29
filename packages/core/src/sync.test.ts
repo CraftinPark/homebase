@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SHOP, addSteps, addTodos, buyItem, finishTodo, deleteBook, emptyData, logWeight, newSync, noteBook, pending, receive, recordsOf, saveBook, saveFood, sent, setLight, upgrade,
+  SHOP, addSteps, addTodos, askSince, buyItem, finishTodo, deleteBook, deleteTodo, emptyData, logWeight, newSync, noteBook, pending, receive, recordsOf, saveBook, saveFood, sent, setLight, upgrade,
   type Change, type Data, type SyncState,
 } from './index';
 
@@ -15,7 +15,7 @@ class Device {
   state: SyncState = newSync('me');
   constructor(readonly server: Server, public data: Data = emptyData()) {}
   sync() {
-    ({ data: this.data, state: this.state } = receive(this.data, this.state, this.server.after(this.state.since), this.server.clock));
+    ({ data: this.data, state: this.state } = receive(this.data, this.state, this.server.after(askSince(this.state)), this.server.clock));
     const changes = pending(this.data, this.state);
     this.server.take(changes);
     this.state = sent(this.state, changes);
@@ -88,6 +88,23 @@ describe('sync', () => {
     expect(old.data.room.wall).toBe('lavender');
     expect(server.records.get('room:wall')!.text).toBe('"marble"');
     expect(server.records.get('dreams:1')!.text).toBe('{"id":"1"}');
+  });
+  it('gets what an older version of the app left out, once this version runs', () => {
+    const server = new Server(), mac = new Device(server, addTodos(emptyData(), 'one\ntwo')), phone = new Device(server);
+    mac.sync(); phone.sync();
+    // As the older version leaves it: without the to-dos, but with everything on the server marked as seen.
+    const known = Object.fromEntries(Object.entries(phone.state.known).filter(([key]) => !key.startsWith('todos:')));
+    phone.data = { ...phone.data, todos: [] };
+    phone.state = { ...phone.state, known, knows: 'books' };
+    phone.sync(); mac.sync();
+    expect(phone.data.todos.map(t => t.title)).toEqual(['one', 'two']);
+    same(mac, phone);
+    expect(askSince(phone.state)).toBe(phone.state.since);
+    delete phone.state.knows; // from before this was kept
+    phone.data = deleteTodo(phone.data, phone.data.todos[0].id);
+    phone.sync(); mac.sync();
+    expect(mac.data.todos.map(t => t.title)).toEqual(['two']); // what changed here meanwhile stays
+    same(mac, phone);
   });
   it('knows every kind of data', () => {
     const synced = ['books', 'weights', 'goals', 'foods', 'routines', 'earned', 'todos', 'bible', 'prayers', 'weightGoal', 'unit', 'dietTarget', 'coins', 'room', 'owned', 'lights', 'look', 'rest'];

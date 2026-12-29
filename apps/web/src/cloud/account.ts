@@ -1,4 +1,4 @@
-import { emptyData, newSync, pending, receive, sent, type Change, type SyncState } from '@homebase/core';
+import { askSince, emptyData, newSync, pending, receive, sent, type Change, type SyncState } from '@homebase/core';
 import { useSyncExternalStore } from 'react';
 import { PETS_KEY, meetPets, savePetsNow } from '../pets';
 import { DATA_KEY, store } from '../store';
@@ -13,6 +13,7 @@ interface Account { email: string; status: Status; problem: string }
 const HAS_ACCOUNT = 'homebase-account', SYNC_KEY = 'homebase-sync', PET = 'pet:cat';
 const WAIT_MS = 1500; // for more changes, such as while typing
 const PET_EVERY_MS = 10 * 60_000;
+const AWAY_MS = 5000; // hidden for longer, a phone may have cut the connection without telling
 const LONGEST = 300_000; // of a record, as in firestore.rules
 
 let account: Account = { email: '', status: localStorage.getItem(HAS_ACCOUNT) ? 'starting' : 'out', problem: '' };
@@ -166,7 +167,8 @@ function sync(service: Cloud, id: string): () => void {
     show();
   };
 
-  const mute = service.listen(id, current()?.since ?? 0, ({ changes, since }) => {
+  const now = current();
+  const mute = service.listen(id, now ? askSince(now) : 0, ({ changes, since }) => {
     const state = current();
     if (!state) return;
     const pet = changes.find(c => c.key === PET)?.text;
@@ -194,7 +196,12 @@ function sync(service: Cloud, id: string): () => void {
   });
   const forget = store.subscribe(sendSoon);
   const petTimer = setInterval(send, 60_000);
-  const onHide = () => { if (document.hidden) void send(); };
+  let hiddenAt = 0;
+  const onHide = () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS) service.reconnect().catch(console.warn);
+    void send();
+  };
   document.addEventListener('visibilitychange', onHide);
   return () => {
     active = false;

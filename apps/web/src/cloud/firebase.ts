@@ -5,7 +5,7 @@ import {
   onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth';
 import {
-  Timestamp, collection, connectFirestoreEmulator, doc, getDocs, initializeFirestore, limit, onSnapshot, query, serverTimestamp, where, writeBatch,
+  Timestamp, collection, connectFirestoreEmulator, disableNetwork, doc, enableNetwork, getDocs, initializeFirestore, limit, onSnapshot, query, serverTimestamp, where, writeBatch,
 } from 'firebase/firestore';
 
 // The only file that knows Firebase, so that another service could take its place. It is loaded only for people with an
@@ -64,6 +64,12 @@ export async function write(user: string, changes: readonly Change[]) {
   await batch.commit();
 }
 export const MOST_AT_ONCE = BATCH;
+
+// Drops the connection and makes a new one. What is listened to and what is being written goes on.
+export async function reconnect() {
+  await disableNetwork(db);
+  await enableNetwork(db);
+}
 
 // First everything newer than `since`, and then each change as it happens. Returns how to stop.
 export function listen(user: string, since: number, onArrived: (arrived: Arrived) => void, onOnline: (online: boolean) => void, onProblem: (e: unknown) => void) {

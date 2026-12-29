@@ -1,4 +1,5 @@
 import { emptyData, upgrade, type Data } from './data';
+import { SHOP } from './shop';
 
 // Keeps the data the same on all devices of a person. The data is cut into records, such as one for each book, and each
 // device remembers what it last had in common with the server. What differs from that has changed here and is sent; what
@@ -17,7 +18,12 @@ export interface SyncState {
   linked: boolean; // whether everything on the server has arrived once
   since: number; // when the newest change that arrived was made, by the server's clock
   known: Record<string, string>; // a short mark of each record as the server has it
+  knows?: string; // what the version of the app knew that got them
 }
+// An older version leaves out what it doesn't know, such as to-dos from before there were any. When this changes, everything
+// is asked for again, or those would stay missing on this device.
+const KNOWS = [...LISTS, ...SINGLES, ...Object.keys(emptyData().room), SHOP.length].join();
+export const askSince = (state: SyncState) => (state.knows === KNOWS ? state.since : 0);
 export const newSync = (user: string): SyncState => ({ user, linked: false, since: 0, known: {} });
 
 export function recordsOf(data: Data): Map<string, string> {
@@ -112,5 +118,5 @@ export function receive(data: Data, state: SyncState, changes: readonly Change[]
     if (text === undefined) delete known[key];
     else known[key] = mark(text);
   }
-  return { data: next, state: { ...state, linked: true, since: Math.max(state.since, since), known } };
+  return { data: next, state: { ...state, linked: true, since: Math.max(state.since, since), known, knows: KNOWS } };
 }

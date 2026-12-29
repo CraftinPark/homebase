@@ -392,13 +392,31 @@ describe('world', () => {
         dark.add(`${i},${y}`);
       }
     };
-    paintShadows(add, 'digital', [{ name: 'window', alpha: 0.3 }]);
-    expect(dark.has('30,128')).toBe(true); // below the bed
-    expect(dark.has('49,115')).toBe(false); // but not on the side of the light
+    paintShadows(add, 'digital', [{ name: 'ceiling', alpha: 0.3 }]);
+    expect(dark.has('30,126')).toBe(true); // below the bed
+    expect(dark.has('49,115')).toBe(false); // but not beside it
     expect(dark.has('120,120')).toBe(false);
     const before = dark.size;
-    paintStanding(add, { x: 60, y: 60, wide: 11, high: 21 }, 'digital', [{ name: 'window', alpha: 0.3 }]); // half in the shadow of the table
+    paintStanding(add, { x: 60, y: 62, wide: 11, high: 21 }, 'digital', [{ name: 'ceiling', alpha: 0.3 }]); // half in the shadow of the table
     expect(dark.size).toBeGreaterThan(before);
+  });
+  it('casts shadows from the window only where its light falls', () => {
+    const paint = (at: { x: number; y: number } | null, name: 'window' | 'daylight') => {
+      const cells: [number, number][] = [];
+      const rect = (_: string, x: number, y: number, w: number) => { for (let i = 0; i < w; i++) cells.push([x + i, y]); };
+      if (at) paintStanding(rect, { ...at, wide: 11, high: 21 }, 'digital', [{ name, alpha: 0.3 }]);
+      else paintShadows(rect, 'digital', [{ name, alpha: 0.3 }]);
+      return cells;
+    };
+    expect(paint(null, 'window')).toEqual([]); // no furniture stands in it
+    const below = paint(null, 'daylight');
+    expect(below.some(([x, y]) => x === 20 && y === 64)).toBe(true); // a thin line below the shelf
+    expect(below.some(([x, y]) => x === 20 && y === 66)).toBe(false);
+    expect(below.some(([, y]) => y < 48)).toBe(false); // and none on the wall
+    expect(paint({ x: 200, y: 110 }, 'window')).toEqual([]);
+    const inSun = paint({ x: 105, y: 100 }, 'window');
+    expect(Math.max(...inSun.map(([, y]) => y))).toBeGreaterThan(107); // away from the window
+    expect(paint({ x: 105, y: 122 }, 'window').every(([, y]) => y < 128)).toBe(true); // up to the end of the light
   });
   it('casts shadows only from lights that are on, and away from them', () => {
     const toronto = { latitude: 43.7, longitude: -79.4 };
@@ -406,7 +424,7 @@ describe('world', () => {
     const off = { ceiling: false, lamp: false, desklamp: false, bedlamp: false };
     const names = (sky: typeof newMoon, on = {}) => shadowSources(sky, lightsAt(sky, { ...off, ...on })).map(s => s.name);
     expect(names(newMoon)).toEqual([]);
-    expect(names(fullMoon)).toEqual(['window']);
+    expect(names(fullMoon)).toEqual(['window', 'daylight']);
     expect(names(newMoon, { lamp: true })).toEqual(['lamp']);
     for (const moon of [newMoon, fullMoon]) expect(names(moon, { ceiling: true })).toEqual(['ceiling']);
     // The floor lamp is at (232, 124).
@@ -423,9 +441,10 @@ describe('world', () => {
   it('keeps the shadow of a walker whole between two pixels', () => {
     const areaAt = (x: number, y: number) => {
       let area = 0;
-      paintStanding((_, _x, _y, w, h) => { area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', [{ name: 'window', alpha: 0.3 }]);
+      paintStanding((_, _x, _y, w, h) => { area += w * h; }, { x, y, wide: 11, high: 21 }, 'digital', [{ name: 'ceiling', alpha: 0.3 }]);
       return area;
     };
+    expect(areaAt(120, 130)).toBeGreaterThan(0);
     for (const part of [0.25, 1 / 3, 0.5]) expect(areaAt(120 + part, 130 + part)).toBeCloseTo(areaAt(120, 130), 5);
   });
   it('can reach every piece of furniture, from anywhere', () => {

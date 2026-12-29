@@ -95,7 +95,7 @@ const PANES = [2, 23].flatMap(x => [2, 16].map(y => ({ x: WINDOW_X + x, y: WINDO
 
 // Where the light through each pane falls on the floor, three times as long as the pane is high. The bottom of the window
 // lands next to the wall, and the bars leave their shadows between the panes.
-const BEAMS = PANES.map(({ x, y, w, h }) => {
+export const BEAMS = PANES.map(({ x, y, w, h }) => {
   const near = 50 + (WINDOW_Y + 28 - y - h) * 3, far = near + h * 3;
   const at = (floor: number) => x - (floor - 50) * 22 / 78;
   return [[at(near), near], [at(near) + w, near], [at(far) + w, far], [at(far), far]] as [number, number][];

@@ -9,6 +9,7 @@ import { VIEW_PAINT } from './room/scenery';
 import { SUITES } from './room/suites';
 import { NO_REST, cleanRest, type Rest } from './rest';
 import { cleanEarned, type Earning } from './rewards';
+import { cleanRoutines, type Step } from './routines';
 import { cleanBible, cleanPrayers, type BibleReading, type Prayer } from './faith';
 
 export type BookStatus = 'reading' | 'want' | 'read';
@@ -35,7 +36,7 @@ export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 // The numbers are for all servings together; without `servings` it is one. Foods from before there were meals have none.
 export interface Food extends Nutrition { id: string; date: string; name: string; servings?: number; meal?: Meal }
 
-export interface Routine { id: string; name: string; text: string } // routines.ts reads the text
+export interface Routine { id: string; name: string; steps: Step[] }
 export interface TodoStep { id: string; title: string; done: boolean }
 export interface Todo {
   id: string;
@@ -106,7 +107,7 @@ export function upgrade(saved: Partial<Data>): Data {
   if (data.room.mat in MAT_PAINT) room.mat = data.room.mat;
   for (const part of ['bed', 'books', 'board', 'desk', 'fridge', 'music'] as const) if (data.room[part] in SUITES) room[part] = data.room[part];
   if (data.room.costume in COSTUMES) room.costume = data.room.costume;
-  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest), earned: cleanEarned(data.earned), bible: cleanBible(data.bible), prayers: cleanPrayers(data.prayers) };
+  return { ...data, books, room, lights: cleanLights(data.lights), look: cleanLook(data.look), rest: cleanRest(data.rest), earned: cleanEarned(data.earned), routines: cleanRoutines(data.routines), bible: cleanBible(data.bible), prayers: cleanPrayers(data.prayers) };
 }
 
 export function parseBackup(text: string): Data {

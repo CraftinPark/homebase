@@ -13,8 +13,9 @@ A small app for personal growth. The home page is a cozy pixel-art room, and obj
   Foods come from a built-in list of estimates (`packages/core/src/foodDatabase.ts`) and from what you ate before.
   Packaged products come from [Open Food Facts](https://world.openfoodfacts.org), only when you choose to search there;
   it then gets what you typed.
-- **Routines** (the desk): how you want your days to go, written or pasted as text and shown as a timeline. There is nothing to
-  tick off; the step for the time of day is marked. How the text is read is in `packages/core/src/routines.ts`.
+- **Routines** (the desk): how you want your days to go, as steps with a start, an end and details, shown as a timeline. There is nothing to
+  tick off; the step for the time of day is marked. The rules are in `packages/core/src/routines.ts`, which also reads
+  the text that routines were kept as at first.
 - **To-do** (the cork board on the wall): notes on a board, each a to-do with its own steps and notes. The board in the room
   shows them too (`room/board.ts`), and finished ones go on a pile. Paste a list to add
   a to-do for each line; lines with a dash are steps of the line above them. The rules are in `packages/core/src/todos.ts`.

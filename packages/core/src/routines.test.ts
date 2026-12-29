@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SUNRISE, deleteRoutine, emptyData, formatTimes, parseBackup, readRoutine, saveRoutine, stepAt, writeRoutine } from './index';
+import { SUNRISE, deleteRoutine, emptyData, formatTimes, lastBegun, parseBackup, readRoutine, saveRoutine, stepAt, upgrade } from './index';
 
 // Copied from a document: two empty lines above each list, three between steps, and one stray bullet.
 const TEXT = `Get Up - 5:45am-6:00am
@@ -45,10 +45,6 @@ describe('routines', () => {
       ['Evening', '9:30pm', ['Read 20 pages', 'Dinner, Lunch too(?)', 'Lights off']],
     ]);
   });
-  it('stays the same when it is edited again', () => {
-    const steps = readRoutine(TEXT);
-    expect(readRoutine(writeRoutine(steps))).toEqual(steps);
-  });
   it('understands other ways to write times', () => {
     const times = (line: string) => readRoutine(line).map(s => `${s.title}|${formatTimes(s)}`)[0];
     expect(times('11:00 - 1:00pm Lunch')).toBe('Lunch|11:00am - 1:00pm');
@@ -62,12 +58,33 @@ describe('routines', () => {
     expect([at(5, 50), at(6, 0), at(7, 30), at(14, 59), at(15), at(22), at(23)]).toEqual(['Get Up', undefined, 'Swim', 'Focus', undefined, 'Evening', undefined]);
     expect(stepAt(readRoutine('Sleep 10pm-6am'), 120)).toBe(0);
   });
+  it('starts its day at 4, so that a bedtime after midnight comes last', () => {
+    const step = (title: string, start: number) => ({ title, start, end: null, details: [] });
+    const [{ steps }] = saveRoutine(emptyData(), { name: '', steps: [step('Bed', 30), step('Read', 23 * 60), step('Get up', 7 * 60)] }).routines;
+    expect(steps.map(s => s.title)).toEqual(['Get up', 'Read', 'Bed']);
+    expect([lastBegun(steps, 6 * 60), lastBegun(steps, 12 * 60), lastBegun(steps, 45)]).toEqual([-1, 0, 2]);
+    expect([stepAt(steps, 10), stepAt(steps, 45), stepAt(steps, 100)]).toEqual([1, 2, -1]);
+  });
+  it('turns routines kept as text into steps, and gives a step between two others the time between them', () => {
+    const old = { routines: [{ id: 'a', name: 'Weekdays', text: TEXT }] } as never;
+    const d = upgrade(old), [{ steps }] = d.routines;
+    expect(steps.map(s => [s.title, formatTimes(s)])).toEqual([
+      ['Get Up', '5:45am - 6:00am'], ['Leave the house.', '6:00am - 7:00am'], ['Swim', '7:00am - 8:00am'], ['Focus', '8:30am - 3:00pm'],
+      ['Go home.', '3:00pm - 9:30pm'], ['Evening', '9:30pm'],
+    ]);
+    expect(steps[0].details).toEqual(['Stretch', 'Water']);
+    expect('text' in d.routines[0]).toBe(false);
+    expect(upgrade(JSON.parse(JSON.stringify(d)))).toEqual(d);
+    expect(upgrade({ routines: [{ id: 'b', steps: [{ title: 'x', start: 9999, end: 5 }, 7] }, 3] } as never).routines).toEqual([{ id: 'b', name: '', steps: [{ title: 'x', start: null, end: null, details: [] }] }]);
+  });
   it('is saved, changed, deleted, and part of backups', () => {
-    let d = saveRoutine(emptyData(), { name: ' ', text: TEXT });
+    const steps = [{ title: ' Run at 5pm ', start: 420, end: 420, details: [' Shoes ', ''] }, { title: ' ', start: 1, end: null, details: [] }];
+    let d = saveRoutine(emptyData(), { name: ' ', steps });
     const { id } = d.routines[0];
-    d = saveRoutine(d, { name: 'Weekdays', text: 'Get up 7am' }, id);
-    expect(d.routines).toEqual([{ id, name: 'Weekdays', text: 'Get up - 7:00am' }]);
-    expect(saveRoutine(d, { name: 'Empty', text: ' \n' })).toBe(d);
+    expect(d.routines[0].name).toBe('My routine');
+    d = saveRoutine(d, { name: 'Weekdays', steps }, id);
+    expect(d.routines).toEqual([{ id, name: 'Weekdays', steps: [{ title: 'Run at 5pm', start: 420, end: null, details: ['Shoes'] }] }]);
+    expect(saveRoutine(d, { name: 'Empty', steps: [] })).toBe(d);
     expect(parseBackup(JSON.stringify(d)).routines).toEqual(d.routines);
     expect(parseBackup('{"books":[],"weights":[],"goals":[]}').routines).toEqual([]);
     expect(deleteRoutine(d, id).routines).toEqual([]);

@@ -1,4 +1,4 @@
-import { addTodos, changeStep, finishTodo, formatTime, readRoutine, sortTodos, stepAt, stepsDone, type Todo } from '@homebase/core';
+import { addTodos, changeStep, finishTodo, formatTime, lastBegun, sortTodos, stepAt, stepsDone, type Todo } from '@homebase/core';
 import { useEffect, useRef, useState } from 'react';
 import { pageHref } from '../navigation';
 import { celebrateStep } from '../pages/celebrate';
@@ -14,15 +14,15 @@ function Today() {
   const time = useTime();
   const [chosen, setChosen] = useState(() => localStorage.getItem(CHOSEN));
   const routine = routines.find(r => r.id === chosen) ?? routines[0];
-  const steps = routine ? readRoutine(routine.text) : [];
+  const steps = routine?.steps ?? [];
   const now = stepAt(steps, time);
-  const begun = steps.reduce((last, s, i) => (s.start !== null && s.start <= time ? i : last), -1);
+  const begun = lastBegun(steps, time);
   const list = useRef<HTMLOListElement>(null);
   // Only the list scrolls to the step of the moment, not the page.
   useEffect(() => {
     const el = list.current, step = el?.children[Math.max(now, begun)] as HTMLElement | undefined;
     if (el && step) el.scrollTop = step.offsetTop - el.clientHeight / 3;
-  }, [routine?.id, routine?.text, now, begun]);
+  }, [routine?.id, routine?.steps, now, begun]);
   return (
     <aside className="room-side side-today" aria-label="Today">
       <h2><a href={pageHref('routines')}>Today</a></h2>

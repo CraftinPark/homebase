@@ -1,9 +1,10 @@
-import { newId, type Data } from './data';
+import { newId, type Data, type Routine } from './data';
 import type { Art } from './library';
 
-// A routine is only there to look at: nothing to tick off, and no streaks. It is kept as text, which this file reads.
+// A routine is only there to look at: nothing to tick off, and no streaks.
 export interface Step { title: string; start: number | null; end: number | null; details: string[] } // minutes from midnight
 
+// Reading a routine from text, as they were written at first.
 const TIME = String.raw`(\d{1,2})(?::(\d\d))?(?:\s*([ap])\.?m\b\.?)?`;
 const TIMES = new RegExp(String.raw`(?<![\d:])${TIME}(?:\s*(?:-|–|—|to)\s*${TIME})?(?![\d:])`, 'gi');
 const BULLET = /^(?:[•◦▪‣⁃·*–—-]\s*)+(?=\S)/;
@@ -61,24 +62,47 @@ export function formatTime(time: number): string {
 export const formatTimes = ({ start, end }: Step) =>
   (start === null ? '' : end === null ? formatTime(start) : `${formatTime(start)} - ${formatTime(end)}`);
 
-// The same routine in a tidy form, which reads back as the same steps.
-export const writeRoutine = (steps: Step[]) => steps.map(s =>
-  [[s.title, formatTimes(s)].filter(Boolean).join(' - '), ...s.details.map(d => `- ${d}`)].join('\n')).join('\n\n');
+// The day of a routine starts at 4 in the morning, so that going to bed after midnight comes last.
+const DAY = 24 * 60;
+export const intoDay = (time: number) => (time - 4 * 60 + DAY) % DAY;
 
 // The step for this time of day, or -1. One without an end lasts until the next.
 export function stepAt(steps: Step[], time: number): number {
   return steps.findIndex(({ start, end }, i) => {
     if (start === null) return false;
-    const until = end ?? steps.slice(i + 1).find(s => s.start !== null)?.start ?? start + 60;
+    const until = end ?? steps.slice(i + 1).find(s => s.start !== null)?.start ?? (start + 60) % DAY;
     return until < start ? time >= start || time < until : time >= start && time < until; // over midnight
   });
 }
+// The last step that has begun today, or -1.
+export const lastBegun = (steps: Step[], time: number) =>
+  steps.reduce((last, s, i) => (s.start !== null && intoDay(s.start) <= intoDay(time) ? i : last), -1);
 
-// Adds a routine, or replaces the one with this id.
-export function saveRoutine(data: Data, input: { name: string; text: string }, id?: string): Data {
-  const text = writeRoutine(readRoutine(input.text));
-  if (!text) return data;
-  const routine = { id: id ?? newId(), name: input.name.trim() || 'My routine', text };
+// A step without a time that comes right after one with an end fills the gap up to the next.
+const fillGaps = (steps: Step[]): Step[] => steps.map((step, i) => {
+  const before = steps[i - 1]?.end ?? null, after = steps[i + 1]?.start ?? null;
+  if (step.start !== null || before === null) return step;
+  return { ...step, start: before, end: after !== null && intoDay(after) > intoDay(before) ? after : null };
+});
+
+const isTime = (time: unknown): time is number => Number.isInteger(time) && (time as number) >= 0 && (time as number) < DAY;
+function cleanSteps(steps: unknown): Step[] {
+  if (!Array.isArray(steps)) return [];
+  return steps.filter(s => typeof s?.title === 'string').map(({ title, start, end, details }) => ({
+    title, start: isTime(start) ? start : null, end: isTime(start) && isTime(end) && end !== start ? end : null,
+    details: Array.isArray(details) ? details.filter(d => typeof d === 'string') : [],
+  }));
+}
+// Routines used to be kept as text.
+export const cleanRoutines = (routines: unknown): Routine[] => (Array.isArray(routines) ? routines : []).filter(r => typeof r?.id === 'string')
+  .map(({ id, name, steps, text }) => ({ id, name: name ?? '', steps: steps || typeof text !== 'string' ? cleanSteps(steps) : fillGaps(readRoutine(text)) }));
+
+// Adds a routine, or replaces the one with this id. Its steps go in the order of their times.
+export function saveRoutine(data: Data, input: { name: string; steps: Step[] }, id?: string): Data {
+  const steps = cleanSteps(input.steps.map(s => ({ ...s, title: s.title.trim(), details: s.details.map(d => d.trim()).filter(Boolean) }))).filter(s => s.title);
+  if (!steps.length) return data;
+  if (steps.every(s => s.start !== null)) steps.sort((a, b) => intoDay(a.start!) - intoDay(b.start!));
+  const routine = { id: id ?? newId(), name: input.name.trim() || 'My routine', steps };
   return { ...data, routines: id ? data.routines.map(r => (r.id === id ? routine : r)) : [...data.routines, routine] };
 }
 

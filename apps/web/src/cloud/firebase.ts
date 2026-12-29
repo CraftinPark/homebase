@@ -5,13 +5,15 @@ import {
   onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth';
 import {
-  Timestamp, collection, connectFirestoreEmulator, disableNetwork, doc, enableNetwork, getDocs, initializeFirestore, limit, onSnapshot, query, serverTimestamp, where, writeBatch,
+  Timestamp, collection, connectFirestoreEmulator, disableNetwork, doc, enableNetwork, getDocs, initializeFirestore, limit, onSnapshot, query, where, writeBatch,
 } from 'firebase/firestore';
+import * as lite from 'firebase/firestore/lite';
 
 // The only file that knows Firebase, so that another service could take its place. It is loaded only for people with an
 // account. Each record is a document with its text, and when the server got it.
 
 const BATCH = 400; // Firestore takes at most 500 at once
+const ANSWER_MS = 30_000;
 const OVERLAP_MS = 60_000; // what was written at the same moment can show up a little later
 
 export interface User { id: string; email: string }
@@ -25,13 +27,16 @@ async function connect() {
   const app = initializeApp(config);
   const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
   const db = initializeFirestore(app, {}); // it keeps nothing on the device, because the app does that itself
+  const writer = lite.initializeFirestore(app, {}); // see write()
   if (config.projectId.startsWith('demo-')) { // for tests, on this computer only
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    const at = ['127.0.0.1', 8080] as const;
+    connectFirestoreEmulator(db, ...at);
+    lite.connectFirestoreEmulator(writer, ...at);
   }
-  return { auth, db };
+  return { auth, db, writer };
 }
-const { auth, db } = await connect();
+const { auth, db, writer } = await connect();
 
 const records = (user: string) => collection(db, 'users', user, 'records');
 const nameOf = (key: string) => encodeURIComponent(key); // a name can't contain a slash
@@ -57,11 +62,17 @@ export async function deleteAccount(password: string) {
   await deleteUser(user);
 }
 
-// Resolves when the server has them, which can take until the device is online again.
+// Resolves when the server has them, and fails when it doesn't take them. Each is one plain request, because the full client
+// tries again forever without a word, such as when the free limit is used up or a network blocks its lasting connection.
 export async function write(user: string, changes: readonly Change[]) {
-  const batch = writeBatch(db);
-  for (const { key, text } of changes) batch.set(doc(records(user), nameOf(key)), { text, at: serverTimestamp() });
-  await batch.commit();
+  const batch = lite.writeBatch(writer), to = lite.collection(writer, 'users', user, 'records');
+  for (const { key, text } of changes) batch.set(lite.doc(to, nameOf(key)), { text, at: lite.serverTimestamp() });
+  let timer = 0;
+  const late = new Promise<never>((_, fail) => {
+    timer = window.setTimeout(() => fail(Object.assign(new Error('No answer in time.'), { code: 'deadline-exceeded' })), ANSWER_MS);
+  });
+  // Written twice does no harm, so it can be tried again.
+  await Promise.race([batch.commit(), late]).finally(() => clearTimeout(timer));
 }
 export const MOST_AT_ONCE = BATCH;
 

@@ -12,7 +12,8 @@ interface Account { email: string; status: Status; problem: string }
 
 const HAS_ACCOUNT = 'homebase-account', SYNC_KEY = 'homebase-sync', PET = 'pet:cat';
 const WAIT_MS = 1500; // for more changes, such as while typing
-const PET_EVERY_MS = 10 * 60_000;
+const PET_EVERY_MS = 10 * 60_000, PET_HIDDEN_MS = 30_000; // at most this often, also when the app goes to the background
+const RETRY_MS = 5000, LONGEST_RETRY_MS = 60_000; // twice as long after each failure
 const AWAY_MS = 5000; // hidden for longer, a phone may have cut the connection without telling
 const LONGEST = 300_000; // of a record, as in firestore.rules
 
@@ -38,9 +39,13 @@ const PROBLEMS: Record<string, string> = {
   'auth/operation-not-allowed': 'New accounts are closed for now.',
   'auth/too-many-requests': 'Too many tries. Wait a few minutes.',
   'auth/network-request-failed': 'You seem to be offline.',
+  'deadline-exceeded': 'The server does not answer. It is tried again soon.',
+  'unavailable': 'The server can’t be reached. It is tried again soon.',
+  'permission-denied': 'The server refused the changes. Sign out and in again.',
   'resource-exhausted': 'The free limit for today is used up. Syncing goes on tomorrow.',
 };
-export const explain = (e: unknown) => PROBLEMS[(e as { code?: string }).code ?? ''] ?? (e as Error).message;
+export const explain = (e: unknown) => PROBLEMS[(e as { code?: string }).code ?? '']
+  ?? (/NetworkError|Failed to fetch|Load failed/.test((e as Error).message) ? PROBLEMS.unavailable : (e as Error).message);
 
 function savedState(): SyncState | null {
   try {
@@ -96,7 +101,7 @@ function lead(service: Cloud) {
 
 function sync(service: Cloud, id: string): () => void {
   let active = true, ready = false, online = true, busy = false, again = false;
-  let timer = 0, petSentAt = 0, petText = '';
+  let timer = 0, petSentAt = 0, petText = '', failures = 0;
 
   const before = savedState();
   // Without the data that it belongs to, it would look as if everything was deleted.
@@ -139,18 +144,28 @@ function sync(service: Cloud, id: string): () => void {
       for (let state = current(); state; state = current()) {
         store.refresh();
         const changes = toSend(state), pet = localStorage.getItem(PETS_KEY);
-        const petDue = pet && pet !== petText && (document.hidden || Date.now() - petSentAt > PET_EVERY_MS);
+        const petDue = pet && pet !== petText && Date.now() - petSentAt > (document.hidden ? PET_HIDDEN_MS : PET_EVERY_MS);
         if (!changes.length && !petDue) break;
         show();
-        await service.write(id, petDue ? [...changes, { key: PET, text: pet }] : changes);
-        if (petDue) [petSentAt, petText] = [Date.now(), pet];
+        // Marked as sent first, because it comes back from the server before this is done.
+        const petBefore = petText;
+        if (petDue) petText = pet;
+        try {
+          await service.write(id, petDue ? [...changes, { key: PET, text: pet }] : changes);
+        } catch (e) {
+          if (petDue && petText === pet) petText = petBefore;
+          throw e;
+        }
+        if (petDue) petSentAt = Date.now();
+        failures = 0;
+        if (account.problem && active) set({ problem: '' });
         const now = current(); // more may have arrived meanwhile
         if (now) saveState(sent(now, changes));
       }
     } catch (e) {
       if (active) {
         set({ problem: explain(e) });
-        timer = window.setTimeout(send, 60_000);
+        timer = window.setTimeout(send, Math.min(LONGEST_RETRY_MS, RETRY_MS * 2 ** failures++));
       }
     }
     busy = false;
@@ -172,9 +187,10 @@ function sync(service: Cloud, id: string): () => void {
     const state = current();
     if (!state) return;
     const pet = changes.find(c => c.key === PET)?.text;
-    if (pet) {
+    if (pet && pet !== petText) { // not what was sent from here
       meetPets(pet);
       savePetsNow(); // or the cat from before would be sent
+      petText = localStorage.getItem(PETS_KEY) ?? ''; // not sent back, or two devices in the background would never stop
     }
     let next = state;
     store.update(data => {
@@ -187,6 +203,7 @@ function sync(service: Cloud, id: string): () => void {
     ready = true;
     void send();
   }, isOnline => {
+    if (isOnline && !online) void send(); // what failed while offline
     online = isOnline;
     show();
   }, e => {
